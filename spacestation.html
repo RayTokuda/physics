@@ -1,0 +1,2271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Artificial Gravity Lab — Rotating Space Station</title>
+  <!-- Tailwind CSS CDN for responsive, modern styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter for UI, JetBrains Mono for telemetry readouts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Custom range slider styling for crisp cross-browser tactile feel */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.25);
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      margin-top: -6px;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #7dd3fc;
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(148, 163, 184, 0.25);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    /* Accent slider for gravity */
+    input[type="range"].slider-rose::-webkit-slider-thumb {
+      background: #fb7185;
+      box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.35);
+    }
+    input[type="range"].slider-rose::-moz-range-thumb {
+      background: #fb7185;
+      box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.35);
+    }
+
+    /* Canvas crisp full-bleed inside responsive container */
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: manipulation;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       HEADER BAR: Title, Subtitle, and Visual Mode Switcher
+  ===================================================================== -->
+  <header class="border-b border-slate-800/80 bg-slate-900/75 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Rotating Station Icon -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500/20 to-rose-500/20 border border-sky-400/30 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9.5" />
+            <circle cx="12" cy="12" r="4" />
+            <line x1="12" y1="2.5" x2="12" y2="8" />
+            <line x1="12" y1="16" x2="12" y2="21.5" />
+            <line x1="2.5" y1="12" x2="8" y2="12" />
+            <line x1="16" y1="12" x2="21.5" y2="12" />
+            <circle cx="13.5" cy="19" r="1.4" fill="#f43f5e" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+            Artificial Gravity Lab
+          </h1>
+          <p class="text-xs text-slate-400">
+            Rotating Space Station &bull; Inertial vs. Astronaut Reference Frames
+          </p>
+        </div>
+      </div>
+
+      <!-- Visual Theme Toggle (Sci-Fi vs Classic Textbook Diagram) -->
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <span class="text-xs text-slate-400 hidden md:inline">Visual Style:</span>
+        <div class="inline-flex rounded-xl bg-slate-800/90 p-1 border border-slate-700/70" role="group" aria-label="Visual style">
+          <button
+            id="btnThemeSciFi"
+            type="button"
+            class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-sky-500 text-slate-950 shadow-sm"
+          >
+            Sci-Fi Station
+          </button>
+          <button
+            id="btnThemeDiagram"
+            type="button"
+            class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:text-white"
+          >
+            Classic Diagram
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN CONTENT CONTAINER
+  ===================================================================== -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 sm:py-5 flex-1 flex flex-col gap-4">
+
+    <!-- ===================================================================
+         SIDE-BY-SIDE SIMULATION VIEWS (Inertial Left | Astronaut Right)
+    =================================================================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+      <!-- LEFT PANEL: External Inertial Frame (Space View) -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden shadow-xl flex flex-col">
+        <div class="px-4 py-2.5 border-b border-slate-800/80 flex items-center justify-between gap-2 bg-slate-900/90">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0 shadow-[0_0_8px_rgba(56,189,248,0.8)]"></span>
+            <h2 class="text-sm font-semibold text-white truncate">External View (Inertial Frame)</h2>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="badgeInertialStatus" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-slate-700">
+              Holding Apple
+            </span>
+            <button
+              id="btnZoomMode"
+              type="button"
+              title="Toggle between full space station view and zoomed inertial camera"
+              class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors"
+            >
+              Zoom: Full
+            </button>
+          </div>
+        </div>
+        <!-- Responsive Canvas Container -->
+        <div id="inertialContainer" class="relative w-full h-[320px] sm:h-[390px] lg:h-[430px] bg-slate-950">
+          <canvas id="inertialCanvas"></canvas>
+          <!-- Subtle caption overlay -->
+          <div id="inertialCaption" class="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] text-slate-300/90">
+            <span class="bg-slate-950/75 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-slate-800/80">
+              Apple travels in a <strong class="text-rose-400">straight line</strong> at constant velocity
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: Rotating Reference Frame (Astronaut View) -->
+      <div class="rounded-2xl border border-slate-800 bg-slate-900/60 overflow-hidden shadow-xl flex flex-col">
+        <div class="px-4 py-2.5 border-b border-slate-800/80 flex items-center justify-between gap-2 bg-slate-900/90">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0 shadow-[0_0_8px_rgba(251,113,133,0.8)]"></span>
+            <h2 class="text-sm font-semibold text-white truncate">Astronaut's View (Rotating Frame)</h2>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span id="badgeApparentG" class="text-[11px] font-mono font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30">
+              a = -9.8 m/s²
+            </span>
+          </div>
+        </div>
+        <!-- Responsive Canvas Container -->
+        <div id="astronautContainer" class="relative w-full h-[320px] sm:h-[390px] lg:h-[430px] bg-slate-950">
+          <canvas id="astronautCanvas"></canvas>
+          <!-- Subtle caption overlay -->
+          <div id="astronautCaption" class="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[11px] text-slate-300/90">
+            <span class="bg-slate-950/75 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-slate-800/80">
+              Apple appears to <strong class="text-rose-400">fall downward</strong> to the astronaut's feet
+            </span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================
+         PRIMARY ACTION BAR & LIVE TELEMETRY
+    =================================================================== -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+
+      <!-- Primary Action Buttons -->
+      <div class="xl:col-span-5 rounded-2xl border border-slate-800 bg-slate-900/70 p-3.5 flex flex-wrap items-center gap-2.5">
+        <button
+          id="btnRelease"
+          type="button"
+          class="flex-1 min-w-[165px] py-3 px-4 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-rose-600 to-red-500 hover:from-rose-500 hover:to-red-400 active:scale-[0.98] shadow-lg shadow-rose-950/50 transition-all flex items-center justify-center gap-2"
+        >
+          <!-- Apple SVG icon -->
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3c.8-1.2 2.2-1.8 3.5-1.7-.2 1.4-1 2.7-2.3 3.2-.4.2-.8.3-1.2.3z" fill="#4ade80"/>
+            <path d="M12 5.5c-2.2 0-3.2 1-4.5 1-2.5 0-4.5 2.4-4.5 6 0 4.5 3.1 9.5 6.2 9.5 1.3 0 1.9-.7 2.8-.7s1.5.7 2.8.7c3.1 0 6.2-5 6.2-9.5 0-3.6-2-6-4.5-6-1.3 0-2.3-1-4.5-1z"/>
+          </svg>
+          <span id="btnReleaseLabel">Release Apple</span>
+          <kbd class="hidden sm:inline-block text-[10px] font-mono bg-black/25 px-1.5 py-0.5 rounded-md opacity-80">Space</kbd>
+        </button>
+
+        <button
+          id="btnReset"
+          type="button"
+          class="py-3 px-3.5 rounded-xl font-semibold text-sm text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 active:scale-[0.98] transition-all flex items-center gap-1.5"
+          title="Return apple to astronaut's hand (R)"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Reset</span>
+        </button>
+
+        <button
+          id="btnPlayPause"
+          type="button"
+          class="py-3 px-3.5 rounded-xl font-semibold text-sm text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 active:scale-[0.98] transition-all flex items-center gap-1.5"
+          title="Play or pause simulation (P)"
+        >
+          <svg id="iconPause" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+          <svg id="iconPlay" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="6,4 20,12 6,20" />
+          </svg>
+          <span id="btnPlayPauseLabel">Pause</span>
+        </button>
+      </div>
+
+      <!-- Live Telemetry Cards -->
+      <div class="xl:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 flex flex-col justify-center">
+          <span class="text-[11px] text-slate-400 font-medium">Artificial Gravity</span>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="statGravity" class="font-mono text-base font-bold text-rose-400">9.8</span>
+            <span class="text-[11px] font-mono text-slate-400">m/s²</span>
+          </div>
+          <span id="statGs" class="text-[10px] font-mono text-slate-500">1.00 g</span>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 flex flex-col justify-center">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] text-slate-400 font-medium">Rotation Rate</span>
+            <span id="statComfort" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30">
+              High Spin
+            </span>
+          </div>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="statRPM" class="font-mono text-base font-bold text-sky-400">8.63</span>
+            <span class="text-[11px] font-mono text-slate-400">RPM</span>
+          </div>
+          <span id="statRimSpeed" class="text-[10px] font-mono text-slate-500">v = 10.8 m/s</span>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 flex flex-col justify-center">
+          <span class="text-[11px] text-slate-400 font-medium">Fall Timer</span>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="statFallTime" class="font-mono text-base font-bold text-emerald-400">0.00</span>
+            <span class="text-[11px] font-mono text-slate-400">s</span>
+          </div>
+          <span id="statPredictedTime" class="text-[10px] font-mono text-slate-500">Est: 0.52 s</span>
+        </div>
+
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 flex flex-col justify-center">
+          <span class="text-[11px] text-slate-400 font-medium">Coriolis Drift</span>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="statCoriolis" class="font-mono text-base font-bold text-amber-400">0.43</span>
+            <span class="text-[11px] font-mono text-slate-400">m</span>
+          </div>
+          <span id="statArcAngle" class="text-[10px] font-mono text-slate-500">Rim turn: 28.4°</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================
+         CONTROL PANEL: Sliders, Presets, and Visual Overlays
+    =================================================================== -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5 flex flex-col gap-5">
+
+      <!-- Sliders Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
+
+        <!-- 1. Centripetal Acceleration Slider + Gravity Presets -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <label for="sliderAccel" class="text-xs font-semibold text-slate-200">
+              Centripetal Acceleration (a<sub>c</sub>)
+            </label>
+            <span id="valAccel" class="text-xs font-mono font-bold text-rose-400">9.8 m/s²</span>
+          </div>
+          <input
+            id="sliderAccel"
+            type="range"
+            min="0"
+            max="25"
+            step="0.1"
+            value="9.8"
+            class="w-full slider-rose"
+          />
+          <!-- Gravity Presets -->
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" data-accel="0" class="preset-accel px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors">0g</button>
+            <button type="button" data-accel="1.6" class="preset-accel px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors">Moon</button>
+            <button type="button" data-accel="3.7" class="preset-accel px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors">Mars</button>
+            <button type="button" data-accel="9.8" class="preset-accel px-2 py-1 text-[11px] font-semibold rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 transition-colors">Earth</button>
+            <button type="button" data-accel="19.6" class="preset-accel px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors">2g</button>
+          </div>
+        </div>
+
+        <!-- 2. Station Radius Slider -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <label for="sliderRadius" class="text-xs font-semibold text-slate-200">
+              Station Radius (R)
+            </label>
+            <span id="valRadius" class="text-xs font-mono font-bold text-sky-400">12.0 m</span>
+          </div>
+          <input
+            id="sliderRadius"
+            type="range"
+            min="8"
+            max="230"
+            step="1"
+            value="12"
+            class="w-full"
+          />
+          <!-- Radius Presets (up to 230 m for <= 2 RPM motion-sickness comfort) -->
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" data-radius="12" class="preset-radius px-2 py-1 text-[11px] font-semibold rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 transition-colors">12m</button>
+            <button type="button" data-radius="56" class="preset-radius px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors">56m</button>
+            <button type="button" data-radius="110" class="preset-radius px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors">110m</button>
+            <button type="button" data-radius="230" class="preset-radius px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors">230m (≤2 RPM)</button>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-snug">
+            230 m yields &lt;2 RPM at 1g, minimizing motion sickness &amp; Coriolis drift.
+          </p>
+        </div>
+
+        <!-- 3. Simulation Speed (Slow-Mo) Slider -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <label for="sliderSpeed" class="text-xs font-semibold text-slate-200">
+              Time Scale (Slow-Mo)
+            </label>
+            <span id="valSpeed" class="text-xs font-mono font-bold text-sky-400">0.45×</span>
+          </div>
+          <input
+            id="sliderSpeed"
+            type="range"
+            min="0.1"
+            max="1.5"
+            step="0.05"
+            value="0.45"
+            class="w-full"
+          />
+          <div class="flex flex-wrap gap-1.5 pt-0.5">
+            <button type="button" data-speed="0.2" class="preset-speed px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors">0.2×</button>
+            <button type="button" data-speed="0.45" class="preset-speed px-2 py-1 text-[11px] font-semibold rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 transition-colors">0.45×</button>
+            <button type="button" data-speed="1.0" class="preset-speed px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors">1.0× Real</button>
+          </div>
+        </div>
+
+        <!-- 4. Apple Drop Height Slider -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <label for="sliderHeight" class="text-xs font-semibold text-slate-200">
+              Apple Release Height (h)
+            </label>
+            <span id="valHeight" class="text-xs font-mono font-bold text-sky-400">1.25 m</span>
+          </div>
+          <input
+            id="sliderHeight"
+            type="range"
+            min="0.6"
+            max="2.0"
+            step="0.05"
+            value="1.25"
+            class="w-full"
+          />
+          <p class="text-[11px] text-slate-400 leading-snug">
+            Adjusts the astronaut's arm height above the deck floor.
+          </p>
+        </div>
+
+      </div>
+
+      <!-- Visual & Behavior Overlay Toggles -->
+      <div class="pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="toggleTrails" type="button" class="toggle-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition-all flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border-sky-500/40">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+            Trails &amp; Strobe Dots
+          </button>
+
+          <button id="toggleVectors" type="button" class="toggle-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition-all flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border-sky-500/40">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Physics Vectors
+          </button>
+
+          <button id="togglePlumb" type="button" class="toggle-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition-all flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border-sky-500/40">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+            Vertical Plumb Line
+          </button>
+
+          <button id="togglePauseImpact" type="button" class="toggle-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition-all flex items-center gap-1.5 bg-slate-800/80 text-slate-400 border-slate-700/70">
+            <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+            Pause on Impact
+          </button>
+
+          <button id="toggleSound" type="button" class="toggle-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition-all flex items-center gap-1.5 bg-sky-500/15 text-sky-300 border-sky-500/40">
+            <span class="w-2 h-2 rounded-full bg-rose-400"></span>
+            Sound FX
+          </button>
+        </div>
+
+        <!-- Keyboard shortcut hint -->
+        <div class="text-[11px] text-slate-500 hidden sm:flex items-center gap-3">
+          <span><kbd class="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-slate-300 border border-slate-700">Space</kbd> Release</span>
+          <span><kbd class="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-slate-300 border border-slate-700">P</kbd> Pause</span>
+          <span><kbd class="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-slate-300 border border-slate-700">R</kbd> Reset</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         PHYSICS INSIGHT FOOTER CARD
+    =================================================================== -->
+    <section class="rounded-2xl border border-slate-800/80 bg-slate-900/40 px-4 py-3.5 text-xs sm:text-sm text-slate-300 leading-relaxed">
+      <div class="flex items-start gap-3">
+        <div class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs">
+          i
+        </div>
+        <div>
+          <strong class="text-white">Why does the apple fall?</strong>
+          In the <span class="text-sky-400 font-medium">External Inertial View</span>, releasing the apple removes all forces on it—by Newton's First Law, it coasts in a <strong>perfect straight line</strong> at constant speed (notice the evenly spaced strobe dots!) until it strikes the curving outer hull.
+          Because the astronaut rotates along the rim, their feet arrive right where the apple hits the wall.
+          From the <span class="text-rose-400 font-medium">Astronaut's Rotating View</span>, the floor is stationary, so the apple appears to accelerate downward at <span class="font-mono text-rose-300">a = -&omega;&sup2;R</span> (notice the widening strobe dots!). Try adjusting the <strong>Station Radius</strong> to see how the subtle <em>Coriolis deflection</em> shrinks as the station grows larger!
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       SIMULATION ENGINE & DUAL-CANVAS RENDERER
+  ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ===================================================================
+      // 1. CONFIGURATION & SIMULATION STATE
+      // ===================================================================
+      const CONFIG = {
+        astronautHeight: 1.80,   // meters (feet to top of head)
+        handForwardOffset: 0.48, // meters ahead of torso centerline (natural outstretched arm)
+        appleRadius: 0.11,       // meters (slightly larger than real life for clear visual legibility)
+        innerHubRatio: 0.45,     // inner ring radius as fraction of outer radius (matches diagram)
+      };
+
+      const state = {
+        // Physics parameters controlled by sliders
+        accel: 9.8,              // centripetal acceleration at rim (m/s^2)
+        radius: 12.0,            // outer station radius R (m)
+        timeScale: 0.45,         // slow-motion multiplier
+        dropHeight: 1.25,        // height of apple above rim floor at release (m)
+
+        // Simulation playback state
+        running: true,
+        theme: 'scifi',          // 'scifi' | 'diagram'
+        zoomFollow: false,       // false = Full Station, true = Zoomed Inertial Camera
+
+        // Visual overlay toggles
+        showTrails: true,
+        showVectors: true,
+        showPlumb: true,
+        pauseOnImpact: false,
+        soundEnabled: true,
+
+        // Kinematic state
+        stationAngle: -Math.PI / 2, // astronaut starts at bottom (6 o'clock)
+        appleMode: 'held',          // 'held' | 'falling' | 'landed'
+
+        // Apple inertial coordinates (meters, origin at station center, +X right, +Y up)
+        appleX: 0,
+        appleY: 0,
+        appleVx: 0,
+        appleVy: 0,
+
+        // Release metadata (for straight-line reference & telemetry)
+        releaseX: 0,
+        releaseY: 0,
+        releaseStationAngle: -Math.PI / 2,
+        releaseHandRotX: 0.48,
+        releaseHandRotY: 1.25,
+        fallElapsed: 0,
+
+        // Landed metadata (fixed to rotating rim after impact)
+        landedAngleOffset: 0,
+        impactPulse: 0,           // 0..1 decaying visual ripple on impact
+        impactRotX: 0,
+
+        // Continuous path trails & equal-time strobe dots
+        // Each point stores BOTH inertial coords (ix, iy) and astronaut-frame coords (rx, ry)
+        trail: [],
+        strobes: [],
+        nextStrobeTime: 0,
+        strobeInterval: 0.08,
+
+        // Smooth camera tracking for Zoom Follow mode
+        camX: 0,
+        camY: -11,
+      };
+
+      // Pre-generated starfield for crisp non-flickering space background
+      const STARS = [];
+      for (let i = 0; i < 220; i++) {
+        STARS.push({
+          // Normalized positions for full-canvas starfield
+          nx: Math.random(),
+          ny: Math.random(),
+          // Polar angle & distance for rotating porthole stars in astronaut view
+          angle: Math.random() * Math.PI * 2,
+          elev: Math.random(),
+          size: 0.7 + Math.random() * 1.7,
+          alpha: 0.35 + Math.random() * 0.65,
+          twinkleOffset: Math.random() * Math.PI * 2,
+        });
+      }
+
+      // ===================================================================
+      // 2. DOM REFERENCES
+      // ===================================================================
+      const inertialCanvas = document.getElementById('inertialCanvas');
+      const astronautCanvas = document.getElementById('astronautCanvas');
+      const inertialCtx = inertialCanvas.getContext('2d');
+      const astronautCtx = astronautCanvas.getContext('2d');
+      const inertialContainer = document.getElementById('inertialContainer');
+      const astronautContainer = document.getElementById('astronautContainer');
+
+      const ui = {
+        btnRelease: document.getElementById('btnRelease'),
+        btnReleaseLabel: document.getElementById('btnReleaseLabel'),
+        btnReset: document.getElementById('btnReset'),
+        btnPlayPause: document.getElementById('btnPlayPause'),
+        btnPlayPauseLabel: document.getElementById('btnPlayPauseLabel'),
+        iconPause: document.getElementById('iconPause'),
+        iconPlay: document.getElementById('iconPlay'),
+        btnZoomMode: document.getElementById('btnZoomMode'),
+        btnThemeSciFi: document.getElementById('btnThemeSciFi'),
+        btnThemeDiagram: document.getElementById('btnThemeDiagram'),
+
+        sliderAccel: document.getElementById('sliderAccel'),
+        sliderRadius: document.getElementById('sliderRadius'),
+        sliderSpeed: document.getElementById('sliderSpeed'),
+        sliderHeight: document.getElementById('sliderHeight'),
+
+        valAccel: document.getElementById('valAccel'),
+        valRadius: document.getElementById('valRadius'),
+        valSpeed: document.getElementById('valSpeed'),
+        valHeight: document.getElementById('valHeight'),
+
+        badgeInertialStatus: document.getElementById('badgeInertialStatus'),
+        badgeApparentG: document.getElementById('badgeApparentG'),
+        inertialCaption: document.getElementById('inertialCaption'),
+        astronautCaption: document.getElementById('astronautCaption'),
+
+        statGravity: document.getElementById('statGravity'),
+        statGs: document.getElementById('statGs'),
+        statRPM: document.getElementById('statRPM'),
+        statComfort: document.getElementById('statComfort'),
+        statRimSpeed: document.getElementById('statRimSpeed'),
+        statFallTime: document.getElementById('statFallTime'),
+        statPredictedTime: document.getElementById('statPredictedTime'),
+        statCoriolis: document.getElementById('statCoriolis'),
+        statArcAngle: document.getElementById('statArcAngle'),
+
+        toggleTrails: document.getElementById('toggleTrails'),
+        toggleVectors: document.getElementById('toggleVectors'),
+        togglePlumb: document.getElementById('togglePlumb'),
+        togglePauseImpact: document.getElementById('togglePauseImpact'),
+        toggleSound: document.getElementById('toggleSound'),
+      };
+
+      // ===================================================================
+      // 3. SYNTHESIZED SOUND EFFECTS (Zero-Dependency Web Audio API)
+      // ===================================================================
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (!state.soundEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (Ctx) audioCtx = new Ctx();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          return audioCtx;
+        } catch (err) {
+          return null;
+        }
+      }
+
+      /** Soft crisp pop/whoosh when releasing the apple */
+      function playReleaseSound() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(240, now + 0.09);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        } catch (_) {}
+      }
+
+      /** Subtle soft thud when the apple strikes the space station hull */
+      function playImpactSound() {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.16);
+        } catch (_) {}
+      }
+
+      // ===================================================================
+      // 4. PHYSICS & COORDINATE TRANSFORMATION MATH
+      // ===================================================================
+
+      /** Returns angular velocity omega (rad/s) from centripetal acceleration a_c = omega^2 * R */
+      function getOmega() {
+        if (state.accel <= 0.0001 || state.radius <= 0) return 0;
+        return Math.sqrt(state.accel / state.radius);
+      }
+
+      /** Angular offset of the astronaut's outstretched hand ahead of their centerline */
+      function getHandAngleOffset() {
+        return CONFIG.handForwardOffset / state.radius;
+      }
+
+      /** Radius of the apple when held in the astronaut's hand */
+      function getHandRadius() {
+        return Math.max(state.radius * CONFIG.innerHubRatio + 0.4, state.radius - state.dropHeight);
+      }
+
+      /** Computes exact inertial (X, Y) of the astronaut's hand at a given stationAngle */
+      function getHandInertialPos(stationAngle) {
+        const r0 = getHandRadius();
+        const theta0 = stationAngle + getHandAngleOffset();
+        return {
+          x: r0 * Math.cos(theta0),
+          y: r0 * Math.sin(theta0),
+          r0,
+          theta0,
+        };
+      }
+
+      /**
+       * Transforms an inertial point (ix, iy) into the astronaut's rotating frame (rx, ry):
+       * - Origin (0, 0) is at the astronaut's feet on the outer rim.
+       * - +rx points forward along the rim in the direction of CCW rotation (right).
+       * - +ry points radially inward toward the station's center (up).
+       */
+      function inertialToAstronautFrame(ix, iy, stationAngle) {
+        const cosA = Math.cos(stationAngle);
+        const sinA = Math.sin(stationAngle);
+
+        // Astronaut's feet position in inertial frame
+        const feetX = state.radius * cosA;
+        const feetY = state.radius * sinA;
+
+        const dx = ix - feetX;
+        const dy = iy - feetY;
+
+        // Right unit vector (CCW tangent): (-sinA, cosA)
+        // Up unit vector (radially inward): (-cosA, -sinA)
+        const rx = dx * (-sinA) + dy * cosA;
+        const ry = dx * (-cosA) + dy * (-sinA);
+        return { rx, ry };
+      }
+
+      /** Analytical predictions for telemetry (fall time, rim turn angle, Coriolis deflection) */
+      function computePredictions() {
+        const omega = getOmega();
+        const r0 = getHandRadius();
+        const rImpact = state.radius - CONFIG.appleRadius;
+
+        if (omega <= 0.0001 || r0 >= rImpact) {
+          return { fallTime: Infinity, arcDeg: 0, coriolisM: 0 };
+        }
+
+        // Exact chord kinematics: r(t)^2 = r0^2 + (r0 * omega * t)^2 = rImpact^2
+        const omegaT = Math.sqrt((rImpact * rImpact) / (r0 * r0) - 1);
+        const fallTime = omegaT / omega;
+        const arcDeg = (omegaT * 180) / Math.PI;
+        // Coriolis lag angle: omega*t - arctan(omega*t)
+        const coriolisRad = omegaT - Math.atan(omegaT);
+        const coriolisM = state.radius * coriolisRad;
+        return { fallTime, arcDeg, coriolisM };
+      }
+
+      /** Synchronizes apple coordinates with the astronaut's hand when held */
+      function syncHeldApple() {
+        const hand = getHandInertialPos(state.stationAngle);
+        const omega = getOmega();
+        state.appleX = hand.x;
+        state.appleY = hand.y;
+        // Tangential velocity of the hand
+        state.appleVx = -hand.r0 * omega * Math.sin(hand.theta0);
+        state.appleVy = hand.r0 * omega * Math.cos(hand.theta0);
+      }
+
+      /** Releases the apple from the astronaut's hand into free inertial motion */
+      function releaseApple() {
+        // If already landed, grab a fresh apple and immediately release it
+        if (state.appleMode === 'landed') {
+          resetApple(false);
+        } else if (state.appleMode === 'falling') {
+          resetApple(false);
+        }
+
+        // Resume simulation if paused so the user immediately sees the drop
+        if (!state.running) {
+          setRunning(true);
+        }
+
+        const hand = getHandInertialPos(state.stationAngle);
+        const omega = getOmega();
+
+        state.appleMode = 'falling';
+        state.appleX = hand.x;
+        state.appleY = hand.y;
+        state.appleVx = -hand.r0 * omega * Math.sin(hand.theta0);
+        state.appleVy = hand.r0 * omega * Math.cos(hand.theta0);
+
+        state.releaseX = hand.x;
+        state.releaseY = hand.y;
+        state.releaseStationAngle = state.stationAngle;
+
+        const rotStart = inertialToAstronautFrame(hand.x, hand.y, state.stationAngle);
+        state.releaseHandRotX = rotStart.rx;
+        state.releaseHandRotY = rotStart.ry;
+
+        state.fallElapsed = 0;
+        state.impactPulse = 0;
+
+        // Calculate clean strobe dot interval (~7 dots across the fall)
+        const pred = computePredictions();
+        state.strobeInterval = Number.isFinite(pred.fallTime)
+          ? Math.max(0.035, pred.fallTime / 7)
+          : 0.25;
+        state.nextStrobeTime = state.strobeInterval;
+
+        const startPt = {
+          ix: hand.x,
+          iy: hand.y,
+          rx: rotStart.rx,
+          ry: rotStart.ry,
+          t: 0,
+        };
+        state.trail = [startPt];
+        state.strobes = [startPt];
+
+        playReleaseSound();
+        updateActionButtons();
+      }
+
+      /** Returns the apple cleanly to the astronaut's hand */
+      function resetApple(recenterIfPaused = true) {
+        state.appleMode = 'held';
+        state.trail = [];
+        state.strobes = [];
+        state.fallElapsed = 0;
+        state.impactPulse = 0;
+        if (recenterIfPaused && !state.running) {
+          state.stationAngle = -Math.PI / 2;
+        }
+        syncHeldApple();
+        updateActionButtons();
+      }
+
+      /** Advances physics simulation by dt simulation seconds */
+      function stepPhysics(dt) {
+        const omega = getOmega();
+        const rImpact = state.radius - CONFIG.appleRadius;
+
+        // Decay impact ripple animation
+        if (state.impactPulse > 0) {
+          state.impactPulse = Math.max(0, state.impactPulse - dt * 2.2);
+        }
+
+        if (state.appleMode === 'held') {
+          state.stationAngle += omega * dt;
+          syncHeldApple();
+        } else if (state.appleMode === 'falling') {
+          const prevX = state.appleX;
+          const prevY = state.appleY;
+          const nextX = prevX + state.appleVx * dt;
+          const nextY = prevY + state.appleVy * dt;
+          const nextR2 = nextX * nextX + nextY * nextY;
+
+          // Check exact ray-circle intersection with outer hull wall
+          if (nextR2 >= rImpact * rImpact) {
+            const dx = nextX - prevX;
+            const dy = nextY - prevY;
+            const a = dx * dx + dy * dy;
+            let s = 1;
+
+            if (a > 1e-12) {
+              const b = 2 * (prevX * dx + prevY * dy);
+              const c = prevX * prevX + prevY * prevY - rImpact * rImpact;
+              const disc = Math.max(0, b * b - 4 * a * c);
+              s = Math.max(0, Math.min(1, (-b + Math.sqrt(disc)) / (2 * a)));
+            }
+
+            const hitDt = s * dt;
+            const hitX = prevX + dx * s;
+            const hitY = prevY + dy * s;
+            const hitAngle = state.stationAngle + omega * hitDt;
+
+            state.fallElapsed += hitDt;
+            state.appleX = hitX;
+            state.appleY = hitY;
+
+            // Record exact impact point in both trails & strobes
+            const rotHit = inertialToAstronautFrame(hitX, hitY, hitAngle);
+            const hitPt = {
+              ix: hitX,
+              iy: hitY,
+              rx: rotHit.rx,
+              ry: rotHit.ry,
+              t: state.fallElapsed,
+            };
+            state.trail.push(hitPt);
+            state.strobes.push(hitPt);
+
+            // Lock apple onto the hull at its exact impact offset relative to the astronaut
+            const impactPolar = Math.atan2(hitY, hitX);
+            let offset = impactPolar - hitAngle;
+            while (offset > Math.PI) offset -= Math.PI * 2;
+            while (offset < -Math.PI) offset += Math.PI * 2;
+
+            state.landedAngleOffset = offset;
+            state.impactRotX = rotHit.rx;
+            state.appleMode = 'landed';
+            state.impactPulse = 1.0;
+
+            // Advance remaining station angle after impact unless Pause-on-Impact is active
+            if (state.pauseOnImpact) {
+              state.stationAngle = hitAngle;
+              setRunning(false);
+            } else {
+              state.stationAngle += omega * dt;
+              const landedTheta = state.stationAngle + state.landedAngleOffset;
+              state.appleX = rImpact * Math.cos(landedTheta);
+              state.appleY = rImpact * Math.sin(landedTheta);
+            }
+
+            playImpactSound();
+            updateActionButtons();
+          } else {
+            // Still coasting in a straight line inside the station
+            state.stationAngle += omega * dt;
+            state.appleX = nextX;
+            state.appleY = nextY;
+            state.fallElapsed += dt;
+
+            const rotNow = inertialToAstronautFrame(state.appleX, state.appleY, state.stationAngle);
+            const pt = {
+              ix: state.appleX,
+              iy: state.appleY,
+              rx: rotNow.rx,
+              ry: rotNow.ry,
+              t: state.fallElapsed,
+            };
+            state.trail.push(pt);
+            if (state.trail.length > 600) state.trail.shift();
+
+            // Place strobe dots at exact uniform time intervals
+            if (state.fallElapsed >= state.nextStrobeTime) {
+              state.strobes.push(pt);
+              state.nextStrobeTime += state.strobeInterval;
+              if (state.strobes.length > 40) state.strobes.shift();
+            }
+          }
+        } else if (state.appleMode === 'landed') {
+          state.stationAngle += omega * dt;
+          const landedTheta = state.stationAngle + state.landedAngleOffset;
+          state.appleX = rImpact * Math.cos(landedTheta);
+          state.appleY = rImpact * Math.sin(landedTheta);
+          state.appleVx = -rImpact * omega * Math.sin(landedTheta);
+          state.appleVy = rImpact * omega * Math.cos(landedTheta);
+        }
+
+        // Keep stationAngle bounded cleanly
+        if (state.stationAngle > Math.PI * 100) {
+          state.stationAngle -= Math.PI * 100;
+        }
+      }
+
+      // ===================================================================
+      // 5. SHARED VECTOR DRAWING HELPERS
+      // ===================================================================
+
+      /** Draws a crisp vector arrow from (x1, y1) to (x2, y2) */
+      function drawArrow(ctx, x1, y1, x2, y2, color, lineWidth = 2, headLen = 9) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 3) return;
+        const angle = Math.atan2(dy, dx);
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2 - Math.cos(angle) * (headLen * 0.65), y2 - Math.sin(angle) * (headLen * 0.65));
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /** Draws the red apple (glossy detailed apple in Sci-Fi mode, crisp red circle in Diagram mode) */
+      function drawApple(ctx, x, y, pxRadius, isDiagram) {
+        const r = Math.max(3.5, pxRadius);
+        ctx.save();
+        ctx.translate(x, y);
+
+        if (isDiagram) {
+          // Clean bold red circle matching the reference diagram
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = '#ef2323';
+          ctx.fill();
+          ctx.strokeStyle = '#991b1b';
+          ctx.lineWidth = Math.max(1, r * 0.12);
+          ctx.stroke();
+        } else {
+          // Glossy red apple with stem and leaf
+          // Subtle glow
+          ctx.shadowColor = 'rgba(244, 63, 94, 0.5)';
+          ctx.shadowBlur = Math.min(12, r * 1.4);
+
+          const grad = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.15, 0, 0, r);
+          grad.addColorStop(0, '#ff6b7b');
+          grad.addColorStop(0.55, '#e11d48');
+          grad.addColorStop(1, '#881337');
+
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          ctx.shadowBlur = 0;
+
+          // Specular highlight
+          ctx.beginPath();
+          ctx.ellipse(-r * 0.32, -r * 0.3, r * 0.24, r * 0.14, -Math.PI / 4, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.fill();
+
+          // Stem & leaf if large enough to be legible
+          if (r >= 5) {
+            ctx.strokeStyle = '#78350f';
+            ctx.lineWidth = Math.max(1.2, r * 0.15);
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(0, -r * 0.85);
+            ctx.quadraticCurveTo(r * 0.12, -r * 1.35, r * 0.28, -r * 1.42);
+            ctx.stroke();
+
+            ctx.fillStyle = '#4ade80';
+            ctx.beginPath();
+            ctx.ellipse(r * 0.38, -r * 1.15, r * 0.35, r * 0.17, -0.45, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+
+      /**
+       * Draws the astronaut standing at local (0, 0) with +Y going DOWN on canvas
+       * (so head is at y = -heightPx, feet are at y = 0, facing +X right).
+       * handLocalX, handLocalY specify the exact canvas-local coordinates of the outstretched hand!
+       */
+      function drawAstronautFigure(ctx, heightPx, handLocalX, handLocalY, isDiagram, isHolding) {
+        const H = heightPx;
+        ctx.save();
+
+        if (isDiagram) {
+          // Faithful stick-figure astronaut matching the uploaded schematic diagram
+          const lw = Math.max(1.4, H * 0.045);
+          ctx.strokeStyle = '#0f172a';
+          ctx.fillStyle = '#ffffff';
+          ctx.lineWidth = lw;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          const headR = H * 0.125;
+          const headY = -H + headR;
+          const neckY = headY + headR;
+          const shoulderY = neckY + H * 0.08;
+          const hipY = -H * 0.34;
+          const footSpread = H * 0.20;
+
+          // Legs
+          ctx.beginPath();
+          ctx.moveTo(0, hipY);
+          ctx.lineTo(-footSpread, 0);
+          ctx.moveTo(0, hipY);
+          ctx.lineTo(footSpread, 0);
+          ctx.stroke();
+
+          // Torso
+          ctx.beginPath();
+          ctx.moveTo(0, neckY);
+          ctx.lineTo(0, hipY);
+          ctx.stroke();
+
+          // Left (back) arm
+          ctx.beginPath();
+          ctx.moveTo(0, shoulderY);
+          ctx.lineTo(-H * 0.18, shoulderY + H * 0.03);
+          ctx.stroke();
+
+          // Right (holding) arm reaching exactly to the apple release position
+          ctx.beginPath();
+          ctx.moveTo(0, shoulderY);
+          ctx.lineTo(handLocalX, handLocalY);
+          ctx.stroke();
+
+          // Head circle
+          ctx.beginPath();
+          ctx.arc(0, headY, headR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Sleek vector spacesuit astronaut
+          const headR = H * 0.145;
+          const headY = -H + headR;
+          const shoulderY = -H * 0.68;
+          const hipY = -H * 0.36;
+          const torsoW = H * 0.22;
+          const limbW = Math.max(2.2, H * 0.095);
+
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          // Life-support backpack (behind torso on -X side)
+          ctx.fillStyle = '#94a3b8';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = Math.max(1, H * 0.02);
+          const packW = H * 0.13;
+          const packH = H * 0.32;
+          ctx.beginPath();
+          ctx.roundRect(-torsoW * 0.5 - packW * 0.85, shoulderY - H * 0.03, packW, packH, H * 0.03);
+          ctx.fill();
+          ctx.stroke();
+
+          // Back leg
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = limbW;
+          ctx.beginPath();
+          ctx.moveTo(-torsoW * 0.18, hipY);
+          ctx.lineTo(-H * 0.15, -H * 0.04);
+          ctx.stroke();
+
+          // Front leg
+          ctx.strokeStyle = '#f1f5f9';
+          ctx.beginPath();
+          ctx.moveTo(torsoW * 0.16, hipY);
+          ctx.lineTo(H * 0.16, -H * 0.04);
+          ctx.stroke();
+
+          // Boots planted on floor
+          ctx.fillStyle = '#334155';
+          const bootW = H * 0.13;
+          const bootH = H * 0.065;
+          ctx.beginPath();
+          ctx.roundRect(-H * 0.15 - bootW * 0.4, -bootH, bootW, bootH, H * 0.02);
+          ctx.roundRect(H * 0.16 - bootW * 0.35, -bootH, bootW, bootH, H * 0.02);
+          ctx.fill();
+
+          // Back arm
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = limbW * 0.82;
+          ctx.beginPath();
+          ctx.moveTo(-torsoW * 0.28, shoulderY + H * 0.04);
+          ctx.lineTo(-H * 0.21, shoulderY + H * 0.22);
+          ctx.stroke();
+
+          // Torso suit
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = Math.max(1, H * 0.02);
+          ctx.beginPath();
+          ctx.roundRect(-torsoW * 0.5, shoulderY, torsoW, hipY - shoulderY + H * 0.05, H * 0.06);
+          ctx.fill();
+          ctx.stroke();
+
+          // Mission stripe on chest
+          ctx.fillStyle = '#0ea5e9';
+          ctx.fillRect(-torsoW * 0.42, shoulderY + H * 0.12, torsoW * 0.84, H * 0.045);
+
+          // Front outstretched arm reaching directly to handLocalX, handLocalY
+          ctx.strokeStyle = '#f8fafc';
+          ctx.lineWidth = limbW * 0.85;
+          ctx.beginPath();
+          ctx.moveTo(torsoW * 0.25, shoulderY + H * 0.05);
+          ctx.lineTo(handLocalX, handLocalY);
+          ctx.stroke();
+
+          // Glove at the hand
+          ctx.fillStyle = isHolding ? '#38bdf8' : '#64748b';
+          ctx.beginPath();
+          ctx.arc(handLocalX, handLocalY, Math.max(2, H * 0.048), 0, Math.PI * 2);
+          ctx.fill();
+
+          // Helmet shell
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = Math.max(1, H * 0.022);
+          ctx.beginPath();
+          ctx.arc(0, headY, headR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Reflective gold/cyan visor facing forward (+X)
+          const visorGrad = ctx.createLinearGradient(0, headY - headR * 0.5, headR, headY + headR * 0.5);
+          visorGrad.addColorStop(0, '#38bdf8');
+          visorGrad.addColorStop(0.55, '#0369a1');
+          visorGrad.addColorStop(1, '#0c4a6e');
+          ctx.fillStyle = visorGrad;
+          ctx.beginPath();
+          ctx.ellipse(headR * 0.34, headY - headR * 0.04, headR * 0.58, headR * 0.52, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Visor glint
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          ctx.beginPath();
+          ctx.ellipse(headR * 0.45, headY - headR * 0.26, headR * 0.22, headR * 0.11, -0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      // ===================================================================
+      // 6. LEFT CANVAS RENDERER: EXTERNAL INERTIAL FRAME (SPACE VIEW)
+      // ===================================================================
+      function renderInertialView(nowSec) {
+        const w = inertialCanvas.clientWidth;
+        const h = inertialCanvas.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        const ctx = inertialCtx;
+        const isDiagram = state.theme === 'diagram';
+        const R = state.radius;
+        const rInner = R * CONFIG.innerHubRatio;
+
+        // Background
+        if (isDiagram) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+        } else {
+          const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+          bgGrad.addColorStop(0, '#0b132b');
+          bgGrad.addColorStop(1, '#020617');
+          ctx.fillStyle = bgGrad;
+          ctx.fillRect(0, 0, w, h);
+
+          // Fixed inertial starfield (does NOT rotate)
+          for (let i = 0; i < STARS.length; i++) {
+            const s = STARS[i];
+            const twinkle = 0.75 + 0.25 * Math.sin(nowSec * 1.8 + s.twinkleOffset);
+            ctx.fillStyle = `rgba(226, 232, 240, ${(s.alpha * twinkle).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(s.nx * w, s.ny * h, s.size, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Compute world-to-canvas transform (Full Station vs Zoomed Inertial Follow)
+        let pxPerMeter;
+        let camWorldX = 0;
+        let camWorldY = 0;
+
+        if (state.zoomFollow) {
+          // Zoomed-in non-rotating inertial camera framed around the astronaut & apple chord
+          const chordMeters = Math.sqrt(Math.max(0, 2 * R * state.dropHeight));
+          const viewSpanMeters = Math.min(R * 1.45, Math.max(8.5, state.dropHeight * 6.5, chordMeters * 1.4));
+          pxPerMeter = Math.min(w, h) / viewSpanMeters;
+
+          const astroX = (R - 1.0) * Math.cos(state.stationAngle);
+          const astroY = (R - 1.0) * Math.sin(state.stationAngle);
+          let targetX = astroX;
+          let targetY = astroY;
+          if (state.appleMode === 'falling') {
+            targetX = (astroX + state.releaseX + state.appleX) / 3;
+            targetY = (astroY + state.releaseY + state.appleY) / 3;
+          }
+          state.camX += (targetX - state.camX) * 0.12;
+          state.camY += (targetY - state.camY) * 0.12;
+          camWorldX = state.camX;
+          camWorldY = state.camY;
+        } else {
+          pxPerMeter = (Math.min(w, h) * 0.43) / R;
+          camWorldX = 0;
+          camWorldY = 0;
+          state.camX = (R - 1.0) * Math.cos(state.stationAngle);
+          state.camY = (R - 1.0) * Math.sin(state.stationAngle);
+        }
+
+        const toScreenX = (wx) => w * 0.5 + (wx - camWorldX) * pxPerMeter;
+        const toScreenY = (wy) => h * 0.5 - (wy - camWorldY) * pxPerMeter;
+
+        const cx = toScreenX(0);
+        const cy = toScreenY(0);
+        const outerRpx = R * pxPerMeter;
+        const innerRpx = rInner * pxPerMeter;
+
+        // -----------------------------------------------------------------
+        // Draw Rotating Space Station Structure
+        // -----------------------------------------------------------------
+        ctx.save();
+        ctx.translate(cx, cy);
+        // Canvas Y is downward, so positive physics angle rotates by -stationAngle on canvas
+        ctx.rotate(-state.stationAngle);
+
+        if (isDiagram) {
+          // Classic schematic ring matching user's diagram
+          // Subtle rotation tick marks around the outside so spin is clearly readable
+          const numTicks = 16;
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+          ctx.lineWidth = 1.5;
+          for (let i = 0; i < numTicks; i++) {
+            const a = (i / numTicks) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * outerRpx, Math.sin(a) * outerRpx);
+            ctx.lineTo(Math.cos(a) * (outerRpx + 6), Math.sin(a) * (outerRpx + 6));
+            ctx.stroke();
+          }
+
+          // Faint structural dashed spokes so rotation is unmistakable
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+          ctx.setLineDash([5, 5]);
+          ctx.lineWidth = 1.25;
+          for (let i = 0; i < 4; i++) {
+            const a = (i * Math.PI) / 2 + Math.PI / 4;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * innerRpx, Math.sin(a) * innerRpx);
+            ctx.lineTo(Math.cos(a) * outerRpx, Math.sin(a) * outerRpx);
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+
+          // Bold outer & inner black rings
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = Math.max(3, Math.min(5, outerRpx * 0.022));
+          ctx.beginPath();
+          ctx.arc(0, 0, outerRpx, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(0, 0, innerRpx, 0, Math.PI * 2);
+          ctx.stroke();
+        } else {
+          // Sci-Fi Space Station Wheel
+          const hullThick = Math.max(6, outerRpx * 0.055);
+
+          // Interior habitat ring background fill
+          ctx.beginPath();
+          ctx.arc(0, 0, outerRpx + hullThick, 0, Math.PI * 2);
+          ctx.arc(0, 0, innerRpx, 0, Math.PI * 2, true);
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+          ctx.fill();
+
+          // 4 structural elevator spokes connecting hub to rim
+          for (let i = 0; i < 4; i++) {
+            ctx.save();
+            ctx.rotate((i * Math.PI) / 2 + Math.PI / 4);
+            const spokeW = Math.max(6, outerRpx * 0.055);
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1.2;
+            ctx.fillRect(innerRpx - 2, -spokeW * 0.5, outerRpx - innerRpx + 4, spokeW);
+            ctx.strokeRect(innerRpx - 2, -spokeW * 0.5, outerRpx - innerRpx + 4, spokeW);
+            // Center guide light along spoke
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+            ctx.beginPath();
+            ctx.moveTo(innerRpx + 6, 0);
+            ctx.lineTo(outerRpx - 6, 0);
+            ctx.stroke();
+            ctx.restore();
+          }
+
+          // Outer metallic hull shell
+          ctx.beginPath();
+          ctx.arc(0, 0, outerRpx + hullThick * 0.5, 0, Math.PI * 2);
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = hullThick;
+          ctx.stroke();
+
+          // Rim bulkhead segments (makes rotation visually crisp)
+          const segments = 24;
+          for (let i = 0; i < segments; i++) {
+            const a = (i / segments) * Math.PI * 2;
+            ctx.strokeStyle = i % 6 === 0 ? 'rgba(56, 189, 248, 0.55)' : 'rgba(148, 163, 184, 0.28)';
+            ctx.lineWidth = i % 6 === 0 ? 2.2 : 1.2;
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a) * outerRpx, Math.sin(a) * outerRpx);
+            ctx.lineTo(Math.cos(a) * (outerRpx + hullThick), Math.sin(a) * (outerRpx + hullThick));
+            ctx.stroke();
+          }
+
+          // Glowing inner floor rim edge
+          ctx.beginPath();
+          ctx.arc(0, 0, outerRpx, 0, Math.PI * 2);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          // Outer edge highlight
+          ctx.beginPath();
+          ctx.arc(0, 0, outerRpx + hullThick, 0, Math.PI * 2);
+          ctx.strokeStyle = '#64748b';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Central zero-G docking hub ring
+          ctx.beginPath();
+          ctx.arc(0, 0, innerRpx, 0, Math.PI * 2);
+          ctx.fillStyle = '#0f172a';
+          ctx.fill();
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = Math.max(3, outerRpx * 0.025);
+          ctx.stroke();
+
+          // Hub center axle indicator
+          ctx.beginPath();
+          ctx.arc(0, 0, Math.max(4, innerRpx * 0.14), 0, Math.PI * 2);
+          ctx.fillStyle = '#38bdf8';
+          ctx.fill();
+        }
+
+        // Spin direction curved indicator arrow (outside top-right of station when spinning)
+        if (state.accel > 0.05 && !state.zoomFollow) {
+          const arrowR = outerRpx + (isDiagram ? 18 : Math.max(18, outerRpx * 0.11));
+          // Undo station rotation so the spin arrow stays cleanly at top-right of screen
+          ctx.rotate(state.stationAngle);
+          ctx.strokeStyle = isDiagram ? 'rgba(15, 23, 42, 0.55)' : 'rgba(56, 189, 248, 0.55)';
+          ctx.lineWidth = 2;
+          const startA = -Math.PI * 0.18;
+          const endA = -Math.PI * 0.36;
+          ctx.beginPath();
+          ctx.arc(0, 0, arrowR, startA, endA, true);
+          ctx.stroke();
+
+          // Arrowhead at endA pointing CCW
+          const tipX = Math.cos(endA) * arrowR;
+          const tipY = Math.sin(endA) * arrowR;
+          const tangentA = endA - Math.PI / 2;
+          ctx.fillStyle = isDiagram ? 'rgba(15, 23, 42, 0.65)' : 'rgba(56, 189, 248, 0.75)';
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(tipX - 8 * Math.cos(tangentA - 0.5), tipY - 8 * Math.sin(tangentA - 0.5));
+          ctx.lineTo(tipX - 8 * Math.cos(tangentA + 0.5), tipY - 8 * Math.sin(tangentA + 0.5));
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.restore();
+
+        // -----------------------------------------------------------------
+        // Draw Astronaut inside the Outer Rim
+        // -----------------------------------------------------------------
+        const feetWorldX = R * Math.cos(state.stationAngle);
+        const feetWorldY = R * Math.sin(state.stationAngle);
+        const feetScrX = toScreenX(feetWorldX);
+        const feetScrY = toScreenY(feetWorldY);
+
+        const handPos = getHandInertialPos(state.stationAngle);
+        const handRot = inertialToAstronautFrame(handPos.x, handPos.y, state.stationAngle);
+
+        ctx.save();
+        ctx.translate(feetScrX, feetScrY);
+        // Align astronaut's feet tangent to the rim, head pointing inward toward center
+        // When stationAngle = -pi/2 (bottom), rotation = 0 (upright).
+        ctx.rotate(-(state.stationAngle + Math.PI / 2));
+
+        const astroHeightPx = Math.max(14, CONFIG.astronautHeight * pxPerMeter);
+        // Keep astronaut arm proportionate if the figure is clamped to minimum readable size at large R
+        const astroVisualScale = astroHeightPx / CONFIG.astronautHeight;
+        const handLocalX = handRot.rx * astroVisualScale;
+        const handLocalY = -handRot.ry * astroVisualScale;
+        drawAstronautFigure(ctx, astroHeightPx, handLocalX, handLocalY, isDiagram, state.appleMode === 'held');
+        ctx.restore();
+
+        // -----------------------------------------------------------------
+        // Draw Straight-Line Inertial Trail & Strobe Dots
+        // -----------------------------------------------------------------
+        if (state.showTrails && state.trail.length > 1) {
+          ctx.save();
+
+          // Release point crosshair marker fixed in space
+          const relX = toScreenX(state.releaseX);
+          const relY = toScreenY(state.releaseY);
+          ctx.strokeStyle = isDiagram ? 'rgba(220, 38, 38, 0.55)' : 'rgba(251, 113, 133, 0.7)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(relX, relY, 5, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Straight-line inertial trajectory
+          ctx.strokeStyle = isDiagram ? '#dc2626' : '#fb7185';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          for (let i = 0; i < state.trail.length; i++) {
+            const sx = toScreenX(state.trail[i].ix);
+            const sy = toScreenY(state.trail[i].iy);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Equal-time strobe dots (proves constant speed along straight line!)
+          for (let i = 0; i < state.strobes.length; i++) {
+            const st = state.strobes[i];
+            const sx = toScreenX(st.ix);
+            const sy = toScreenY(st.iy);
+            ctx.beginPath();
+            ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = isDiagram ? 'rgba(220, 38, 38, 0.75)' : '#fda4af';
+            ctx.fill();
+            ctx.strokeStyle = isDiagram ? '#ffffff' : '#0f172a';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+
+          ctx.restore();
+        }
+
+        // -----------------------------------------------------------------
+        // Draw Physics Vectors in Inertial Frame
+        // -----------------------------------------------------------------
+        const appleScrX = toScreenX(state.appleX);
+        const appleScrY = toScreenY(state.appleY);
+
+        if (state.showVectors) {
+          const omega = getOmega();
+
+          // 1. Apple velocity vector (tangential straight-line velocity)
+          const vMag = Math.hypot(state.appleVx, state.appleVy);
+          if (vMag > 0.05) {
+            const vecLen = Math.min(62, Math.max(22, vMag * 3.2));
+            const vxNorm = state.appleVx / vMag;
+            const vyNorm = state.appleVy / vMag;
+            const vColor = isDiagram ? '#059669' : '#34d399';
+            const endX = appleScrX + vxNorm * vecLen;
+            const endY = appleScrY - vyNorm * vecLen;
+            drawArrow(ctx, appleScrX, appleScrY, endX, endY, vColor, 2.2, 8);
+
+            ctx.font = '600 11px "JetBrains Mono", monospace';
+            ctx.fillStyle = vColor;
+            ctx.fillText('v', endX + 5, endY + 4);
+          }
+
+          // 2. Centripetal acceleration vector on astronaut (points inward toward center)
+          if (state.accel > 0.05) {
+            const aLen = Math.min(54, Math.max(18, state.accel * 2.6));
+            const inX = -Math.cos(state.stationAngle);
+            const inY = -Math.sin(state.stationAngle);
+            const aColor = isDiagram ? '#d97706' : '#fbbf24';
+            const startX = feetScrX + inX * (astroHeightPx * 0.5);
+            const startY = feetScrY - inY * (astroHeightPx * 0.5);
+            const endX = startX + inX * aLen;
+            const endY = startY - inY * aLen;
+            drawArrow(ctx, startX, startY, endX, endY, aColor, 2.0, 8);
+
+            ctx.font = '600 11px "JetBrains Mono", monospace';
+            ctx.fillStyle = aColor;
+            ctx.fillText('a_c', endX + 5, endY + 4);
+          }
+        }
+
+        // -----------------------------------------------------------------
+        // Draw Impact Ripple & Apple
+        // -----------------------------------------------------------------
+        if (state.impactPulse > 0) {
+          const rippleR = (1 - state.impactPulse) * 28 + 6;
+          ctx.beginPath();
+          ctx.arc(appleScrX, appleScrY, rippleR, 0, Math.PI * 2);
+          ctx.strokeStyle = isDiagram
+            ? `rgba(220, 38, 38, ${state.impactPulse.toFixed(2)})`
+            : `rgba(251, 113, 133, ${state.impactPulse.toFixed(2)})`;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        const applePxR = Math.max(4.5, CONFIG.appleRadius * pxPerMeter * 1.65);
+        drawApple(ctx, appleScrX, appleScrY, applePxR, isDiagram);
+      }
+
+      // ===================================================================
+      // 7. RIGHT CANVAS RENDERER: ASTRONAUT'S ROTATING PERSPECTIVE
+      // ===================================================================
+      function renderAstronautView(nowSec) {
+        const w = astronautCanvas.clientWidth;
+        const h = astronautCanvas.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        const ctx = astronautCtx;
+        const isDiagram = state.theme === 'diagram';
+        const R = state.radius;
+
+        // Vertical world span shown in cabin view: -0.45 m (hull) to +2.65 m (ceiling)
+        const totalHeightM = 3.10;
+        const pxPerMeter = h / totalHeightM;
+        // Center horizontally slightly right of astronaut so outstretched apple & label are balanced
+        const originX = w * 0.44;
+        const floorY = h * 0.84;
+
+        const toScrX = (rx) => originX + rx * pxPerMeter;
+        const toScrY = (ry) => floorY - ry * pxPerMeter;
+
+        // Exact curved floor center in screen coordinates: (originX, floorY - R*pxPerMeter)
+        const curveCenterY = floorY - R * pxPerMeter;
+        const curveRpx = R * pxPerMeter;
+
+        // -----------------------------------------------------------------
+        // Background, Cabin Interior & Rotating Star Porthole
+        // -----------------------------------------------------------------
+        if (isDiagram) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+
+          // Subtle height reference grid lines
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.06)';
+          ctx.lineWidth = 1;
+          for (let ym = 0.5; ym <= 2.0; ym += 0.5) {
+            const gy = toScrY(ym);
+            ctx.beginPath();
+            ctx.moveTo(0, gy);
+            ctx.lineTo(w, gy);
+            ctx.stroke();
+          }
+        } else {
+          // Sci-Fi Space Station Habitat Interior
+          const cabinGrad = ctx.createLinearGradient(0, 0, 0, h);
+          cabinGrad.addColorStop(0, '#0f172a');
+          cabinGrad.addColorStop(0.65, '#1e293b');
+          cabinGrad.addColorStop(1, '#0f172a');
+          ctx.fillStyle = cabinGrad;
+          ctx.fillRect(0, 0, w, h);
+
+          // Panoramic Observation Window showing stars rotating outside!
+          const winTop = toScrY(2.32);
+          const winBot = toScrY(0.95);
+          const winPadX = Math.max(18, w * 0.06);
+          const winW = w - winPadX * 2;
+          const winH = Math.max(40, winBot - winTop);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(winPadX, winTop, winW, winH, 16);
+          ctx.clip();
+
+          // Deep space behind window
+          ctx.fillStyle = '#020617';
+          ctx.fillRect(winPadX, winTop, winW, winH);
+
+          // Stars sweeping past opposite to station rotation!
+          const starSpan = Math.PI * 0.7; // window angular field of view
+          for (let i = 0; i < STARS.length; i++) {
+            const s = STARS[i];
+            // Relative angle as station spins
+            let relA = (s.angle - state.stationAngle) % (Math.PI * 2);
+            if (relA < 0) relA += Math.PI * 2;
+            if (relA <= starSpan) {
+              const sx = winPadX + (relA / starSpan) * winW;
+              const sy = winTop + s.elev * winH;
+              const twinkle = 0.75 + 0.25 * Math.sin(nowSec * 2 + s.twinkleOffset);
+              ctx.fillStyle = `rgba(226, 232, 240, ${(s.alpha * twinkle).toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(sx, sy, s.size * 1.1, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          // Subtle window glass reflection & mullions
+          const glassGrad = ctx.createLinearGradient(winPadX, winTop, winPadX + winW, winBot);
+          glassGrad.addColorStop(0, 'rgba(56, 189, 248, 0.08)');
+          glassGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.02)');
+          glassGrad.addColorStop(1, 'rgba(56, 189, 248, 0.06)');
+          ctx.fillStyle = glassGrad;
+          ctx.fillRect(winPadX, winTop, winW, winH);
+
+          ctx.strokeStyle = 'rgba(51, 65, 85, 0.75)';
+          ctx.lineWidth = 4;
+          const div1 = winPadX + winW * 0.33;
+          const div2 = winPadX + winW * 0.67;
+          ctx.beginPath();
+          ctx.moveTo(div1, winTop);
+          ctx.lineTo(div1, winBot);
+          ctx.moveTo(div2, winTop);
+          ctx.lineTo(div2, winBot);
+          ctx.stroke();
+
+          ctx.restore();
+
+          // Window metallic frame border
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.roundRect(winPadX, winTop, winW, winH, 16);
+          ctx.stroke();
+        }
+
+        // -----------------------------------------------------------------
+        // Height Ruler Ticks on Left Edge
+        // -----------------------------------------------------------------
+        ctx.save();
+        ctx.font = '500 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = isDiagram ? '#64748b' : '#94a3b8';
+        ctx.strokeStyle = isDiagram ? 'rgba(15,23,42,0.22)' : 'rgba(148,163,184,0.3)';
+        ctx.lineWidth = 1;
+        for (let ym = 0; ym <= 2.0; ym += 0.5) {
+          const ty = toScrY(ym);
+          ctx.beginPath();
+          ctx.moveTo(10, ty);
+          ctx.lineTo(18, ty);
+          ctx.stroke();
+          ctx.fillText(`${ym.toFixed(1)}m`, 22, ty + 3);
+        }
+        ctx.restore();
+
+        // -----------------------------------------------------------------
+        // Curved Space Station Deck Floor (exact radius R!)
+        // -----------------------------------------------------------------
+        ctx.save();
+        // Fill below the curved rim arc
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        const steps = 60;
+        for (let i = 0; i <= steps; i++) {
+          const sx = (i / steps) * w;
+          const dx = sx - originX;
+          const sy = Math.abs(dx) < curveRpx
+            ? curveCenterY + Math.sqrt(curveRpx * curveRpx - dx * dx)
+            : floorY;
+          ctx.lineTo(sx, sy);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+
+        if (isDiagram) {
+          ctx.fillStyle = '#f8fafc';
+          ctx.fill();
+        } else {
+          const floorGrad = ctx.createLinearGradient(0, floorY - 10, 0, h);
+          floorGrad.addColorStop(0, '#334155');
+          floorGrad.addColorStop(0.25, '#1e293b');
+          floorGrad.addColorStop(1, '#090d16');
+          ctx.fillStyle = floorGrad;
+          ctx.fill();
+        }
+
+        // Bold curved floor rim line
+        ctx.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const sx = (i / steps) * w;
+          const dx = sx - originX;
+          const sy = Math.abs(dx) < curveRpx
+            ? curveCenterY + Math.sqrt(curveRpx * curveRpx - dx * dx)
+            : floorY;
+          if (i === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = isDiagram ? '#0f172a' : '#38bdf8';
+        ctx.lineWidth = isDiagram ? 3.5 : 2.5;
+        ctx.stroke();
+        ctx.restore();
+
+        // -----------------------------------------------------------------
+        // Draw Astronaut Standing Upright on Floor
+        // -----------------------------------------------------------------
+        const handPos = getHandInertialPos(state.stationAngle);
+        const handRot = inertialToAstronautFrame(handPos.x, handPos.y, state.stationAngle);
+
+        ctx.save();
+        ctx.translate(originX, floorY);
+        const astroHeightPx = CONFIG.astronautHeight * pxPerMeter;
+        drawAstronautFigure(
+          ctx,
+          astroHeightPx,
+          handRot.rx * pxPerMeter,
+          -handRot.ry * pxPerMeter,
+          isDiagram,
+          state.appleMode === 'held'
+        );
+        ctx.restore();
+
+        // -----------------------------------------------------------------
+        // Vertical Plumb Reference Line (Directly Beneath Hand)
+        // -----------------------------------------------------------------
+        if (state.showPlumb) {
+          const refRx = state.appleMode === 'held' ? handRot.rx : state.releaseHandRotX;
+          const refRy = state.appleMode === 'held' ? handRot.ry : state.releaseHandRotY;
+          const plumbX = toScrX(refRx);
+          const dxFromCenter = plumbX - originX;
+          const floorAtPlumbY = Math.abs(dxFromCenter) < curveRpx
+            ? curveCenterY + Math.sqrt(curveRpx * curveRpx - dxFromCenter * dxFromCenter)
+            : floorY;
+
+          ctx.save();
+          ctx.strokeStyle = isDiagram ? 'rgba(15, 23, 42, 0.25)' : 'rgba(251, 191, 36, 0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(plumbX, toScrY(refRy));
+          ctx.lineTo(plumbX, floorAtPlumbY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+        }
+
+        // -----------------------------------------------------------------
+        // Falling Trail & Accelerating Strobe Dots in Astronaut Frame
+        // -----------------------------------------------------------------
+        if (state.showTrails && state.trail.length > 1) {
+          ctx.save();
+          ctx.strokeStyle = isDiagram ? '#dc2626' : '#fb7185';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          for (let i = 0; i < state.trail.length; i++) {
+            const sx = toScrX(state.trail[i].rx);
+            const sy = toScrY(state.trail[i].ry);
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+
+          // Equal-time strobe dots (spacing increases quadratically -> visible acceleration!)
+          for (let i = 0; i < state.strobes.length; i++) {
+            const st = state.strobes[i];
+            const sx = toScrX(st.rx);
+            const sy = toScrY(st.ry);
+            ctx.beginPath();
+            ctx.arc(sx, sy, 3.6, 0, Math.PI * 2);
+            ctx.fillStyle = isDiagram ? 'rgba(220, 38, 38, 0.8)' : '#fda4af';
+            ctx.fill();
+            ctx.strokeStyle = isDiagram ? '#ffffff' : '#0f172a';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // -----------------------------------------------------------------
+        // Current Apple Position in Astronaut Frame + Acceleration Label
+        // -----------------------------------------------------------------
+        const appleRot = inertialToAstronautFrame(state.appleX, state.appleY, state.stationAngle);
+        const appleScrX = toScrX(appleRot.rx);
+        const appleScrY = toScrY(appleRot.ry);
+        const applePxR = Math.max(7, CONFIG.appleRadius * pxPerMeter);
+
+        // Downward artificial gravity arrow & "a = -9.8 m/s²" label (homage to diagram!)
+        if (state.showVectors) {
+          const labelColor = isDiagram ? '#0f172a' : '#fda4af';
+          const arrowColor = isDiagram ? '#0f172a' : '#fb7185';
+
+          if (state.accel > 0.05) {
+            const arrowLen = Math.min(72, Math.max(26, state.accel * 4.2));
+            // When landed, keep the arrow neatly pointing downward just above the apple or from release
+            const arrowStartY = state.appleMode === 'landed'
+              ? toScrY(state.releaseHandRotY) + applePxR + 4
+              : appleScrY + applePxR + 3;
+            const arrowStartX = state.appleMode === 'landed'
+              ? toScrX(state.releaseHandRotX)
+              : appleScrX;
+            const maxArrowEnd = floorY - 6;
+            const arrowEndY = Math.min(maxArrowEnd, arrowStartY + arrowLen);
+
+            if (arrowEndY - arrowStartY > 14) {
+              drawArrow(ctx, arrowStartX, arrowStartY, arrowStartX, arrowEndY, arrowColor, 2.2, 9);
+            }
+          }
+
+          // Label right beside the apple / release point matching the uploaded diagram!
+          const labelX = Math.min(w - 118, Math.max(appleScrX, toScrX(handRot.rx)) + applePxR + 12);
+          const labelY = Math.max(36, Math.min(floorY - 24, (state.appleMode === 'landed' ? toScrY(state.releaseHandRotY) : appleScrY) + 5));
+          ctx.font = '700 14px "Inter", sans-serif';
+          ctx.fillStyle = labelColor;
+          const aText = state.accel < 0.05
+            ? 'a = 0.0 m/s² (0g)'
+            : `a = -${state.accel.toFixed(1)} m/s²`;
+          ctx.fillText(aText, labelX, labelY);
+        }
+
+        // Impact ripple in Astronaut View
+        if (state.impactPulse > 0) {
+          const rippleR = (1 - state.impactPulse) * 34 + 8;
+          ctx.beginPath();
+          ctx.arc(appleScrX, appleScrY, rippleR, 0, Math.PI * 2);
+          ctx.strokeStyle = isDiagram
+            ? `rgba(220, 38, 38, ${state.impactPulse.toFixed(2)})`
+            : `rgba(251, 113, 133, ${state.impactPulse.toFixed(2)})`;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        // Ghost apple at release point in Diagram Mode when landed (just like the two red apples in the diagram!)
+        if (isDiagram && state.appleMode === 'landed') {
+          ctx.save();
+          ctx.globalAlpha = 0.35;
+          drawApple(ctx, toScrX(state.releaseHandRotX), toScrY(state.releaseHandRotY), applePxR, true);
+          ctx.restore();
+        }
+
+        // Draw live red apple
+        drawApple(ctx, appleScrX, appleScrY, applePxR, isDiagram);
+
+        // Landing callout pill right above floor after impact
+        if (state.appleMode === 'landed') {
+          const drift = state.releaseHandRotX - state.impactRotX;
+          const msg = Math.abs(state.impactRotX) <= 0.38
+            ? `Landed at astronaut's feet! (${state.fallElapsed.toFixed(2)} s)`
+            : `Landed ${Math.abs(drift).toFixed(2)} m behind hand (Coriolis!)`;
+
+          ctx.save();
+          ctx.font = '600 11px "Inter", sans-serif';
+          const textW = ctx.measureText(msg).width;
+          const pillW = textW + 20;
+          const pillH = 24;
+          const pillX = Math.max(12, Math.min(w - pillW - 12, appleScrX - pillW / 2));
+          const pillY = 14;
+
+          ctx.fillStyle = isDiagram ? 'rgba(15, 23, 42, 0.88)' : 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeStyle = 'rgba(251, 113, 133, 0.5)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(pillX, pillY, pillW, pillH, 999);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#fda4af';
+          ctx.fillText(msg, pillX + 10, pillY + 15.5);
+          ctx.restore();
+        }
+      }
+
+      // ===================================================================
+      // 8. UI SYNCHRONIZATION & TELEMETRY UPDATES
+      // ===================================================================
+      function updateTelemetry() {
+        const omega = getOmega();
+        const rpm = (omega * 60) / (Math.PI * 2);
+        const rimSpeed = omega * state.radius;
+        const gs = state.accel / 9.81;
+        const pred = computePredictions();
+
+        ui.statGravity.textContent = state.accel.toFixed(1);
+        ui.statGs.textContent = `${gs.toFixed(2)} g`;
+        ui.statRPM.textContent = rpm.toFixed(2);
+        ui.statRimSpeed.textContent = `v = ${rimSpeed.toFixed(1)} m/s`;
+
+        // Live vestibular comfort indicator based on spin rate (<= 2 RPM minimizes motion sickness)
+        if (state.accel < 0.05) {
+          ui.statComfort.textContent = '0g Spinless';
+          ui.statComfort.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700';
+        } else if (rpm <= 2.05) {
+          ui.statComfort.textContent = 'Comfort ≤2 RPM';
+          ui.statComfort.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+        } else if (rpm <= 4.05) {
+          ui.statComfort.textContent = 'Mild Spin';
+          ui.statComfort.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        } else {
+          ui.statComfort.textContent = 'High Spin';
+          ui.statComfort.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30';
+        }
+
+        ui.statFallTime.textContent = state.fallElapsed.toFixed(2);
+        ui.statPredictedTime.textContent = Number.isFinite(pred.fallTime)
+          ? `Est: ${pred.fallTime.toFixed(2)} s`
+          : 'Est: ∞ (0g float)';
+        ui.statCoriolis.textContent = pred.coriolisM.toFixed(2);
+        ui.statArcAngle.textContent = `Rim turn: ${pred.arcDeg.toFixed(1)}°`;
+
+        ui.badgeApparentG.textContent = state.accel < 0.05
+          ? 'a = 0.0 m/s² (0g)'
+          : `a = -${state.accel.toFixed(1)} m/s²`;
+      }
+
+      function updateActionButtons() {
+        if (state.appleMode === 'held') {
+          ui.btnReleaseLabel.textContent = 'Release Apple';
+          ui.badgeInertialStatus.textContent = 'Holding Apple';
+          ui.badgeInertialStatus.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-slate-800 text-sky-300 border border-slate-700';
+        } else if (state.appleMode === 'falling') {
+          ui.btnReleaseLabel.textContent = 'Drop Again';
+          ui.badgeInertialStatus.textContent = state.accel < 0.05 ? 'Floating (0g)' : 'Straight-Line Coast';
+          ui.badgeInertialStatus.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        } else {
+          ui.btnReleaseLabel.textContent = 'Drop Again';
+          ui.badgeInertialStatus.textContent = 'Hit Wall at Feet!';
+          ui.badgeInertialStatus.className = 'text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        }
+      }
+
+      function setRunning(isRunning) {
+        state.running = isRunning;
+        ui.btnPlayPauseLabel.textContent = isRunning ? 'Pause' : 'Play';
+        ui.iconPause.classList.toggle('hidden', !isRunning);
+        ui.iconPlay.classList.toggle('hidden', isRunning);
+      }
+
+      function styleToggleButton(btn, active, dotColorClass) {
+        const dot = btn.querySelector('span');
+        if (active) {
+          btn.className = 'toggle-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition-all flex items-center gap-1.5 bg-sky-500/15 text-sky-200 border-sky-500/40';
+          dot.className = `w-2 h-2 rounded-full ${dotColorClass}`;
+        } else {
+          btn.className = 'toggle-chip px-3 py-1.5 rounded-xl text-xs font-medium border transition-all flex items-center gap-1.5 bg-slate-800/80 text-slate-400 border-slate-700/70 hover:text-slate-200';
+          dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        }
+      }
+
+      function setTheme(theme) {
+        state.theme = theme;
+        const isDiagram = theme === 'diagram';
+
+        ui.btnThemeSciFi.className = isDiagram
+          ? 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:text-white'
+          : 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-sky-500 text-slate-950 shadow-sm';
+
+        ui.btnThemeDiagram.className = isDiagram
+          ? 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all bg-white text-slate-950 shadow-sm'
+          : 'px-3 py-1.5 text-xs font-semibold rounded-lg transition-all text-slate-300 hover:text-white';
+
+        // Adjust overlay captions for high readability on both white & dark canvases
+        const capSpanInertial = ui.inertialCaption.querySelector('span');
+        const capSpanAstro = ui.astronautCaption.querySelector('span');
+        const capClass = isDiagram
+          ? 'bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-slate-300 text-slate-700 shadow-sm'
+          : 'bg-slate-950/75 backdrop-blur-sm px-2.5 py-1 rounded-lg border border-slate-800/80 text-slate-300';
+        capSpanInertial.className = capClass;
+        capSpanAstro.className = capClass;
+      }
+
+      function highlightAccelPreset(val) {
+        document.querySelectorAll('.preset-accel').forEach((btn) => {
+          const target = parseFloat(btn.dataset.accel);
+          const isMatch = Math.abs(target - val) < 0.08;
+          btn.className = isMatch
+            ? 'preset-accel px-2 py-1 text-[11px] font-semibold rounded-lg bg-rose-500/20 text-rose-300 border border-rose-500/40 transition-colors'
+            : 'preset-accel px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors';
+        });
+      }
+
+      function highlightSpeedPreset(val) {
+        document.querySelectorAll('.preset-speed').forEach((btn) => {
+          const target = parseFloat(btn.dataset.speed);
+          const isMatch = Math.abs(target - val) < 0.03;
+          btn.className = isMatch
+            ? 'preset-speed px-2 py-1 text-[11px] font-semibold rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 transition-colors'
+            : 'preset-speed px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors';
+        });
+      }
+
+      function highlightRadiusPreset(val) {
+        document.querySelectorAll('.preset-radius').forEach((btn) => {
+          const target = parseFloat(btn.dataset.radius);
+          const isMatch = Math.abs(target - val) < 0.5;
+          btn.className = isMatch
+            ? 'preset-radius px-2 py-1 text-[11px] font-semibold rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 transition-colors'
+            : 'preset-radius px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/70 transition-colors';
+        });
+      }
+
+      // ===================================================================
+      // 9. RESPONSIVE HIGH-DPI CANVAS RESIZING
+      // ===================================================================
+      function resizeSingleCanvas(canvas, ctx, container) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = container.getBoundingClientRect();
+        const cssW = Math.max(1, Math.floor(rect.width));
+        const cssH = Math.max(1, Math.floor(rect.height));
+        const targetW = Math.round(cssW * dpr);
+        const targetH = Math.round(cssH * dpr);
+
+        if (canvas.width !== targetW || canvas.height !== targetH) {
+          canvas.width = targetW;
+          canvas.height = targetH;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function resizeCanvasPair() {
+        resizeSingleCanvas(inertialCanvas, inertialCtx, inertialContainer);
+        resizeSingleCanvas(astronautCanvas, astronautCtx, astronautContainer);
+
+        const nowSec = performance.now() / 1000;
+        renderInertialView(nowSec);
+        renderAstronautView(nowSec);
+      }
+
+      // ===================================================================
+      // 10. EVENT LISTENERS
+      // ===================================================================
+      function bindEvents() {
+        ui.btnRelease.addEventListener('click', releaseApple);
+        ui.btnReset.addEventListener('click', () => resetApple(true));
+        ui.btnPlayPause.addEventListener('click', () => setRunning(!state.running));
+
+        ui.btnZoomMode.addEventListener('click', () => {
+          state.zoomFollow = !state.zoomFollow;
+          ui.btnZoomMode.textContent = state.zoomFollow ? 'Zoom: Follow' : 'Zoom: Full';
+          ui.btnZoomMode.className = state.zoomFollow
+            ? 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 transition-colors'
+            : 'text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors';
+        });
+
+        ui.btnThemeSciFi.addEventListener('click', () => setTheme('scifi'));
+        ui.btnThemeDiagram.addEventListener('click', () => setTheme('diagram'));
+
+        // Centripetal Acceleration Slider
+        ui.sliderAccel.addEventListener('input', (e) => {
+          state.accel = parseFloat(e.target.value);
+          ui.valAccel.textContent = `${state.accel.toFixed(1)} m/s²`;
+          highlightAccelPreset(state.accel);
+          if (state.appleMode === 'held') syncHeldApple();
+          updateTelemetry();
+        });
+
+        // Gravity preset buttons
+        document.querySelectorAll('.preset-accel').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const val = parseFloat(btn.dataset.accel);
+            state.accel = val;
+            ui.sliderAccel.value = val;
+            ui.valAccel.textContent = `${val.toFixed(1)} m/s²`;
+            highlightAccelPreset(val);
+            if (state.appleMode === 'held') syncHeldApple();
+            updateTelemetry();
+          });
+        });
+
+        // Station Radius Slider
+        ui.sliderRadius.addEventListener('input', (e) => {
+          state.radius = parseFloat(e.target.value);
+          ui.valRadius.textContent = `${state.radius.toFixed(1)} m`;
+          highlightRadiusPreset(state.radius);
+          if (state.appleMode === 'held') {
+            syncHeldApple();
+          } else if (state.appleMode === 'landed') {
+            const rImpact = state.radius - CONFIG.appleRadius;
+            const landedTheta = state.stationAngle + state.landedAngleOffset;
+            state.appleX = rImpact * Math.cos(landedTheta);
+            state.appleY = rImpact * Math.sin(landedTheta);
+          }
+          updateTelemetry();
+        });
+
+        // Radius preset buttons
+        document.querySelectorAll('.preset-radius').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const val = parseFloat(btn.dataset.radius);
+            state.radius = val;
+            ui.sliderRadius.value = val;
+            ui.valRadius.textContent = `${val.toFixed(1)} m`;
+            highlightRadiusPreset(val);
+            if (state.appleMode === 'held') {
+              syncHeldApple();
+            } else if (state.appleMode === 'landed') {
+              const rImpact = state.radius - CONFIG.appleRadius;
+              const landedTheta = state.stationAngle + state.landedAngleOffset;
+              state.appleX = rImpact * Math.cos(landedTheta);
+              state.appleY = rImpact * Math.sin(landedTheta);
+            }
+            updateTelemetry();
+          });
+        });
+
+        // Time Scale Slider
+        ui.sliderSpeed.addEventListener('input', (e) => {
+          state.timeScale = parseFloat(e.target.value);
+          ui.valSpeed.textContent = `${state.timeScale.toFixed(2)}×`;
+          highlightSpeedPreset(state.timeScale);
+        });
+
+        document.querySelectorAll('.preset-speed').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const val = parseFloat(btn.dataset.speed);
+            state.timeScale = val;
+            ui.sliderSpeed.value = val;
+            ui.valSpeed.textContent = `${val.toFixed(2)}×`;
+            highlightSpeedPreset(val);
+          });
+        });
+
+        // Drop Height Slider
+        ui.sliderHeight.addEventListener('input', (e) => {
+          state.dropHeight = parseFloat(e.target.value);
+          ui.valHeight.textContent = `${state.dropHeight.toFixed(2)} m`;
+          if (state.appleMode === 'held') syncHeldApple();
+          updateTelemetry();
+        });
+
+        // Overlay Toggle Buttons
+        ui.toggleTrails.addEventListener('click', () => {
+          state.showTrails = !state.showTrails;
+          styleToggleButton(ui.toggleTrails, state.showTrails, 'bg-sky-400');
+        });
+        ui.toggleVectors.addEventListener('click', () => {
+          state.showVectors = !state.showVectors;
+          styleToggleButton(ui.toggleVectors, state.showVectors, 'bg-emerald-400');
+        });
+        ui.togglePlumb.addEventListener('click', () => {
+          state.showPlumb = !state.showPlumb;
+          styleToggleButton(ui.togglePlumb, state.showPlumb, 'bg-amber-400');
+        });
+        ui.togglePauseImpact.addEventListener('click', () => {
+          state.pauseOnImpact = !state.pauseOnImpact;
+          styleToggleButton(ui.togglePauseImpact, state.pauseOnImpact, 'bg-violet-400');
+        });
+        ui.toggleSound.addEventListener('click', () => {
+          state.soundEnabled = !state.soundEnabled;
+          styleToggleButton(ui.toggleSound, state.soundEnabled, 'bg-rose-400');
+        });
+
+        // Keyboard shortcuts (Space = release, P = pause/play, R = reset)
+        window.addEventListener('keydown', (e) => {
+          if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+          if (e.code === 'Space') {
+            e.preventDefault();
+            releaseApple();
+          } else if (e.key === 'p' || e.key === 'P') {
+            setRunning(!state.running);
+          } else if (e.key === 'r' || e.key === 'R') {
+            resetApple(true);
+          }
+        });
+
+        // Responsive canvas sizing
+        window.addEventListener('resize', resizeCanvasPair);
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => resizeCanvasPair());
+          ro.observe(inertialContainer);
+          ro.observe(astronautContainer);
+        }
+      }
+
+      // ===================================================================
+      // 11. MAIN ANIMATION LOOP (Initialized on window.onload)
+      // ===================================================================
+      let lastFrameTime = null;
+
+      function animate(timestamp) {
+        if (lastFrameTime === null) lastFrameTime = timestamp;
+        const rawDt = Math.min(0.05, Math.max(0, (timestamp - lastFrameTime) / 1000));
+        lastFrameTime = timestamp;
+
+        if (state.running) {
+          const simDt = rawDt * state.timeScale;
+          // Sub-step physics for razor-sharp trails and exact collision accuracy
+          const subSteps = 4;
+          const stepDt = simDt / subSteps;
+          for (let i = 0; i < subSteps; i++) {
+            stepPhysics(stepDt);
+            if (!state.running) break; // Respect Pause-on-Impact immediately
+          }
+        }
+
+        const nowSec = timestamp / 1000;
+        renderInertialView(nowSec);
+        renderAstronautView(nowSec);
+        updateTelemetry();
+
+        requestAnimationFrame(animate);
+      }
+
+      // Start everything safely on window load
+      window.onload = function () {
+        try {
+          bindEvents();
+          resizeCanvasPair();
+          syncHeldApple();
+          updateActionButtons();
+          updateTelemetry();
+          requestAnimationFrame(animate);
+        } catch (err) {
+          console.error('Initialization error:', err);
+        }
+      };
+    })();
+  </script>
+</body>
+</html>
