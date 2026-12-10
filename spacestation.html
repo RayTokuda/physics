@@ -279,14 +279,20 @@
 
         <div class="rounded-2xl border border-slate-800 bg-slate-900/70 px-3.5 py-2.5 flex flex-col justify-center">
           <div class="flex items-center justify-between gap-1">
-            <span class="text-[11px] text-slate-400 font-medium">Rotation Rate</span>
+            <span class="text-[11px] text-slate-400 font-medium">Angular Velocity (&omega;)</span>
             <span id="statComfort" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30">
               High Spin
             </span>
           </div>
-          <div class="flex items-baseline gap-1.5 mt-0.5">
-            <span id="statRPM" class="font-mono text-base font-bold text-sky-400">8.63</span>
-            <span class="text-[11px] font-mono text-slate-400">RPM</span>
+          <div class="flex items-baseline flex-wrap gap-x-2.5 gap-y-0.5 mt-0.5">
+            <div class="flex items-baseline gap-1">
+              <span id="statRPM" class="font-mono text-base font-bold text-sky-400">8.63</span>
+              <span class="text-[11px] font-mono text-slate-400">RPM</span>
+            </div>
+            <div class="flex items-baseline gap-1">
+              <span id="statOmega" class="font-mono text-sm font-bold text-indigo-300">0.904</span>
+              <span class="text-[11px] font-mono text-slate-400">rad/s</span>
+            </div>
           </div>
           <span id="statRimSpeed" class="text-[10px] font-mono text-slate-500">v = 10.8 m/s</span>
         </div>
@@ -608,6 +614,7 @@
         statGravity: document.getElementById('statGravity'),
         statGs: document.getElementById('statGs'),
         statRPM: document.getElementById('statRPM'),
+        statOmega: document.getElementById('statOmega'),
         statComfort: document.getElementById('statComfort'),
         statRimSpeed: document.getElementById('statRimSpeed'),
         statFallTime: document.getElementById('statFallTime'),
@@ -1935,6 +1942,7 @@
         ui.statGravity.textContent = state.accel.toFixed(1);
         ui.statGs.textContent = `${gs.toFixed(2)} g`;
         ui.statRPM.textContent = rpm.toFixed(2);
+        ui.statOmega.textContent = omega.toFixed(3);
         ui.statRimSpeed.textContent = `v = ${rimSpeed.toFixed(1)} m/s`;
 
         // Live vestibular comfort indicator based on spin rate (<= 2 RPM minimizes motion sickness)
