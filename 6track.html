@@ -1,0 +1,2837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Apex Grip: Circular Track Physics Challenge</title>
+<style>
+  /* ==========================================================================
+     DESIGN TOKENS & BASE STYLES
+     ========================================================================== */
+  :root {
+    --bg-deep: #070b14;
+    --bg-panel: #111827;
+    --bg-card: #1a2336;
+    --border-subtle: #28354f;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+    --cyan: #00f0ff;
+    --cyan-dim: rgba(0, 240, 255, 0.15);
+    --amber: #ffb703;
+    --amber-dim: rgba(255, 183, 3, 0.15);
+    --lime: #39ff14;
+    --lime-dim: rgba(57, 255, 20, 0.15);
+    --crimson: #ff2a5f;
+    --crimson-dim: rgba(255, 42, 95, 0.18);
+    --radius: 14px;
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', Consolas, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100vh;
+    background-color: var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* ==========================================================================
+     LAYOUT & SCREENS
+     ========================================================================== */
+  .screen {
+    display: none;
+    width: 100%;
+    min-height: 100vh;
+    position: relative;
+  }
+
+  .screen.active {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1120px;
+    padding: 16px;
+    margin: 0 auto;
+    z-index: 2;
+  }
+
+  /* Top Telemetry Header */
+  .top-bar {
+    width: 100%;
+    max-width: 1120px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px;
+    margin-bottom: 14px;
+    background: rgba(17, 24, 39, 0.88);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius);
+    backdrop-filter: blur(8px);
+  }
+
+  .brand-mini {
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    font-size: 0.95rem;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+
+  .telemetry-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .pill {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-family: var(--font-mono);
+    color: var(--text-main);
+  }
+
+  .pill span {
+    color: var(--cyan);
+    font-weight: 700;
+  }
+
+  .pill.amber span { color: var(--amber); }
+  .pill.lime span { color: var(--lime); }
+
+  /* Cards & Panels */
+  .panel {
+    background: rgba(17, 24, 39, 0.92);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Primary / Secondary Buttons */
+  .btn-primary {
+    background: linear-gradient(135deg, #00d2ff, #0080ff);
+    color: #04101f;
+    font-weight: 800;
+    font-size: 1rem;
+    padding: 12px 24px;
+    border-radius: 10px;
+    letter-spacing: 0.03em;
+    box-shadow: 0 4px 18px rgba(0, 210, 255, 0.35);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    box-shadow: 0 6px 24px rgba(0, 240, 255, 0.55);
+    filter: brightness(1.08);
+  }
+
+  .btn-success {
+    background: linear-gradient(135deg, #22c55e, #16a34a);
+    color: #03150a;
+    font-weight: 800;
+    font-size: 1rem;
+    padding: 12px 24px;
+    border-radius: 10px;
+    box-shadow: 0 4px 18px rgba(34, 197, 94, 0.35);
+  }
+
+  .btn-danger {
+    background: rgba(255, 42, 95, 0.16);
+    border: 1px solid var(--crimson);
+    color: #ff6b8e;
+    font-weight: 700;
+    font-size: 0.92rem;
+    padding: 10px 18px;
+    border-radius: 10px;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(255, 42, 95, 0.28);
+  }
+
+  .btn-secondary {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    font-weight: 600;
+    font-size: 0.92rem;
+    padding: 10px 18px;
+    border-radius: 10px;
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  /* ==========================================================================
+     SCREEN 0: START SCREEN
+     ========================================================================== */
+  #bgStartCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .start-card {
+    position: relative;
+    z-index: 2;
+    width: 92%;
+    max-width: 520px;
+    background: rgba(11, 16, 28, 0.88);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    border-radius: 20px;
+    padding: 36px 30px;
+    text-align: center;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(0, 240, 255, 0.12);
+  }
+
+  .badge-lab {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: var(--cyan-dim);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    color: var(--cyan);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+  }
+
+  .start-title {
+    font-size: clamp(1.9rem, 4.5vw, 2.6rem);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, #ffffff, #00f0ff, #ffb703);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .start-sub {
+    color: var(--text-muted);
+    font-size: 0.96rem;
+    line-height: 1.5;
+    margin-bottom: 24px;
+  }
+
+  .input-group {
+    text-align: left;
+    margin-bottom: 20px;
+  }
+
+  .input-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--cyan);
+    margin-bottom: 8px;
+  }
+
+  .name-input {
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: #0a101d;
+    border: 2px solid var(--border-subtle);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 600;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .name-input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.2);
+  }
+
+  .error-inline {
+    color: var(--crimson);
+    font-size: 0.84rem;
+    margin-top: 6px;
+    min-height: 1.2em;
+    font-weight: 600;
+  }
+
+  .enter-hint {
+    margin-top: 12px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  /* ==========================================================================
+     PHASE 1: TRACK INTRO & FBD BUILDER
+     ========================================================================== */
+  .fbd-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 860px) {
+    .fbd-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: #090e1a;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+  }
+
+  .canvas-wrap canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .canvas-overlay-bar {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .canvas-overlay-bar > * {
+    pointer-events: auto;
+  }
+
+  .status-tag {
+    background: rgba(7, 11, 20, 0.85);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .force-palette {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .force-btn {
+    background: var(--bg-card);
+    border: 2px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 10px 10px;
+    color: var(--text-main);
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .force-btn:hover {
+    border-color: var(--cyan);
+  }
+
+  .force-btn.selected {
+    background: var(--cyan-dim);
+    border-color: var(--cyan);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+  }
+
+  .force-btn .f-sym {
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: var(--cyan);
+  }
+
+  .force-btn .f-name {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .dir-controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 10px 0 14px;
+  }
+
+  .dir-btn {
+    background: #0d1424;
+    border: 1px solid var(--border-subtle);
+    color: var(--text-main);
+    padding: 8px 4px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .dir-btn:hover {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .feedback-box {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    line-height: 1.48;
+    display: none;
+  }
+
+  .feedback-box.show { display: block; }
+  .feedback-box.error {
+    background: var(--crimson-dim);
+    border: 1px solid var(--crimson);
+    color: #ffd1dc;
+  }
+  .feedback-box.success {
+    background: var(--lime-dim);
+    border: 1px solid var(--lime);
+    color: #d9ffd1;
+  }
+
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  /* ==========================================================================
+     PHASE 2: 6-ITEM MULTIPLE CHOICE
+     ========================================================================== */
+  .mc-grid {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 820px) {
+    .mc-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .mini-fbd-box {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #090e1a;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .mini-fbd-box canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .progress-dots {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .p-dot {
+    height: 7px;
+    flex: 1;
+    border-radius: 999px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .p-dot.active { background: var(--cyan); border-color: var(--cyan); }
+  .p-dot.correct { background: var(--lime); border-color: var(--lime); }
+  .p-dot.wrong { background: var(--crimson); border-color: var(--crimson); }
+
+  .mc-question {
+    font-size: 1.12rem;
+    font-weight: 700;
+    line-height: 1.45;
+    margin-bottom: 16px;
+    color: #fff;
+  }
+
+  .mc-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .mc-opt {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    padding: 13px 16px;
+    border-radius: 11px;
+    background: var(--bg-card);
+    border: 2px solid var(--border-subtle);
+    color: var(--text-main);
+    font-size: 0.98rem;
+    font-weight: 600;
+  }
+
+  .mc-opt:hover:not(:disabled) {
+    border-color: var(--cyan);
+  }
+
+  .mc-opt.selected {
+    border-color: var(--cyan);
+    background: var(--cyan-dim);
+  }
+
+  .mc-opt.correct-ans {
+    border-color: var(--lime);
+    background: var(--lime-dim);
+    color: #fff;
+  }
+
+  .mc-opt.wrong-ans {
+    border-color: var(--crimson);
+    background: var(--crimson-dim);
+    color: #ffd1dc;
+  }
+
+  .opt-key {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.08);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--cyan);
+    flex-shrink: 0;
+  }
+
+  /* ==========================================================================
+     PHASE 3: DRIVING SIMULATION
+     ========================================================================== */
+  .sim-layout {
+    display: grid;
+    grid-template-columns: 1fr 290px;
+    gap: 14px;
+    align-items: start;
+  }
+
+  @media (max-width: 900px) {
+    .sim-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .sim-canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    max-height: 68vh;
+    background: #0c1712;
+    border-radius: var(--radius);
+    border: 2px solid var(--border-subtle);
+    overflow: hidden;
+  }
+
+  .sim-canvas-wrap canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .wipeout-banner {
+    position: absolute;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 42, 95, 0.92);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    font-size: 0.95rem;
+    box-shadow: 0 6px 24px rgba(255, 42, 95, 0.5);
+    display: none;
+    text-align: center;
+    white-space: nowrap;
+    z-index: 5;
+  }
+
+  .wipeout-banner.show {
+    display: block;
+    animation: pulseShake 0.35s ease;
+  }
+
+  @keyframes pulseShake {
+    0%, 100% { transform: translateX(-50%) scale(1); }
+    25% { transform: translateX(-54%) scale(1.04); }
+    75% { transform: translateX(-46%) scale(1.04); }
+  }
+
+  .lap-complete-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 11, 20, 0.82);
+    backdrop-filter: blur(6px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+    z-index: 10;
+  }
+
+  .lap-complete-overlay.show {
+    display: flex;
+  }
+
+  .telemetry-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .speedo-card {
+    background: #0a101d;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+
+  .speedo-val {
+    font-family: var(--font-mono);
+    font-size: 2.1rem;
+    font-weight: 900;
+    color: var(--cyan);
+    line-height: 1;
+  }
+
+  .speedo-unit {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  .grip-meter-bg {
+    width: 100%;
+    height: 12px;
+    background: #1e293b;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .grip-meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--lime), var(--amber), var(--crimson));
+    transition: width 0.08s linear;
+  }
+
+  .touch-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .drive-btn {
+    background: var(--bg-card);
+    border: 2px solid var(--border-subtle);
+    color: #fff;
+    padding: 14px 8px;
+    border-radius: 12px;
+    font-weight: 800;
+    font-size: 0.88rem;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+
+  .drive-btn.active-press, .drive-btn:active {
+    background: var(--cyan-dim);
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+
+  .drive-btn.gas { border-color: rgba(57, 255, 20, 0.45); }
+  .drive-btn.brake { border-color: rgba(255, 42, 95, 0.45); }
+
+  /* ==========================================================================
+     PHASE 4: FINAL RESULTS SCREEN
+     ========================================================================== */
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 50;
+  }
+
+  .results-card {
+    position: relative;
+    z-index: 2;
+    width: 94%;
+    max-width: 660px;
+    background: rgba(17, 24, 39, 0.94);
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    border-radius: 22px;
+    padding: 34px 28px;
+    text-align: center;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  }
+
+  .final-score-big {
+    font-size: clamp(3.6rem, 10vw, 5.4rem);
+    font-weight: 900;
+    line-height: 1;
+    margin: 8px 0 6px;
+    color: var(--lime);
+    text-shadow: 0 0 28px rgba(57, 255, 20, 0.45);
+    font-family: var(--font-mono);
+  }
+
+  .final-score-big.mid {
+    color: var(--amber);
+    text-shadow: 0 0 24px rgba(255, 183, 3, 0.4);
+  }
+
+  .final-score-big.low {
+    color: var(--crimson);
+    text-shadow: 0 0 24px rgba(255, 42, 95, 0.4);
+  }
+
+  /* STRICT REQUIREMENT: 12-char verification string in small gray monospace */
+  .verification-code {
+    font-size: 12px;
+    color: #888;
+    font-family: monospace;
+    letter-spacing: 0.12em;
+    margin-bottom: 18px;
+    user-select: all;
+  }
+
+  .congrats-msg {
+    font-size: 1.08rem;
+    line-height: 1.55;
+    color: #e2e8f0;
+    background: rgba(0, 240, 255, 0.08);
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-bottom: 20px;
+    font-weight: 600;
+  }
+
+  .breakdown-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px;
+    margin-bottom: 22px;
+    text-align: center;
+  }
+
+  .b-item {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 10px 8px;
+  }
+
+  .b-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .b-val {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--cyan);
+  }
+</style>
+</head>
+<body>
+
+<!-- Ballistic Confetti Overlay Canvas -->
+<canvas id="confettiCanvas"></canvas>
+
+<!-- ========================================================================
+     SCREEN 0: START SCREEN (NAME ENTRY)
+     ======================================================================== -->
+<section id="screen-start" class="screen active">
+  <canvas id="bgStartCanvas"></canvas>
+  <div class="start-card">
+    <div class="badge-lab">Circular Motion &amp; Friction Lab</div>
+    <h1 class="start-title">APEX GRIP</h1>
+    <p class="start-sub">
+      Analyze a race car rounding a flat circular track, assemble its Free Body Diagram, derive the maximum wipe-out speed <strong>v<sub>max</sub></strong>, and then take the wheel to set a blistering lap time!
+    </p>
+    <div class="input-group">
+      <label for="studentNameInput">Driver / Student Name</label>
+      <input type="text" id="studentNameInput" class="name-input" placeholder="Enter your full name..." autocomplete="name" maxlength="40">
+      <div id="nameError" class="error-inline"></div>
+    </div>
+    <button id="btnStart" class="btn-primary" style="width:100%;">Start Physics Challenge &rarr;</button>
+    <div class="enter-hint">Press [ENTER] to start</div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     SCREEN 1: PHASE 1 - TRACK INTRO & REAR-VIEW FBD BUILDER
+     ======================================================================== -->
+<section id="screen-fbd" class="screen">
+  <div class="container">
+    <div class="top-bar">
+      <div class="brand-mini">APEX GRIP // PHASE 1: FREE BODY DIAGRAM</div>
+      <div class="telemetry-pills">
+        <div class="pill">Driver: <span id="hudName1">-</span></div>
+        <div class="pill amber">r = <span id="hudR1">-</span> m</div>
+        <div class="pill amber">&mu;<sub>s</sub> = <span id="hudMu1">-</span></div>
+        <div class="pill">g = <span>9.8</span> m/s&sup2;</div>
+        <div class="pill lime">FBD: <span id="hudFbdScore">3</span>/3</div>
+      </div>
+    </div>
+
+    <div class="fbd-grid">
+      <!-- Left: Animated Track -> Rear View Canvas -->
+      <div class="canvas-wrap">
+        <canvas id="fbdCanvas"></canvas>
+        <div class="canvas-overlay-bar">
+          <div id="fbdPhaseTag" class="status-tag">LIVE TRACK CAM: TOP-DOWN VIEW</div>
+          <button id="btnZoomNow" class="btn-primary" style="padding:8px 14px; font-size:0.84rem;">Zoom to Rear View &rarr;</button>
+        </div>
+      </div>
+
+      <!-- Right: FBD Controls -->
+      <div class="panel" id="fbdControlsPanel">
+        <h2 style="font-size:1.1rem; margin-bottom:6px; color:#fff;">Assemble the Free Body Diagram</h2>
+        <p id="fbdPromptText" style="font-size:0.86rem; color:var(--text-muted); line-height:1.45;">
+          Watch the car round the flat circular track. We will zoom into a <strong>rear view</strong> so you can place the forces acting on the car right before it wipes out.
+        </p>
+
+        <div id="fbdBuilderUI" style="opacity:0.4; pointer-events:none; transition:opacity 0.3s ease;">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--cyan); text-transform:uppercase; margin-top:12px;">
+            1. Select a Force Vector:
+          </div>
+          <div class="force-palette" id="forcePalette">
+            <button class="force-btn" data-force="N">
+              <span class="f-sym">N</span>
+              <span class="f-name">Normal Force</span>
+            </button>
+            <button class="force-btn" data-force="mg">
+              <span class="f-sym">mg</span>
+              <span class="f-name">Weight (Gravity)</span>
+            </button>
+            <button class="force-btn" data-force="fs">
+              <span class="f-sym">f<sub>s</sub></span>
+              <span class="f-name">Static Friction</span>
+            </button>
+            <button class="force-btn" data-force="fk">
+              <span class="f-sym">f<sub>k</sub></span>
+              <span class="f-name">Kinetic Friction</span>
+            </button>
+            <button class="force-btn" data-force="Fc">
+              <span class="f-sym">F<sub>c</sub></span>
+              <span class="f-name">Centripetal Force</span>
+            </button>
+            <button class="force-btn" data-force="Fout">
+              <span class="f-sym">F<sub>out</sub></span>
+              <span class="f-name">Centrifugal Force</span>
+            </button>
+          </div>
+
+          <div style="font-size:0.78rem; font-weight:700; color:var(--amber); text-transform:uppercase;">
+            2. Place on Car (click arrow on canvas or below):
+          </div>
+          <div class="dir-controls">
+            <button class="dir-btn" data-dir="up">&uarr; Up</button>
+            <button class="dir-btn" data-dir="down">&darr; Down</button>
+            <button class="dir-btn" data-dir="left">&larr; Left</button>
+            <button class="dir-btn" data-dir="right">&rarr; Right</button>
+          </div>
+          <div style="font-size:0.76rem; color:var(--text-muted); margin-bottom:8px;">
+            Tip: Click any placed vector on the car to remove it, or click Erase.
+          </div>
+
+          <div class="action-row">
+            <button id="btnEraseFbd" class="btn-danger">Erase All</button>
+            <button id="btnCheckFbd" class="btn-primary" style="flex:1;">Check Diagram [Enter]</button>
+            <button id="btnContinueToMC" class="btn-success" style="flex:1; display:none;">Continue to Derivation &rarr;</button>
+          </div>
+        </div>
+
+        <div id="fbdFeedback" class="feedback-box"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     SCREEN 2: PHASE 2 - 6-ITEM MULTIPLE CHOICE DERIVATION
+     ======================================================================== -->
+<section id="screen-mc" class="screen">
+  <div class="container">
+    <div class="top-bar">
+      <div class="brand-mini">APEX GRIP // PHASE 2: DERIVE v<sub>max</sub></div>
+      <div class="telemetry-pills">
+        <div class="pill">Driver: <span id="hudName2">-</span></div>
+        <div class="pill amber">r = <span id="hudR2">-</span> m</div>
+        <div class="pill amber">&mu;<sub>s</sub> = <span id="hudMu2">-</span></div>
+        <div class="pill lime">MC Score: <span id="hudMcScore">0</span>/6</div>
+      </div>
+    </div>
+
+    <div class="mc-grid">
+      <!-- Reference Panel -->
+      <div class="panel">
+        <div style="font-size:0.8rem; font-weight:800; color:var(--cyan); text-transform:uppercase; margin-bottom:8px;">
+          Verified FBD Reference
+        </div>
+        <div class="mini-fbd-box">
+          <canvas id="miniFbdCanvas"></canvas>
+        </div>
+        <div style="font-size:0.84rem; color:var(--text-muted); line-height:1.6; font-family:var(--font-mono);">
+          <div>Track Radius: <strong style="color:#fff;" id="refR">-</strong> m</div>
+          <div>Static Friction: <strong style="color:#fff;" id="refMu">-</strong></div>
+          <div>Gravity (g): <strong style="color:#fff;">9.8</strong> m/s&sup2;</div>
+          <div>Given: <strong style="color:var(--amber);">a<sub>x</sub> = v&sup2; / r</strong></div>
+        </div>
+      </div>
+
+      <!-- Question Panel -->
+      <div class="panel">
+        <div class="progress-dots" id="mcProgressDots"></div>
+        <div style="font-size:0.8rem; font-family:var(--font-mono); color:var(--amber); font-weight:700; margin-bottom:6px;" id="mcStepLabel">
+          STEP 1 OF 6
+        </div>
+        <div class="mc-question" id="mcQuestionText"></div>
+        <div class="mc-options" id="mcOptionsContainer"></div>
+
+        <div id="mcFeedback" class="feedback-box"></div>
+
+        <div class="action-row" style="justify-content:flex-end;">
+          <button id="btnSubmitMC" class="btn-primary" disabled>Submit Answer [Enter]</button>
+          <button id="btnNextMC" class="btn-success" style="display:none;">Next Step [Enter] &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     SCREEN 3: PHASE 3 - INTERACTIVE CIRCULAR TRACK DRIVING SIM
+     ======================================================================== -->
+<section id="screen-sim" class="screen">
+  <div class="container">
+    <div class="top-bar">
+      <div class="brand-mini">APEX GRIP // PHASE 3: TIME TRIAL</div>
+      <div class="telemetry-pills">
+        <div class="pill">Driver: <span id="hudName3">-</span></div>
+        <div class="pill amber">Your v<sub>max</sub> &approx; <span id="hudVmax">-</span> m/s</div>
+        <div class="pill">Wipe-outs: <span id="hudWipeouts" style="color:var(--crimson);">0</span></div>
+        <div class="pill lime">Lap: <span id="hudLapPct">0%</span></div>
+      </div>
+    </div>
+
+    <div class="sim-layout">
+      <!-- Track Canvas -->
+      <div class="sim-canvas-wrap">
+        <canvas id="simCanvas"></canvas>
+        <div id="wipeoutBanner" class="wipeout-banner">WIPE OUT! Exceeded v<sub>max</sub>! (-1 pt)</div>
+        <div id="lapCompleteOverlay" class="lap-complete-overlay">
+          <div class="badge-lab" style="border-color:var(--lime); color:var(--lime); background:var(--lime-dim);">CHECKERED FLAG!</div>
+          <h2 style="font-size:2rem; font-weight:900; margin-bottom:8px;">LAP COMPLETE</h2>
+          <p id="lapSummaryText" style="font-size:1rem; color:#e2e8f0; max-width:400px; margin-bottom:20px; line-height:1.5;"></p>
+          <button id="btnFinishToResults" class="btn-success">View Final Score &amp; Certificate [Enter] &rarr;</button>
+        </div>
+      </div>
+
+      <!-- Telemetry & Controls -->
+      <div class="panel telemetry-box">
+        <div style="font-size:0.84rem; color:#e2e8f0; line-height:1.4; background:var(--cyan-dim); border:1px solid rgba(0,240,255,0.3); padding:10px; border-radius:10px;">
+          <strong>Mission:</strong> Complete <strong>1 full lap</strong>! Throttle has <strong>cruise control</strong> (holds speed when released). Dial in just below <strong>v<sub>max</sub></strong> and steer smoothly!
+        </div>
+
+        <div class="speedo-card">
+          <div style="font-size:0.72rem; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.08em;">Current Speed (Redline: <span id="simRedlineVal" style="color:var(--crimson); font-weight:800;">-</span>)</div>
+          <div class="speedo-val" id="simSpeedVal">0.0</div>
+          <div class="speedo-unit">m/s</div>
+          <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--text-muted); margin-top:8px; font-family:var(--font-mono);">
+            <span>TIRE GRIP / LATERAL LOAD</span>
+            <span id="simGripPct">0%</span>
+          </div>
+          <div class="grip-meter-bg">
+            <div class="grip-meter-fill" id="simGripBar"></div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="speedo-card" style="padding:8px;">
+            <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase;">Lap Timer</div>
+            <div style="font-family:var(--font-mono); font-size:1.25rem; font-weight:800; color:var(--amber);" id="simTimerVal">0.00s</div>
+          </div>
+          <div class="speedo-card" style="padding:8px;">
+            <div style="font-size:0.68rem; color:var(--text-muted); text-transform:uppercase;">Target Time</div>
+            <div style="font-family:var(--font-mono); font-size:1.25rem; font-weight:800; color:var(--lime);" id="simTargetVal">-</div>
+          </div>
+        </div>
+
+        <div style="font-size:0.76rem; color:var(--text-muted); text-align:center; font-family:var(--font-mono);">
+          Keys: W/S or &uarr;/&darr; Speed &bull; A/D or &larr;/&rarr; Steer
+        </div>
+
+        <div class="touch-controls">
+          <button class="drive-btn" id="btnSteerLeft">&larr; Steer Left</button>
+          <button class="drive-btn" id="btnSteerRight">Steer Right &rarr;</button>
+          <button class="drive-btn gas" id="btnGas">&uarr; Speed Up</button>
+          <button class="drive-btn brake" id="btnBrake">&darr; Slow Down</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     SCREEN 4: FINAL RESULTS SCREEN
+     ======================================================================== -->
+<section id="screen-results" class="screen">
+  <div class="results-card">
+    <div class="badge-lab">Official Telemetry Report</div>
+    <div style="font-size:1.1rem; font-weight:700; color:var(--text-muted);" id="resStudentName"></div>
+
+    <!-- LARGE BRIGHT PERCENTAGE SCORE -->
+    <div id="resFinalScore" class="final-score-big">100%</div>
+    <div id="resPointsTotal" style="font-family:var(--font-mono); font-size:1rem; font-weight:700; color:var(--cyan); margin-bottom:6px;">15 / 15 pts</div>
+
+    <!-- 12-CHAR VERIFICATION STRING (SMALL GRAY MONOSPACE) -->
+    <div id="resVerificationCode" class="verification-code">------------</div>
+
+    <!-- CONGRATULATORY / ENCOURAGEMENT MESSAGE -->
+    <div id="resMessage" class="congrats-msg"></div>
+
+    <!-- BREAKDOWN -->
+    <div class="breakdown-grid">
+      <div class="b-item">
+        <div class="b-label">FBD Score</div>
+        <div class="b-val" id="resFbd">-</div>
+      </div>
+      <div class="b-item">
+        <div class="b-label">Derivation</div>
+        <div class="b-val" id="resMc">-</div>
+      </div>
+      <div class="b-item">
+        <div class="b-label">Driving</div>
+        <div class="b-val" id="resDrive">-</div>
+      </div>
+      <div class="b-item">
+        <div class="b-label">Lap Time</div>
+        <div class="b-val" id="resTime">-</div>
+      </div>
+      <div class="b-item">
+        <div class="b-label">Wipe-outs</div>
+        <div class="b-val" id="resWipeouts" style="color:var(--crimson);">-</div>
+      </div>
+      <div class="b-item">
+        <div class="b-label">Extra Credit</div>
+        <div class="b-val" id="resBonus" style="color:var(--lime);">-</div>
+      </div>
+    </div>
+
+    <!-- TRY AGAIN BUTTON (HIDDEN IF SCORE >= 100%) -->
+    <div id="resActions">
+      <button id="btnTryAgain" class="btn-primary">Try Again &rarr;</button>
+    </div>
+  </div>
+</section>
+
+<script>
+/* ============================================================================
+   APEX GRIP: CIRCULAR TRACK PHYSICS CHALLENGE
+   Complete self-contained physics simulation, FBD builder, MC derivation,
+   driving time trial, ballistic confetti, and verification code generator.
+   ============================================================================ */
+
+(() => {
+  'use strict';
+
+  // --------------------------------------------------------------------------
+  // 100 UNIQUE SUPERLATIVE CONGRATULATORY MESSAGES (Personalized with {name})
+  // --------------------------------------------------------------------------
+  const CONGRATS_100 = [
+    "Phenomenal work, {name}! You mastered circular motion physics like a world champion race engineer!",
+    "Unstoppable brilliance, {name}! Your command of centripetal friction is pure perfection!",
+    "Standing ovation, {name}! You nailed the physics and conquered the apex without a scratch!",
+    "Sensational driving and physics, {name}! Newton himself would be cheering from the grandstands!",
+    "Absolute mastery, {name}! Every force vector and every meter of the track bowed to your precision!",
+    "Extraordinary achievement, {name}! You turned static friction into pure podium-worthy speed!",
+    "Magnificent performance, {name}! Your analytical mind and racing reflexes are truly elite!",
+    "Bravo, {name}! Flawless free body diagram, razor-sharp algebra, and ice-cold cornering!",
+    "Spectacular triumph, {name}! You balanced normal force, weight, and friction like a pro!",
+    "Legendary run, {name}! That was a masterclass in both theoretical mechanics and track craft!",
+    "Dazzling intellect, {name}! You calculated the exact grip limit and owned the entire circuit!",
+    "Pure genius on four wheels, {name}! Not a single physics law stood a chance against you!",
+    "Tremendous victory, {name}! Your derivation of v_max was as smooth as your racing line!",
+    "Astounding precision, {name}! You proved that great physics makes the fastest drivers!",
+    "Hats off to you, {name}! You dominated every single phase of the Apex Grip Challenge!",
+    "Incredible focus and skill, {name}! Your understanding of centripetal acceleration is rock solid!",
+    "Gold-medal excellence, {name}! You handled the circular track with textbook perfection!",
+    "Jaw-dropping performance, {name}! You solved the equations and tamed the asphalt!",
+    "Superb craftsmanship, {name}! From free body diagram to checkered flag, you were flawless!",
+    "First-class physics, {name}! You kept the tires hooked up right on the razor's edge!",
+    "Radiant brilliance, {name}! You turned μ_s, g, and r into an unstoppable winning formula!",
+    "Masterful execution, {name}! You didn't just pass the challenge—you set the benchmark!",
+    "Electrifying success, {name}! Your grasp of Newton's Second Law is truly awe-inspiring!",
+    "Peerless performance, {name}! You read the forces on the car like a Formula 1 telemetry guru!",
+    "Stupendous work, {name}! Every calculation was spot-on and every turn was poetry in motion!",
+    "Champion-caliber physics, {name}! You proved that static friction is a racer's best friend!",
+    "Remarkable mastery, {name}! Your vector diagram and speed control were both 10 out of 10!",
+    "Breathtaking achievement, {name}! You crossed the finish line with total scientific authority!",
+    "Stellar job, {name}! Your brainpower and cornering precision are out of this world!",
+    "Unrivaled excellence, {name}! You cracked the circular motion code with effortless grace!",
+    "Triumphant finish, {name}! You engineered a perfect lap from first principles!",
+    "Glorious victory, {name}! You kept centrifugal myths out and real physics in!",
+    "Top-tier brilliance, {name}! Your solution for v_max was clean, fast, and 100% accurate!",
+    "Phenomenal command of mechanics, {name}! You belong in the Physics Hall of Fame!",
+    "Blazing fast and razor sharp, {name}! You conquered the track with zero hesitation!",
+    "Sublime accuracy, {name}! You balanced vertical forces and unleashed horizontal grip!",
+    "Marvelous work, {name}! Your physics intuition is tuned to absolute perfection!",
+    "Crowning achievement, {name}! You showed complete mastery of circular dynamics!",
+    "Awe-inspiring run, {name}! You calculated the limit and danced right along it!",
+    "Impeccable physics, {name}! Every single step of your derivation was crystal clear!",
+    "Supreme skill, {name}! You drove with the precision of a laser-guided telemetry system!",
+    "Wondrous performance, {name}! You made circular track physics look completely effortless!",
+    "Monumental success, {name}! Your name deserves to be engraved on the Apex Grip trophy!",
+    "Brilliant beyond measure, {name}! You nailed the math and blistered the asphalt!",
+    "Peak performance, {name}! You achieved maximum grip in both physics and racing!",
+    "Splendid triumph, {name}! Your understanding of static friction is second to none!",
+    "Virtuoso display, {name}! You orchestrated every force vector with total harmony!",
+    "Unbeatable mastery, {name}! You proved that mass cancels out—and excellence shines through!",
+    "Grand slam performance, {name}! You crushed the FBD, the math, and the stopwatch!",
+    "Shining excellence, {name}! Your analytical precision lit up the entire speedway!",
+    "Formidable intellect, {name}! You tamed centripetal acceleration like a seasoned physicist!",
+    "Fabulous work, {name}! You kept all four tires planted and every equation balanced!",
+    "Titanic achievement, {name}! Your command of circular motion is truly extraordinary!",
+    "Flawless victory, {name}! Not a single slip on the track or in your algebra!",
+    "Inspiring brilliance, {name}! You turned a tough physics problem into a victory lap!",
+    "Ace performance, {name}! You calculated v_max to perfection and drove like a legend!",
+    "Dashing triumph, {name}! You conquered the circular track with style and scientific rigor!",
+    "Resounding success, {name}! Your mastery of forces and motion is truly remarkable!",
+    "Pinnacle of physics, {name}! You reached the summit of circular motion understanding!",
+    "Exquisite precision, {name}! Every vector, every equation, every apex—pure perfection!",
+    "Knockout performance, {name}! You blew the doors off the Apex Grip Challenge!",
+    "Radiant mastery, {name}! You proved that smart physics beats reckless speed every time!",
+    "Hall-of-Fame effort, {name}! Your telemetry and calculations are worthy of a pro team!",
+    "Ultra-sharp thinking, {name}! You spotted the exact role of static friction immediately!",
+    "Magnanimous triumph, {name}! You sailed through all six steps and owned the circuit!",
+    "Golden performance, {name}! You turned Newton's laws into pure racing adrenaline!",
+    "Exceptional scholarship, {name}! Your grasp of centripetal force is rock-solid!",
+    "Turbocharged brilliance, {name}! You solved for v_max and flew around the track!",
+    "Matchless skill, {name}! You demonstrated total command of flat-track cornering physics!",
+    "Soaring success, {name}! Your score is a testament to your sharp scientific mind!",
+    "Sterling achievement, {name}! You kept your cool, trusted the math, and won big!",
+    "Commanding victory, {name}! You left every misconception in the rearview mirror!",
+    "Supernova brilliance, {name}! Your physics skills shine brighter than the track lights!",
+    "Masterclass complete, {name}! You nailed the free body diagram and crushed the lap!",
+    "Heroic precision, {name}! You balanced the forces and dominated the circular track!",
+    "Sparkling intellect, {name}! Your derivation was airtight and your driving was electric!",
+    "Unstoppable momentum, {name}! You harnessed static friction for an unforgettable win!",
+    "First-rate mastery, {name}! You proved you have the mind of a physicist and the heart of a racer!",
+    "Crystalline clarity, {name}! Your work on F_net,y and F_net,x was textbook perfection!",
+    "Prodigious talent, {name}! You handled the track parameters like a veteran engineer!",
+    "Victorious run, {name}! You crossed the line with a score that speaks for itself!",
+    "Illustrious performance, {name}! You elevated circular motion physics to an art form!",
+    "Dynamic excellence, {name}! You mastered both the equations and the steering wheel!",
+    "Triumph of the highest order, {name}! Your physics knowledge is truly championship-level!",
+    "Miraculous precision, {name}! You hit the sweet spot of speed and friction!",
+    "All-star achievement, {name}! You aced the theory and dominated the asphalt!",
+    "Limitless brilliance, {name}! You calculated the speed limit and respected the physics!",
+    "Grandiose victory, {name}! Every phase of this challenge was a showcase of your talent!",
+    "Precision incarnate, {name}! You nailed the square root, the friction, and the apex!",
+    "Unforgettable performance, {name}! You set the gold standard for circular track physics!",
+    "Pure academic horsepower, {name}! You powered through every question with total confidence!",
+    "Sovereign mastery, {name}! You ruled the circular track from start to finish!",
+    "Vibrant brilliance, {name}! Your free body diagram was a thing of scientific beauty!",
+    "Epic win, {name}! You proved that understanding physics is the ultimate superpower!",
+    "Transcendent work, {name}! You blended math, mechanics, and racing into perfection!",
+    "World-class execution, {name}! You conquered the track with zero doubts and maximum skill!",
+    "Glowing triumph, {name}! Your mastery of v_max = √(μ_s g r) is officially legendary!",
+    "Bravo and encore, {name}! You delivered a spotless performance from green flag to checkered!",
+    "Absolute apex predator of physics, {name}! You nailed the grip, the math, and the glory!",
+    "Congratulations, {name}! You achieved total physics perfection on the circular track!"
+  ];
+
+  // --------------------------------------------------------------------------
+  // GLOBAL SESSION STATE
+  // --------------------------------------------------------------------------
+  const state = {
+    phase: 'start', // 'start' | 'fbd' | 'mc' | 'sim' | 'results'
+    studentName: '',
+    r: 60,
+    mu: 0.70,
+    g: 9.8,
+    turnDir: 'left', // 'left' means center of circle is to the LEFT of rear-view car
+    vMax: 0,
+
+    // Phase 1 (FBD)
+    fbdSubPhase: 'intro', // 'intro' | 'zooming' | 'build' | 'solved'
+    fbdScore: 3,
+    fbdGraded: false,
+    selectedForce: 'N',
+    placedForces: { up: null, down: null, left: null, right: null },
+
+    // Phase 2 (MC)
+    mcIndex: 0,
+    mcScore: 0,
+    mcSelectedOpt: null,
+    mcAnswered: false,
+    mcQuestions: [],
+    mcResults: [],
+
+    // Phase 3 (Sim)
+    wipeOuts: 0,
+    lapTime: 0,
+    driveScore: 6,
+    extraCredit: 0,
+    lapCompleted: false
+  };
+
+  // --------------------------------------------------------------------------
+  // DOM REFERENCES
+  // --------------------------------------------------------------------------
+  const screens = {
+    start: document.getElementById('screen-start'),
+    fbd: document.getElementById('screen-fbd'),
+    mc: document.getElementById('screen-mc'),
+    sim: document.getElementById('screen-sim'),
+    results: document.getElementById('screen-results')
+  };
+
+  function showScreen(name) {
+    state.phase = name;
+    Object.keys(screens).forEach(k => screens[k].classList.toggle('active', k === name));
+    window.scrollTo(0, 0);
+  }
+
+  // --------------------------------------------------------------------------
+  // RANDOMIZE SESSION PARAMETERS
+  // --------------------------------------------------------------------------
+  function initSessionParams() {
+    const radii = [45, 50, 55, 60, 65, 70, 75, 80, 85, 90];
+    const mus = [0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90];
+    state.r = radii[Math.floor(Math.random() * radii.length)];
+    state.mu = mus[Math.floor(Math.random() * mus.length)];
+    state.g = 9.8;
+    state.turnDir = Math.random() < 0.5 ? 'left' : 'right';
+    state.vMax = Math.sqrt(state.mu * state.g * state.r);
+
+    state.fbdSubPhase = 'intro';
+    state.fbdScore = 3;
+    state.fbdGraded = false;
+    state.selectedForce = 'N';
+    state.placedForces = { up: null, down: null, left: null, right: null };
+
+    state.mcIndex = 0;
+    state.mcScore = 0;
+    state.mcSelectedOpt = null;
+    state.mcAnswered = false;
+    state.mcResults = [];
+
+    state.wipeOuts = 0;
+    state.lapTime = 0;
+    state.driveScore = 6;
+    state.extraCredit = 0;
+    state.lapCompleted = false;
+
+    // Update HUDs
+    ['hudName1', 'hudName2', 'hudName3'].forEach(id => {
+      document.getElementById(id).textContent = state.studentName;
+    });
+    ['hudR1', 'hudR2', 'refR'].forEach(id => {
+      document.getElementById(id).textContent = state.r;
+    });
+    ['hudMu1', 'hudMu2', 'refMu'].forEach(id => {
+      document.getElementById(id).textContent = state.mu.toFixed(2);
+    });
+    document.getElementById('hudFbdScore').textContent = state.fbdScore;
+    document.getElementById('hudMcScore').textContent = state.mcScore;
+    document.getElementById('hudVmax').textContent = state.vMax.toFixed(1);
+    document.getElementById('hudWipeouts').textContent = '0';
+    document.getElementById('hudLapPct').textContent = '0%';
+  }
+
+  // --------------------------------------------------------------------------
+  // SCREEN 0: ANIMATED BACKGROUND & START LOGIC
+  // --------------------------------------------------------------------------
+  const bgCanvas = document.getElementById('bgStartCanvas');
+  const bgCtx = bgCanvas.getContext('2d');
+  let bgAngle = 0;
+
+  function resizeBgCanvas() {
+    bgCanvas.width = window.innerWidth;
+    bgCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeBgCanvas);
+  resizeBgCanvas();
+
+  function animateStartBg() {
+    if (state.phase === 'start') {
+      const w = bgCanvas.width, h = bgCanvas.height;
+      bgCtx.fillStyle = '#070b14';
+      bgCtx.fillRect(0, 0, w, h);
+
+      const cx = w / 2, cy = h / 2;
+      const rad = Math.min(w, h) * 0.36;
+
+      // Subtle grid
+      bgCtx.strokeStyle = 'rgba(0, 240, 255, 0.04)';
+      bgCtx.lineWidth = 1;
+      for (let x = 0; x < w; x += 48) {
+        bgCtx.beginPath(); bgCtx.moveTo(x, 0); bgCtx.lineTo(x, h); bgCtx.stroke();
+      }
+      for (let y = 0; y < h; y += 48) {
+        bgCtx.beginPath(); bgCtx.moveTo(0, y); bgCtx.lineTo(w, y); bgCtx.stroke();
+      }
+
+      // Track asphalt
+      bgCtx.beginPath();
+      bgCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+      bgCtx.strokeStyle = '#151e30';
+      bgCtx.lineWidth = 54;
+      bgCtx.stroke();
+
+      // Dashed centerline
+      bgCtx.save();
+      bgCtx.setLineDash([16, 16]);
+      bgCtx.beginPath();
+      bgCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+      bgCtx.strokeStyle = 'rgba(0, 240, 255, 0.28)';
+      bgCtx.lineWidth = 2;
+      bgCtx.stroke();
+      bgCtx.restore();
+
+      // Car
+      bgAngle += 0.014;
+      const carX = cx + Math.cos(bgAngle) * rad;
+      const carY = cy + Math.sin(bgAngle) * rad;
+      bgCtx.save();
+      bgCtx.translate(carX, carY);
+      bgCtx.rotate(bgAngle + Math.PI / 2);
+      // Glow
+      bgCtx.shadowColor = '#00f0ff';
+      bgCtx.shadowBlur = 16;
+      bgCtx.fillStyle = '#00f0ff';
+      bgCtx.fillRect(-14, -7, 28, 14);
+      bgCtx.fillStyle = '#ffb703';
+      bgCtx.fillRect(6, -5, 6, 10);
+      bgCtx.restore();
+    }
+    requestAnimationFrame(animateStartBg);
+  }
+  animateStartBg();
+
+  const nameInput = document.getElementById('studentNameInput');
+  const nameError = document.getElementById('nameError');
+  const btnStart = document.getElementById('btnStart');
+
+  function startChallenge() {
+    const val = nameInput.value.trim();
+    if (!val) {
+      nameError.textContent = 'Please enter your name to begin.';
+      nameInput.focus();
+      return;
+    }
+    nameError.textContent = '';
+    state.studentName = val;
+    initSessionParams();
+    startPhase1FBD();
+  }
+
+  btnStart.addEventListener('click', startChallenge);
+  nameInput.focus();
+
+  // --------------------------------------------------------------------------
+  // PHASE 1: TRACK INTRO -> RANDOM ZOOM-IN -> REAR VIEW FBD BUILDER
+  // --------------------------------------------------------------------------
+  const fbdCanvas = document.getElementById('fbdCanvas');
+  const fbdCtx = fbdCanvas.getContext('2d');
+  const fbdPhaseTag = document.getElementById('fbdPhaseTag');
+  const btnZoomNow = document.getElementById('btnZoomNow');
+  const fbdBuilderUI = document.getElementById('fbdBuilderUI');
+  const fbdPromptText = document.getElementById('fbdPromptText');
+  const fbdFeedback = document.getElementById('fbdFeedback');
+  const btnEraseFbd = document.getElementById('btnEraseFbd');
+  const btnCheckFbd = document.getElementById('btnCheckFbd');
+  const btnContinueToMC = document.getElementById('btnContinueToMC');
+
+  let fbdIntroAngle = 0;
+  let fbdIntroTimer = 0;
+  let fbdZoomProgress = 0;
+  let fbdAnimId = null;
+
+  const FORCE_META = {
+    N:    { label: 'N',     color: '#00f0ff' },
+    mg:   { label: 'mg',    color: '#ffb703' },
+    fs:   { label: 'f_s',   color: '#39ff14' },
+    fk:   { label: 'f_k',   color: '#a855f7' },
+    Fc:   { label: 'F_c',   color: '#f97316' },
+    Fout: { label: 'F_out', color: '#ff2a5f' }
+  };
+
+  function resizeFbdCanvas() {
+    const rect = fbdCanvas.parentElement.getBoundingClientRect();
+    fbdCanvas.width = Math.max(320, Math.floor(rect.width * window.devicePixelRatio));
+    fbdCanvas.height = Math.max(200, Math.floor(rect.height * window.devicePixelRatio));
+  }
+
+  function startPhase1FBD() {
+    showScreen('fbd');
+    resizeFbdCanvas();
+    fbdIntroAngle = Math.random() * Math.PI * 2;
+    fbdIntroTimer = 0;
+    fbdZoomProgress = 0;
+    state.fbdSubPhase = 'intro';
+
+    fbdPhaseTag.textContent = 'LIVE TRACK CAM: TOP-DOWN VIEW';
+    btnZoomNow.style.display = 'inline-block';
+    fbdBuilderUI.style.opacity = '0.4';
+    fbdBuilderUI.style.pointerEvents = 'none';
+    fbdFeedback.className = 'feedback-box';
+    fbdFeedback.textContent = '';
+    btnCheckFbd.style.display = 'inline-block';
+    btnEraseFbd.style.display = 'inline-block';
+    btnContinueToMC.style.display = 'none';
+    fbdPromptText.innerHTML = 'Watch the car round the flat circular track. We will zoom into a <strong>rear view</strong> so you can assemble the Free Body Diagram right before it wipes out.';
+
+    updateForcePaletteUI();
+    if (fbdAnimId) cancelAnimationFrame(fbdAnimId);
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastT) / 1000);
+      lastT = now;
+      if (state.phase !== 'fbd') return;
+      updateAndDrawFbd(dt);
+      fbdAnimId = requestAnimationFrame(loop);
+    }
+    fbdAnimId = requestAnimationFrame(loop);
+  }
+
+  function triggerZoomIn() {
+    if (state.fbdSubPhase !== 'intro') return;
+    state.fbdSubPhase = 'zooming';
+    fbdZoomProgress = 0;
+    btnZoomNow.style.display = 'none';
+    fbdPhaseTag.textContent = 'ZOOMING TO REAR CHASE CAM...';
+  }
+
+  btnZoomNow.addEventListener('click', triggerZoomIn);
+
+  function updateAndDrawFbd(dt) {
+    const w = fbdCanvas.width;
+    const h = fbdCanvas.height;
+    const dpr = window.devicePixelRatio || 1;
+    fbdCtx.save();
+    fbdCtx.clearRect(0, 0, w, h);
+
+    if (state.fbdSubPhase === 'intro' || state.fbdSubPhase === 'zooming') {
+      const dirSign = state.turnDir === 'left' ? -1 : 1; // CCW = left turn, CW = right turn
+      fbdIntroAngle += dirSign * 1.15 * dt;
+      fbdIntroTimer += dt;
+
+      if (state.fbdSubPhase === 'intro' && fbdIntroTimer > 2.6) {
+        triggerZoomIn();
+      }
+      if (state.fbdSubPhase === 'zooming') {
+        fbdZoomProgress += dt * 1.35;
+        if (fbdZoomProgress >= 1) {
+          fbdZoomProgress = 1;
+          state.fbdSubPhase = 'build';
+          fbdPhaseTag.textContent = `REAR VIEW — TURNING ${state.turnDir.toUpperCase()}`;
+          fbdBuilderUI.style.opacity = '1';
+          fbdBuilderUI.style.pointerEvents = 'auto';
+          const centerSide = state.turnDir === 'left' ? 'LEFT' : 'RIGHT';
+          fbdPromptText.innerHTML = `The car is rounding a flat circular curve to the <strong>${centerSide}</strong> (Center of circle is to the <strong>${centerSide}</strong>). Assemble the correct Free Body Diagram to find <strong>v<sub>max</sub></strong>.`;
+        }
+      }
+
+      // Draw Top-Down Track with smooth zoom
+      const scale = 1 + (state.fbdSubPhase === 'zooming' ? fbdZoomProgress * 2.4 : 0);
+      const cx = w / 2, cy = h / 2;
+      const rad = Math.min(w, h) * 0.34;
+      const carX = cx + Math.cos(fbdIntroAngle) * rad;
+      const carY = cy + Math.sin(fbdIntroAngle) * rad;
+
+      fbdCtx.save();
+      if (state.fbdSubPhase === 'zooming') {
+        const t = fbdZoomProgress;
+        const focusX = cx + (carX - cx) * t;
+        const focusY = cy + (carY - cy) * t;
+        fbdCtx.translate(w / 2, h / 2);
+        fbdCtx.scale(scale, scale);
+        fbdCtx.translate(-focusX, -focusY);
+      }
+
+      // Grass background
+      fbdCtx.fillStyle = '#0c1c16';
+      fbdCtx.fillRect(0, 0, w, h);
+
+      // Track asphalt
+      fbdCtx.beginPath();
+      fbdCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+      fbdCtx.strokeStyle = '#242c3c';
+      fbdCtx.lineWidth = rad * 0.38;
+      fbdCtx.stroke();
+
+      // Apex curbs (red/white dashed)
+      fbdCtx.save();
+      fbdCtx.setLineDash([12 * dpr, 12 * dpr]);
+      fbdCtx.beginPath();
+      fbdCtx.arc(cx, cy, rad - rad * 0.19, 0, Math.PI * 2);
+      fbdCtx.strokeStyle = '#ef4444';
+      fbdCtx.lineWidth = 5 * dpr;
+      fbdCtx.stroke();
+      fbdCtx.restore();
+
+      // Centerline
+      fbdCtx.save();
+      fbdCtx.setLineDash([14 * dpr, 14 * dpr]);
+      fbdCtx.beginPath();
+      fbdCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+      fbdCtx.strokeStyle = 'rgba(255,255,255,0.45)';
+      fbdCtx.lineWidth = 2 * dpr;
+      fbdCtx.stroke();
+      fbdCtx.restore();
+
+      // Center of Circle marker
+      fbdCtx.beginPath();
+      fbdCtx.arc(cx, cy, 6 * dpr, 0, Math.PI * 2);
+      fbdCtx.fillStyle = '#00f0ff';
+      fbdCtx.fill();
+      fbdCtx.fillStyle = '#00f0ff';
+      fbdCtx.font = `700 ${11 * dpr}px monospace`;
+      fbdCtx.textAlign = 'center';
+      fbdCtx.fillText(`CENTER (r = ${state.r}m)`, cx, cy + 20 * dpr);
+
+      // Radius dashed line to car
+      fbdCtx.save();
+      fbdCtx.setLineDash([5 * dpr, 5 * dpr]);
+      fbdCtx.beginPath();
+      fbdCtx.moveTo(cx, cy);
+      fbdCtx.lineTo(carX, carY);
+      fbdCtx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
+      fbdCtx.lineWidth = 2 * dpr;
+      fbdCtx.stroke();
+      fbdCtx.restore();
+
+      // Top-down race car
+      fbdCtx.save();
+      fbdCtx.translate(carX, carY);
+      fbdCtx.rotate(fbdIntroAngle + (dirSign > 0 ? Math.PI / 2 : -Math.PI / 2));
+      fbdCtx.fillStyle = '#ff2a5f';
+      fbdCtx.fillRect(-14 * dpr, -8 * dpr, 28 * dpr, 16 * dpr);
+      fbdCtx.fillStyle = '#00f0ff';
+      fbdCtx.fillRect(-3 * dpr, -6 * dpr, 9 * dpr, 12 * dpr);
+      fbdCtx.restore();
+
+      fbdCtx.restore();
+
+      // Crossfade into rear view during second half of zoom
+      if (state.fbdSubPhase === 'zooming' && fbdZoomProgress > 0.45) {
+        const alpha = (fbdZoomProgress - 0.45) / 0.55;
+        fbdCtx.save();
+        fbdCtx.globalAlpha = Math.min(1, alpha);
+        drawRearViewScene(fbdCtx, w, h, dpr, false);
+        fbdCtx.restore();
+      }
+    } else {
+      // Build or Solved state: draw crisp Rear View + interactive FBD vectors
+      drawRearViewScene(fbdCtx, w, h, dpr, true);
+    }
+
+    fbdCtx.restore();
+  }
+
+  // Draw Rear View of Car + FBD Vectors (reused for Phase 1 & Phase 2 mini-reference)
+  function drawRearViewScene(ctx, w, h, dpr, interactive) {
+    // Sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+    skyGrad.addColorStop(0, '#070d1c');
+    skyGrad.addColorStop(1, '#14223d');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    const horizonY = h * 0.62;
+    const roadY = h * 0.78;
+
+    // Flat road surface
+    ctx.fillStyle = '#1e2533';
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+
+    // Subtle curving road perspective lines
+    const curveShift = state.turnDir === 'left' ? -w * 0.16 : w * 0.16;
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.15, h);
+    ctx.quadraticCurveTo(w * 0.35, horizonY + (h - horizonY) * 0.3, w * 0.5 + curveShift, horizonY);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(w * 0.85, h);
+    ctx.quadraticCurveTo(w * 0.65, horizonY + (h - horizonY) * 0.3, w * 0.5 + curveShift, horizonY);
+    ctx.stroke();
+
+    // Horizon glow line
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.35)';
+    ctx.lineWidth = 2 * dpr;
+    ctx.beginPath();
+    ctx.moveTo(0, horizonY);
+    ctx.lineTo(w, horizonY);
+    ctx.stroke();
+
+    // Center of Circular Track Indicator Banner
+    const isLeft = state.turnDir === 'left';
+    const indX = isLeft ? w * 0.18 : w * 0.82;
+    const indY = h * 0.18;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.12)';
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 1.5 * dpr;
+    const bw = 158 * dpr, bh = 38 * dpr;
+    ctx.beginPath();
+    ctx.roundRect(indX - bw / 2, indY - bh / 2, bw, bh, 8 * dpr);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#00f0ff';
+    ctx.font = `800 ${10.5 * dpr}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(isLeft ? '← CENTER OF CIRCLE' : 'CENTER OF CIRCLE →', indX, indY);
+    ctx.restore();
+
+    // Draw Detailed Rear View of Race Car
+    const cx = w / 2;
+    const cy = roadY - 30 * dpr;
+    const carW = 112 * dpr;
+    const carH = 44 * dpr;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(cx, roadY + 2 * dpr, carW * 0.62, 8 * dpr, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rear Tires
+    ctx.fillStyle = '#0a0d14';
+    ctx.fillRect(cx - carW * 0.5, roadY - 24 * dpr, 22 * dpr, 26 * dpr);
+    ctx.fillRect(cx + carW * 0.5 - 22 * dpr, roadY - 24 * dpr, 22 * dpr, 26 * dpr);
+
+    // Lower body / Diffuser
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath();
+    ctx.roundRect(cx - carW * 0.48, cy - 4 * dpr, carW * 0.96, 28 * dpr, 6 * dpr);
+    ctx.fill();
+
+    // Main Chassis (Crimson Race Red)
+    ctx.fillStyle = '#e11d48';
+    ctx.beginPath();
+    ctx.roundRect(cx - carW * 0.46, cy - 18 * dpr, carW * 0.92, 30 * dpr, 8 * dpr);
+    ctx.fill();
+
+    // Cabin / Rear Glass
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(cx - carW * 0.30, cy - 18 * dpr);
+    ctx.lineTo(cx - carW * 0.22, cy - 36 * dpr);
+    ctx.lineTo(cx + carW * 0.22, cy - 36 * dpr);
+    ctx.lineTo(cx + carW * 0.30, cy - 18 * dpr);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rear Wing / Spoiler
+    ctx.fillStyle = '#00f0ff';
+    ctx.fillRect(cx - carW * 0.52, cy - 34 * dpr, carW * 1.04, 5 * dpr);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(cx - carW * 0.28, cy - 29 * dpr, 4 * dpr, 11 * dpr);
+    ctx.fillRect(cx + carW * 0.24, cy - 29 * dpr, 4 * dpr, 11 * dpr);
+
+    // Glowing Taillights
+    ctx.fillStyle = '#ff2a5f';
+    ctx.shadowColor = '#ff2a5f';
+    ctx.shadowBlur = 10 * dpr;
+    ctx.fillRect(cx - carW * 0.42, cy - 10 * dpr, 20 * dpr, 6 * dpr);
+    ctx.fillRect(cx + carW * 0.42 - 20 * dpr, cy - 10 * dpr, 20 * dpr, 6 * dpr);
+    ctx.shadowBlur = 0;
+
+    // Center of Mass Dot
+    const comX = cx;
+    const comY = cy - 4 * dpr;
+    ctx.beginPath();
+    ctx.arc(comX, comY, 5.5 * dpr, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 1.5 * dpr;
+    ctx.stroke();
+
+    // Draw Directional Slots & Placed Force Vectors
+    const vecLen = Math.min(w, h) * 0.24;
+    const dirs = [
+      { key: 'up',    dx: 0,  dy: -1 },
+      { key: 'down',  dx: 0,  dy: 1 },
+      { key: 'left',  dx: -1, dy: 0 },
+      { key: 'right', dx: 1,  dy: 0 }
+    ];
+
+    dirs.forEach(d => {
+      const ex = comX + d.dx * vecLen;
+      const ey = comY + d.dy * vecLen;
+      const placed = state.placedForces[d.key];
+
+      if (placed) {
+        const meta = FORCE_META[placed];
+        drawArrow(ctx, comX, comY, ex, ey, meta.color, 4.5 * dpr, 14 * dpr);
+        // Label badge
+        const lx = ex + d.dx * 22 * dpr;
+        const ly = ey + d.dy * 18 * dpr;
+        ctx.save();
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.9)';
+        ctx.strokeStyle = meta.color;
+        ctx.lineWidth = 1.5 * dpr;
+        ctx.beginPath();
+        ctx.roundRect(lx - 24 * dpr, ly - 13 * dpr, 48 * dpr, 26 * dpr, 6 * dpr);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = meta.color;
+        ctx.font = `800 ${13 * dpr}px monospace`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(meta.label, lx, ly);
+        ctx.restore();
+      } else if (interactive && state.fbdSubPhase === 'build') {
+        // Dashed clickable ghost slot
+        ctx.save();
+        ctx.setLineDash([5 * dpr, 5 * dpr]);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.lineWidth = 2 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(comX + d.dx * 16 * dpr, comY + d.dy * 16 * dpr);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(ex, ey, 11 * dpr, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(0, 240, 255, 0.12)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.55)';
+        ctx.stroke();
+        ctx.fillStyle = '#00f0ff';
+        ctx.font = `700 ${12 * dpr}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('+', ex, ey);
+        ctx.restore();
+      }
+    });
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2, color, width, headLen) {
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.cos(angle) * headLen * 0.5, y2 - Math.sin(angle) * headLen * 0.5);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // FBD UI Interaction
+  function updateForcePaletteUI() {
+    document.querySelectorAll('.force-btn').forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.force === state.selectedForce);
+    });
+  }
+
+  document.querySelectorAll('.force-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (state.fbdSubPhase !== 'build') return;
+      state.selectedForce = btn.dataset.force;
+      updateForcePaletteUI();
+    });
+  });
+
+  function placeForceOnDir(dir) {
+    if (state.fbdSubPhase !== 'build') return;
+    if (state.placedForces[dir] === state.selectedForce) {
+      state.placedForces[dir] = null; // toggle off
+    } else {
+      // Remove selectedForce if it was already on another direction
+      Object.keys(state.placedForces).forEach(k => {
+        if (state.placedForces[k] === state.selectedForce) state.placedForces[k] = null;
+      });
+      state.placedForces[dir] = state.selectedForce;
+    }
+  }
+
+  document.querySelectorAll('.dir-btn').forEach(btn => {
+    btn.addEventListener('click', () => placeForceOnDir(btn.dataset.dir));
+  });
+
+  // Canvas click to place/remove vector
+  fbdCanvas.addEventListener('click', (e) => {
+    if (state.fbdSubPhase !== 'build') return;
+    const rect = fbdCanvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const mx = (e.clientX - rect.left) * dpr;
+    const my = (e.clientY - rect.top) * dpr;
+    const w = fbdCanvas.width, h = fbdCanvas.height;
+    const comX = w / 2;
+    const comY = h * 0.78 - 34 * dpr;
+    const vecLen = Math.min(w, h) * 0.24;
+
+    const slots = [
+      { dir: 'up',    x: comX, y: comY - vecLen },
+      { dir: 'down',  x: comX, y: comY + vecLen },
+      { dir: 'left',  x: comX - vecLen, y: comY },
+      { dir: 'right', x: comX + vecLen, y: comY }
+    ];
+
+    for (const s of slots) {
+      if (Math.hypot(mx - s.x, my - s.y) < 38 * dpr) {
+        if (state.placedForces[s.dir]) {
+          state.placedForces[s.dir] = null;
+        } else {
+          placeForceOnDir(s.dir);
+        }
+        return;
+      }
+    }
+  });
+
+  btnEraseFbd.addEventListener('click', () => {
+    if (state.fbdSubPhase !== 'build') return;
+    state.placedForces = { up: null, down: null, left: null, right: null };
+    fbdFeedback.className = 'feedback-box';
+  });
+
+  function checkFbdDiagram() {
+    if (state.fbdSubPhase !== 'build') return;
+    const pf = state.placedForces;
+    const values = Object.values(pf).filter(Boolean);
+    const centerDir = state.turnDir; // 'left' or 'right'
+    const awayDir = centerDir === 'left' ? 'right' : 'left';
+
+    // Score on first graded check: 1 pt per correct element (N up, mg down, fs toward center),
+    // minus 1 pt for each extraneous/wrong distractor force present, min 0.
+    if (!state.fbdGraded) {
+      let earned = 0;
+      if (pf.up === 'N') earned++;
+      if (pf.down === 'mg') earned++;
+      if (pf[centerDir] === 'fs') earned++;
+      let wrongCount = 0;
+      ['up', 'down', 'left', 'right'].forEach(dir => {
+        const f = pf[dir];
+        if (!f) return;
+        const isCorrectPlacement =
+          (dir === 'up' && f === 'N') ||
+          (dir === 'down' && f === 'mg') ||
+          (dir === centerDir && f === 'fs');
+        if (!isCorrectPlacement) wrongCount++;
+      });
+      state.fbdScore = Math.max(0, earned - wrongCount);
+      state.fbdGraded = true;
+      document.getElementById('hudFbdScore').textContent = state.fbdScore;
+    }
+
+    let errorMsg = '';
+
+    if (values.includes('Fout')) {
+      errorMsg = '<strong>Mistake Detected (F<sub>out</sub>):</strong> Centrifugal force is a <em>fictitious</em> force! There is no physical object pushing the car outward—the car simply has inertia wanting to travel in a straight line. Remove F<sub>out</sub>.';
+    } else if (values.includes('Fc')) {
+      errorMsg = '<strong>Mistake Detected (F<sub>c</sub>):</strong> Centripetal force is NOT a separate force drawn on a Free Body Diagram—it is the <em>net inward force</em> provided by a real physical force (static friction). Remove F<sub>c</sub>.';
+    } else if (values.includes('fk')) {
+      errorMsg = '<strong>Mistake Detected (f<sub>k</sub>):</strong> The tires are rolling without slipping sideways! To find the maximum speed right before wiping out, we must use <strong>static friction (f<sub>s</sub>)</strong>, not kinetic friction (f<sub>k</sub>).';
+    } else if (pf[awayDir] === 'fs') {
+      errorMsg = `<strong>Direction Mistake (f<sub>s</sub>):</strong> Static friction resists the car's tendency to slide outward, so it must point <strong>TOWARD the center of the circular track (${centerDir.toUpperCase()})</strong>.`;
+    } else if (pf.up !== 'N' || pf.down !== 'mg') {
+      errorMsg = '<strong>Vertical Force Mistake:</strong> On a flat horizontal track, the <strong>Normal Force (N)</strong> must point straight <strong>UP</strong> from the road, and <strong>Weight (mg)</strong> must point straight <strong>DOWN</strong>.';
+    } else if (pf[centerDir] !== 'fs') {
+      errorMsg = `<strong>Missing Inward Force:</strong> What real force keeps the car turning in a circle? Place <strong>static friction (f<sub>s</sub>)</strong> pointing toward the center of the circle (<strong>${centerDir.toUpperCase()}</strong>).`;
+    } else if (pf[awayDir] !== null) {
+      errorMsg = '<strong>Extra Force Detected:</strong> There is no outward horizontal force acting on the car. Only N (up), mg (down), and f<sub>s</sub> (toward the center) belong on this diagram.';
+    }
+
+    if (errorMsg) {
+      fbdFeedback.innerHTML = errorMsg + ` <em>(FBD Score locked at ${state.fbdScore}/3 — fix your diagram to continue!)</em>`;
+      fbdFeedback.className = 'feedback-box show error';
+    } else {
+      state.fbdSubPhase = 'solved';
+      fbdFeedback.innerHTML = `<strong>Spot-on Free Body Diagram!</strong> Normal force <strong>N</strong> points up, weight <strong>mg</strong> points down, and static friction <strong>f<sub>s</sub></strong> points toward the center of the circular track. (Score: <strong>${state.fbdScore}/3 pts</strong>)`;
+      fbdFeedback.className = 'feedback-box show success';
+      btnCheckFbd.style.display = 'none';
+      btnEraseFbd.style.display = 'none';
+      btnContinueToMC.style.display = 'inline-block';
+    }
+  }
+
+  btnCheckFbd.addEventListener('click', checkFbdDiagram);
+  btnContinueToMC.addEventListener('click', startPhase2MC);
+
+  // --------------------------------------------------------------------------
+  // PHASE 2: 6-ITEM MULTIPLE CHOICE DERIVATION
+  // --------------------------------------------------------------------------
+  const miniFbdCanvas = document.getElementById('miniFbdCanvas');
+  const miniFbdCtx = miniFbdCanvas.getContext('2d');
+  const mcProgressDots = document.getElementById('mcProgressDots');
+  const mcStepLabel = document.getElementById('mcStepLabel');
+  const mcQuestionText = document.getElementById('mcQuestionText');
+  const mcOptionsContainer = document.getElementById('mcOptionsContainer');
+  const mcFeedback = document.getElementById('mcFeedback');
+  const btnSubmitMC = document.getElementById('btnSubmitMC');
+  const btnNextMC = document.getElementById('btnNextMC');
+
+  function buildMcQuestions() {
+    const r = state.r, mu = state.mu, g = state.g;
+    const exactV = Math.sqrt(mu * g * r);
+    const vStr = exactV.toFixed(1);
+
+    // Realistic numerical distractors (ensure unique)
+    const d1 = (mu * g * r).toFixed(1); // Forgot square root
+    const d2 = Math.sqrt(g * r).toFixed(1); // Forgot mu_s
+    let d3Val = Math.sqrt((g * r) / mu);
+    if (Math.abs(d3Val - exactV) < 0.3 || d3Val.toFixed(1) === d2) {
+      d3Val = Math.sqrt(mu * r); // Forgot g
+    }
+    const d3 = d3Val.toFixed(1);
+
+    const rawQuestions = [
+      {
+        q: 'Step 1 (Vertical Forces): The car does not accelerate vertically, so F<sub>net,y</sub> = 0. Using your FBD, what is the relationship between N and mg?',
+        options: [
+          { text: 'N &minus; mg = 0, so N = mg', correct: true, fb: 'Correct! Since the car stays on the flat road (a<sub>y</sub> = 0), upward Normal force N balances downward weight mg.' },
+          { text: 'N + mg = 0, so N = &minus;mg', correct: false, fb: 'Sign Error: N points UP (+) and mg points DOWN (&minus;), so F<sub>net,y</sub> = N &minus; mg = 0, which gives N = mg.' },
+          { text: 'N = &mu;<sub>s</sub> mg', correct: false, fb: 'Formula Mix-up: &mu;<sub>s</sub> is the coefficient of friction—it relates friction to normal force (f<sub>s</sub> = &mu;<sub>s</sub> N), not N to mg.' },
+          { text: 'N = mv&sup2; / r', correct: false, fb: 'Axis Mix-up: mv&sup2;/r is the horizontal centripetal net force, not the vertical normal force on a flat track.' }
+        ]
+      },
+      {
+        q: 'Step 2 (Horizontal Forces): Apply Newton\'s 2nd Law in the radial/horizontal direction (F<sub>net,x</sub> = m a<sub>x</sub>). Which equation matches your FBD?',
+        options: [
+          { text: 'f<sub>s</sub> = m a<sub>x</sub>', correct: true, fb: 'Correct! Static friction f<sub>s</sub> is the ONLY horizontal force pointing toward the center, so it provides the net radial force m a<sub>x</sub>.' },
+          { text: 'f<sub>s</sub> &minus; F<sub>out</sub> = m a<sub>x</sub>', correct: false, fb: 'Fictitious Force Error: There is no outward centrifugal force F<sub>out</sub> on the FBD. Only static friction acts horizontally.' },
+          { text: 'N + f<sub>s</sub> = m a<sub>x</sub>', correct: false, fb: 'Axis Mix-up: Normal force N is purely vertical (y-direction) and cannot be added into the horizontal (x-direction) equation.' },
+          { text: 'f<sub>s</sub> = 0', correct: false, fb: 'Acceleration Misconception: Even at constant speed, turning in a circle requires inward centripetal acceleration (a<sub>x</sub> &ne; 0), so F<sub>net,x</sub> cannot be zero.' }
+        ]
+      },
+      {
+        q: 'Step 3 (Maximum Static Friction): At the exact threshold of wiping out, static friction reaches its maximum value f<sub>s,max</sub>. Combining f<sub>s,max</sub> = &mu;<sub>s</sub> N with Step 1 gives:',
+        options: [
+          { text: 'f<sub>s,max</sub> = &mu;<sub>s</sub> m g', correct: true, fb: 'Correct! Substituting N = mg into f<sub>s,max</sub> = &mu;<sub>s</sub> N gives f<sub>s,max</sub> = &mu;<sub>s</sub> m g.' },
+          { text: 'f<sub>s,max</sub> = m g / &mu;<sub>s</sub>', correct: false, fb: 'Algebra Error: Maximum static friction is &mu;<sub>s</sub> MULTIPLIED by N, not divided by &mu;<sub>s</sub>.' },
+          { text: 'f<sub>s,max</sub> = &mu;<sub>s</sub> g', correct: false, fb: 'Missing Mass (m): Normal force N equals weight mg, not just g. You must include the car\'s mass m.' },
+          { text: 'f<sub>s,max</sub> = &mu;<sub>s</sub> m', correct: false, fb: 'Missing Gravity (g): Normal force N equals weight mg, not just mass m. You must include g = 9.8 m/s&sup2;.' }
+        ]
+      },
+      {
+        q: 'Step 4 (Substitution): Given that centripetal acceleration is a<sub>x</sub> = v&sup2; / r, substitute f<sub>s,max</sub> and a<sub>x</sub> into F<sub>net,x</sub> = m a<sub>x</sub>:',
+        options: [
+          { text: '&mu;<sub>s</sub> m g = m v<sub>max</sub>&sup2; / r', correct: true, fb: 'Correct! Setting maximum static friction (&mu;<sub>s</sub> m g) equal to centripetal net force (m v<sub>max</sub>&sup2; / r) sets up our solution.' },
+          { text: '&mu;<sub>s</sub> m g = m v<sub>max</sub> / r', correct: false, fb: 'Missing Square: Centripetal acceleration is v&sup2;/r, not v/r. Don\'t forget to square the velocity!' },
+          { text: '&mu;<sub>s</sub> m g = m r / v<sub>max</sub>&sup2;', correct: false, fb: 'Inverted Fraction: Centripetal acceleration is v&sup2; divided by r, not r divided by v&sup2;.' },
+          { text: 'm g = m v<sub>max</sub>&sup2; / r', correct: false, fb: 'Missing Friction Coefficient: You dropped &mu;<sub>s</sub>! Without &mu;<sub>s</sub>, you\'d be assuming friction equals the full weight mg.' }
+        ]
+      },
+      {
+        q: 'Step 5 (Symbolic Solution): Solve &mu;<sub>s</sub> m g = m v<sub>max</sub>&sup2; / r for the maximum speed v<sub>max</sub>:',
+        options: [
+          { text: 'v<sub>max</sub> = &radic;(&mu;<sub>s</sub> g r)', correct: true, fb: 'Correct! Mass m cancels from both sides, multiplying by r gives v<sub>max</sub>&sup2; = &mu;<sub>s</sub> g r, and taking the square root yields v<sub>max</sub> = &radic;(&mu;<sub>s</sub> g r).' },
+          { text: 'v<sub>max</sub> = &mu;<sub>s</sub> g r', correct: false, fb: 'Forgot Square Root: &mu;<sub>s</sub> g r equals v<sub>max</sub>&sup2;, so you must take the square root to solve for v<sub>max</sub>.' },
+          { text: 'v<sub>max</sub> = &radic;(m &mu;<sub>s</sub> g r)', correct: false, fb: 'Mass Cancellation Error: Mass m appears on both sides of &mu;<sub>s</sub> m g = m v<sub>max</sub>&sup2; / r, so it cancels out completely!' },
+          { text: 'v<sub>max</sub> = &radic;(&mu;<sub>s</sub> g / r)', correct: false, fb: 'Algebra Error: Since r is in the denominator on the right side, multiply both sides by r rather than dividing by r.' }
+        ]
+      },
+      {
+        q: `Step 6 (Calculate v<sub>max</sub>): Using your track's values (r = ${r} m, &mu;<sub>s</sub> = ${mu.toFixed(2)}, g = 9.8 m/s&sup2;), what is the maximum speed v<sub>max</sub> before wiping out?`,
+        options: [
+          { text: `${vStr} m/s`, correct: true, fb: `Correct! v<sub>max</sub> = &radic;(${mu.toFixed(2)} &times; 9.8 &times; ${r}) = &radic;(${(mu * g * r).toFixed(1)}) &approx; <strong>${vStr} m/s</strong>.` },
+          { text: `${d1} m/s`, correct: false, fb: `Forgot Square Root: ${d1} is &mu;<sub>s</sub> &times; g &times; r = v<sub>max</sub>&sup2;. Taking the square root gives ${vStr} m/s.` },
+          { text: `${d2} m/s`, correct: false, fb: `Omitted &mu;<sub>s</sub>: ${d2} m/s is &radic;(g &times; r) without multiplying by &mu;<sub>s</sub> = ${mu.toFixed(2)}. Including &mu;<sub>s</sub> gives ${vStr} m/s.` },
+          { text: `${d3} m/s`, correct: false, fb: `Calculation Error: Double-check your formula v<sub>max</sub> = &radic;(&mu;<sub>s</sub> &times; g &times; r) = &radic;(${mu.toFixed(2)} &times; 9.8 &times; ${r}) = ${vStr} m/s.` }
+        ]
+      }
+    ];
+
+    // Shuffle options for each question
+    state.mcQuestions = rawQuestions.map(item => {
+      const opts = [...item.options];
+      for (let i = opts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [opts[i], opts[j]] = [opts[j], opts[i]];
+      }
+      return { q: item.q, options: opts };
+    });
+  }
+
+  function startPhase2MC() {
+    showScreen('mc');
+    buildMcQuestions();
+    state.mcIndex = 0;
+    state.mcScore = 0;
+    state.mcResults = new Array(6).fill(null);
+
+    // Draw mini FBD reference
+    const rect = miniFbdCanvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    miniFbdCanvas.width = Math.max(240, Math.floor(rect.width * dpr));
+    miniFbdCanvas.height = Math.max(180, Math.floor(rect.height * dpr));
+    drawRearViewScene(miniFbdCtx, miniFbdCanvas.width, miniFbdCanvas.height, dpr, false);
+
+    renderMcQuestion();
+  }
+
+  function renderMcQuestion() {
+    const qObj = state.mcQuestions[state.mcIndex];
+    state.mcSelectedOpt = null;
+    state.mcAnswered = false;
+
+    // Progress dots
+    mcProgressDots.innerHTML = '';
+    for (let i = 0; i < 6; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'p-dot';
+      if (i === state.mcIndex) dot.classList.add('active');
+      else if (state.mcResults[i] === true) dot.classList.add('correct');
+      else if (state.mcResults[i] === false) dot.classList.add('wrong');
+      mcProgressDots.appendChild(dot);
+    }
+
+    mcStepLabel.textContent = `STEP ${state.mcIndex + 1} OF 6`;
+    mcQuestionText.innerHTML = qObj.q;
+    mcOptionsContainer.innerHTML = '';
+
+    qObj.options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'mc-opt';
+      btn.innerHTML = `<span class="opt-key">${idx + 1}</span><span>${opt.text}</span>`;
+      btn.addEventListener('click', () => selectMcOption(idx));
+      mcOptionsContainer.appendChild(btn);
+    });
+
+    mcFeedback.className = 'feedback-box';
+    mcFeedback.innerHTML = '';
+    btnSubmitMC.disabled = true;
+    btnSubmitMC.style.display = 'inline-block';
+    btnNextMC.style.display = 'none';
+  }
+
+  function selectMcOption(idx) {
+    if (state.mcAnswered) return;
+    state.mcSelectedOpt = idx;
+    document.querySelectorAll('.mc-opt').forEach((b, i) => {
+      b.classList.toggle('selected', i === idx);
+    });
+    btnSubmitMC.disabled = false;
+  }
+
+  function submitMcAnswer() {
+    if (state.mcAnswered || state.mcSelectedOpt === null) return;
+    state.mcAnswered = true;
+    const qObj = state.mcQuestions[state.mcIndex];
+    const chosen = qObj.options[state.mcSelectedOpt];
+    const btns = document.querySelectorAll('.mc-opt');
+
+    btns.forEach((b, i) => {
+      b.disabled = true;
+      if (qObj.options[i].correct) b.classList.add('correct-ans');
+      else if (i === state.mcSelectedOpt && !chosen.correct) b.classList.add('wrong-ans');
+    });
+
+    if (chosen.correct) {
+      state.mcScore += 1;
+      state.mcResults[state.mcIndex] = true;
+      document.getElementById('hudMcScore').textContent = state.mcScore;
+      mcFeedback.innerHTML = chosen.fb;
+      mcFeedback.className = 'feedback-box show success';
+    } else {
+      state.mcResults[state.mcIndex] = false;
+      mcFeedback.innerHTML = chosen.fb;
+      mcFeedback.className = 'feedback-box show error';
+    }
+
+    btnSubmitMC.style.display = 'none';
+    btnNextMC.style.display = 'inline-block';
+    btnNextMC.textContent = state.mcIndex === 5 ? 'Launch Driving Simulation [Enter] →' : 'Next Step [Enter] →';
+  }
+
+  function nextMcStep() {
+    if (!state.mcAnswered) return;
+    if (state.mcIndex < 5) {
+      state.mcIndex++;
+      renderMcQuestion();
+    } else {
+      startPhase3Sim();
+    }
+  }
+
+  btnSubmitMC.addEventListener('click', submitMcAnswer);
+  btnNextMC.addEventListener('click', nextMcStep);
+
+  // --------------------------------------------------------------------------
+  // PHASE 3: INTERACTIVE CIRCULAR TRACK DRIVING SIMULATION
+  // --------------------------------------------------------------------------
+  const simCanvas = document.getElementById('simCanvas');
+  const simCtx = simCanvas.getContext('2d');
+  const wipeoutBanner = document.getElementById('wipeoutBanner');
+  const lapCompleteOverlay = document.getElementById('lapCompleteOverlay');
+  const lapSummaryText = document.getElementById('lapSummaryText');
+  const btnFinishToResults = document.getElementById('btnFinishToResults');
+
+  const keys = { up: false, down: false, left: false, right: false };
+  let simAnimId = null;
+
+  const sim = {
+    x: 0, y: 0,           // Car position in meters relative to track center
+    heading: 0,           // Car heading in radians
+    speed: 0,             // m/s
+    rInner: 0,
+    rOuter: 0,
+    tNom: 0,
+    elapsed: 0,
+    startedMoving: false,
+    passedHalfway: false,
+    prevAngle: 0,
+    cumAngle: 0,
+    wipingOut: false,
+    wipeTimer: 0,
+    wipeVx: 0,
+    wipeVy: 0,
+    wipeSpin: 0,
+    shakeTime: 0,
+    skids: [],
+    smoke: []
+  };
+
+  function resizeSimCanvas() {
+    const rect = simCanvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    simCanvas.width = Math.max(320, Math.floor(rect.width * dpr));
+    simCanvas.height = Math.max(240, Math.floor(rect.height * dpr));
+  }
+
+  function startPhase3Sim() {
+    showScreen('sim');
+    resizeSimCanvas();
+
+    const r = state.r;
+    sim.rInner = r * 0.78;
+    sim.rOuter = r * 1.22;
+    sim.tNom = (2 * Math.PI * r) / state.vMax;
+
+    // Place car at bottom of track (angle = Math.PI/2) facing CCW (0 rad) or CW (PI rad)
+    const dirSign = state.turnDir === 'left' ? -1 : 1; // -1 = CCW (left turns), +1 = CW (right turns)
+    sim.x = 0;
+    sim.y = r;
+    sim.heading = dirSign === -1 ? 0 : Math.PI;
+    sim.speed = 0;
+    sim.elapsed = 0;
+    sim.startedMoving = false;
+    sim.passedHalfway = false;
+    sim.prevAngle = Math.atan2(sim.y, sim.x);
+    sim.cumAngle = 0;
+    sim.wipingOut = false;
+    sim.wipeTimer = 0;
+    sim.shakeTime = 0;
+    sim.skids = [];
+    sim.smoke = [];
+
+    state.wipeOuts = 0;
+    state.lapCompleted = false;
+    wipeoutBanner.classList.remove('show');
+    lapCompleteOverlay.classList.remove('show');
+    document.getElementById('hudWipeouts').textContent = '0';
+    document.getElementById('hudLapPct').textContent = '0%';
+    document.getElementById('simTargetVal').textContent = sim.tNom.toFixed(1) + 's';
+    document.getElementById('simRedlineVal').textContent = state.vMax.toFixed(1) + ' m/s';
+
+    if (simAnimId) cancelAnimationFrame(simAnimId);
+    let lastT = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.04, (now - lastT) / 1000);
+      lastT = now;
+      if (state.phase !== 'sim') return;
+      updateSim(dt);
+      drawSim();
+      simAnimId = requestAnimationFrame(loop);
+    }
+    simAnimId = requestAnimationFrame(loop);
+  }
+
+  function triggerWipeOut() {
+    sim.wipingOut = true;
+    sim.wipeTimer = 1.75;
+    sim.shakeTime = 0.45;
+    sim.wipeVx = Math.cos(sim.heading) * sim.speed;
+    sim.wipeVy = Math.sin(sim.heading) * sim.speed;
+    sim.wipeSpin = (state.turnDir === 'left' ? -1 : 1) * 7.5;
+
+    state.wipeOuts++;
+    document.getElementById('hudWipeouts').textContent = state.wipeOuts;
+    wipeoutBanner.classList.add('show');
+  }
+
+  function updateSim(dt) {
+    if (state.lapCompleted) return;
+
+    const dirSign = state.turnDir === 'left' ? -1 : 1;
+
+    // Update smoke particles
+    for (let i = sim.smoke.length - 1; i >= 0; i--) {
+      const p = sim.smoke[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      p.size += dt * 10;
+      if (p.life <= 0) sim.smoke.splice(i, 1);
+    }
+
+    if (sim.shakeTime > 0) sim.shakeTime = Math.max(0, sim.shakeTime - dt);
+
+    if (sim.wipingOut) {
+      sim.wipeTimer -= dt;
+      // Slide tangentially outward & spin
+      sim.x += sim.wipeVx * dt;
+      sim.y += sim.wipeVy * dt;
+      sim.wipeVx *= (1 - 1.4 * dt);
+      sim.wipeVy *= (1 - 1.4 * dt);
+      sim.heading += sim.wipeSpin * dt;
+      sim.wipeSpin *= (1 - 1.2 * dt);
+      sim.speed = Math.hypot(sim.wipeVx, sim.wipeVy);
+
+      // Leave skid marks & smoke
+      sim.skids.push({ x: sim.x, y: sim.y });
+      if (sim.skids.length > 260) sim.skids.shift();
+      sim.smoke.push({
+        x: sim.x + (Math.random() - 0.5) * 2,
+        y: sim.y + (Math.random() - 0.5) * 2,
+        vx: (Math.random() - 0.5) * 4,
+        vy: (Math.random() - 0.5) * 4,
+        size: 3,
+        life: 0.7
+      });
+
+      if (sim.wipeTimer <= 0) {
+        // Reset car smoothly onto track at current angle at safe 50% of vMax
+        const ang = Math.atan2(sim.y, sim.x);
+        sim.x = Math.cos(ang) * state.r;
+        sim.y = Math.sin(ang) * state.r;
+        sim.heading = ang + (dirSign === -1 ? -Math.PI / 2 : Math.PI / 2);
+        sim.speed = state.vMax * 0.50;
+        sim.wipingOut = false;
+        wipeoutBanner.classList.remove('show');
+      }
+      updateSimHUD(100);
+      return;
+    }
+
+    // Cruise-Control Throttle: Up increases speed, Down brakes, releasing HOLDS speed smoothly
+    const accel = 11.5;
+    const brakeDecel = 18.0;
+
+    if (keys.up) {
+      sim.speed += accel * dt;
+      sim.startedMoving = true;
+    } else if (keys.down) {
+      sim.speed = Math.max(0, sim.speed - brakeDecel * dt);
+    }
+
+    const maxPossibleSpeed = state.vMax * 1.35;
+    sim.speed = Math.min(sim.speed, maxPossibleSpeed);
+
+    if (sim.startedMoving) {
+      sim.elapsed += dt;
+    }
+
+    // Smooth Steering with gentle auto-stabilization along the curve
+    const steerRate = 1.45; // rad/s
+    const speedFactor = Math.min(1, sim.speed / 5);
+    const currentAng = Math.atan2(sim.y, sim.x);
+    const idealHeading = currentAng + (dirSign === -1 ? -Math.PI / 2 : Math.PI / 2);
+
+    if (keys.left) {
+      sim.heading -= steerRate * speedFactor * dt;
+    } else if (keys.right) {
+      sim.heading += steerRate * speedFactor * dt;
+    } else if (sim.speed > 1) {
+      // Gentle auto-stabilization toward tangent when not actively steering
+      let hDiff = idealHeading - sim.heading;
+      while (hDiff > Math.PI) hDiff -= Math.PI * 2;
+      while (hDiff < -Math.PI) hDiff += Math.PI * 2;
+      sim.heading += hDiff * Math.min(1, 1.35 * dt);
+    }
+
+    // Move car
+    sim.x += Math.cos(sim.heading) * sim.speed * dt;
+    sim.y += Math.sin(sim.heading) * sim.speed * dt;
+
+    // Check distance from center & forgiving grass shoulders
+    let dist = Math.hypot(sim.x, sim.y);
+    const ang = Math.atan2(sim.y, sim.x);
+    const onGrass = dist < sim.rInner || dist > sim.rOuter;
+
+    if (onGrass) {
+      // Forgiving grass rumble: gently slows car without instant wipe-out
+      sim.speed = Math.max(0, sim.speed * (1 - 1.1 * dt));
+      const maxOut = sim.rOuter + 6;
+      const minIn = Math.max(8, sim.rInner - 6);
+      if (dist < minIn) {
+        sim.x = Math.cos(ang) * minIn;
+        sim.y = Math.sin(ang) * minIn;
+        dist = minIn;
+      } else if (dist > maxOut) {
+        sim.x = Math.cos(ang) * maxOut;
+        sim.y = Math.sin(ang) * maxOut;
+        dist = maxOut;
+      }
+    }
+
+    // Calculate critical wipe-out speed with 3% forgiveness margin
+    const rEff = Math.max(sim.rInner, dist);
+    const vCrit = Math.sqrt(state.mu * state.g * rEff);
+    const gripRatio = Math.min(1.15, (sim.speed * sim.speed) / (vCrit * vCrit));
+
+    // Tire-squeal smoke puffs when lateral load >= 95%
+    if (gripRatio >= 0.95 && sim.speed > 4 && Math.random() < 0.45) {
+      sim.smoke.push({
+        x: sim.x - Math.cos(sim.heading) * 2,
+        y: sim.y - Math.sin(sim.heading) * 2,
+        vx: (Math.random() - 0.5) * 2,
+        vy: (Math.random() - 0.5) * 2,
+        size: 2.2,
+        life: 0.45
+      });
+    }
+
+    // Trigger wipe-out ONLY if exceeding 1.03 * vCrit while on the curve
+    if (sim.speed > 1.03 * vCrit) {
+      triggerWipeOut();
+      return;
+    }
+
+    // Track lap progress & halfway checkpoint
+    let dAng = ang - sim.prevAngle;
+    if (dAng > Math.PI) dAng -= Math.PI * 2;
+    if (dAng < -Math.PI) dAng += Math.PI * 2;
+    sim.prevAngle = ang;
+
+    sim.cumAngle += dAng * dirSign;
+    if (sim.cumAngle >= Math.PI) {
+      sim.passedHalfway = true;
+    }
+    const lapPct = Math.max(0, Math.min(100, (sim.cumAngle / (Math.PI * 2)) * 100));
+    document.getElementById('hudLapPct').textContent = Math.floor(lapPct) + '%';
+
+    updateSimHUD(Math.round(gripRatio * 100));
+
+    // Check Lap Completion (must pass halfway checkpoint)
+    if (sim.passedHalfway && sim.cumAngle >= Math.PI * 2) {
+      finishLap();
+    }
+  }
+
+  function updateSimHUD(gripPct) {
+    document.getElementById('simSpeedVal').textContent = sim.speed.toFixed(1);
+    document.getElementById('simTimerVal').textContent = sim.elapsed.toFixed(2) + 's';
+    const clampedGrip = Math.min(100, Math.max(0, gripPct));
+    document.getElementById('simGripPct').textContent = clampedGrip + '%';
+    const bar = document.getElementById('simGripBar');
+    bar.style.width = clampedGrip + '%';
+    if (clampedGrip >= 95) {
+      bar.style.background = '#ff2a5f';
+    } else if (clampedGrip >= 85) {
+      bar.style.background = '#ffb703';
+    } else {
+      bar.style.background = 'linear-gradient(90deg, #39ff14, #00f0ff)';
+    }
+  }
+
+  function finishLap() {
+    state.lapCompleted = true;
+    state.lapTime = sim.elapsed;
+
+    // Driving Base Score: 6 pts minus 1 pt per wipe-out (min 1 pt for finishing)
+    state.driveScore = Math.max(1, 6 - state.wipeOuts);
+
+    // Extra Credit (up to +10 pts, unlocked when lapTime <= 2.2 * T_min)
+    state.extraCredit = 0;
+    if (state.lapTime <= 2.2 * sim.tNom) {
+      const wipeBonus = Math.max(0, 5 - state.wipeOuts);
+      let timeBonus = 0;
+      if (state.lapTime <= 1.15 * sim.tNom) timeBonus = 5;
+      else if (state.lapTime <= 1.30 * sim.tNom) timeBonus = 4;
+      else if (state.lapTime <= 1.45 * sim.tNom) timeBonus = 3;
+      else if (state.lapTime <= 1.65 * sim.tNom) timeBonus = 2;
+      else if (state.lapTime <= 1.90 * sim.tNom) timeBonus = 1;
+      state.extraCredit = wipeBonus + timeBonus;
+    }
+
+    let summary = `You completed the lap in <strong>${state.lapTime.toFixed(2)}s</strong> with <strong>${state.wipeOuts}</strong> wipe-out${state.wipeOuts === 1 ? '' : 's'}! (Base: <strong>${state.driveScore}/6 pts</strong>)`;
+    if (state.extraCredit > 0) {
+      summary += `<br><span style="color:var(--lime); font-weight:800;">GREAT PACE! +${state.extraCredit} Extra Credit pts Earned!</span>`;
+    }
+    lapSummaryText.innerHTML = summary;
+    lapCompleteOverlay.classList.add('show');
+  }
+
+  function drawSim() {
+    const w = simCanvas.width, h = simCanvas.height;
+    const dpr = window.devicePixelRatio || 1;
+    const ctx = simCtx;
+
+    ctx.save();
+    if (sim.shakeTime > 0) {
+      const mag = 6 * dpr * (sim.shakeTime / 0.45);
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    // Grass background
+    ctx.fillStyle = '#0c1f17';
+    ctx.fillRect(0, 0, w, h);
+
+    const cx = w / 2, cy = h / 2;
+    const scale = (Math.min(w, h) * 0.40) / sim.rOuter;
+
+    // Outer grass ring
+    ctx.beginPath();
+    ctx.arc(cx, cy, sim.rOuter * scale, 0, Math.PI * 2);
+    ctx.fillStyle = '#232c3d';
+    ctx.fill();
+
+    // Inner grass infield
+    ctx.beginPath();
+    ctx.arc(cx, cy, sim.rInner * scale, 0, Math.PI * 2);
+    ctx.fillStyle = '#0c1f17';
+    ctx.fill();
+
+    // Red/White Apex Curbs (inner & outer)
+    ctx.save();
+    ctx.setLineDash([10 * dpr, 10 * dpr]);
+    ctx.lineWidth = 4 * dpr;
+    ctx.strokeStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(cx, cy, sim.rInner * scale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, sim.rOuter * scale, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Nominal Radius Dashed Line
+    ctx.save();
+    ctx.setLineDash([10 * dpr, 12 * dpr]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, state.r * scale, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+    ctx.lineWidth = 1.8 * dpr;
+    ctx.stroke();
+    ctx.restore();
+
+    // Start/Finish Checkered Line at bottom (angle = PI/2)
+    const sfY1 = cy + sim.rInner * scale;
+    const sfY2 = cy + sim.rOuter * scale;
+    const squares = 8;
+    const sqH = (sfY2 - sfY1) / squares;
+    for (let i = 0; i < squares; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#ffffff' : '#111827';
+      ctx.fillRect(cx - 5 * dpr, sfY1 + i * sqH, 5 * dpr, sqH);
+      ctx.fillStyle = i % 2 === 1 ? '#ffffff' : '#111827';
+      ctx.fillRect(cx, sfY1 + i * sqH, 5 * dpr, sqH);
+    }
+
+    // Direction Arrow in Center
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.7)';
+    ctx.font = `800 ${12 * dpr}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(state.turnDir === 'left' ? '↺ DRIVE COUNTER-CLOCKWISE' : '↻ DRIVE CLOCKWISE', cx, cy - 6 * dpr);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.font = `600 ${10 * dpr}px monospace`;
+    ctx.fillText(`r = ${state.r}m | μ_s = ${state.mu.toFixed(2)}`, cx, cy + 12 * dpr);
+
+    // Skid marks
+    ctx.fillStyle = 'rgba(10, 10, 14, 0.65)';
+    for (const s of sim.skids) {
+      ctx.beginPath();
+      ctx.arc(cx + s.x * scale, cy + s.y * scale, 3 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Smoke particles
+    for (const p of sim.smoke) {
+      ctx.fillStyle = `rgba(210, 220, 235, ${Math.max(0, p.life)})`;
+      ctx.beginPath();
+      ctx.arc(cx + p.x * scale, cy + p.y * scale, p.size * dpr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Draw Race Car
+    const carPx = cx + sim.x * scale;
+    const carPy = cy + sim.y * scale;
+    ctx.save();
+    ctx.translate(carPx, carPy);
+    ctx.rotate(sim.heading);
+
+    // Car body
+    ctx.fillStyle = sim.wipingOut ? '#ff2a5f' : '#00f0ff';
+    ctx.shadowColor = sim.wipingOut ? '#ff2a5f' : '#00f0ff';
+    ctx.shadowBlur = 12 * dpr;
+    ctx.beginPath();
+    ctx.roundRect(-12 * dpr, -6.5 * dpr, 24 * dpr, 13 * dpr, 3 * dpr);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Windshield & Nose
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, -4.5 * dpr, 6 * dpr, 9 * dpr);
+    ctx.fillStyle = '#ffb703';
+    ctx.fillRect(8 * dpr, -4 * dpr, 4 * dpr, 8 * dpr);
+    ctx.restore();
+
+    ctx.restore();
+  }
+
+  // On-screen Touch / Mouse Driving Controls
+  function bindHoldButton(id, keyName) {
+    const el = document.getElementById(id);
+    const on = (e) => { e.preventDefault(); keys[keyName] = true; el.classList.add('active-press'); };
+    const off = (e) => { e.preventDefault(); keys[keyName] = false; el.classList.remove('active-press'); };
+    el.addEventListener('mousedown', on);
+    el.addEventListener('mouseup', off);
+    el.addEventListener('mouseleave', off);
+    el.addEventListener('touchstart', on, { passive: false });
+    el.addEventListener('touchend', off, { passive: false });
+    el.addEventListener('touchcancel', off, { passive: false });
+  }
+  bindHoldButton('btnGas', 'up');
+  bindHoldButton('btnBrake', 'down');
+  bindHoldButton('btnSteerLeft', 'left');
+  bindHoldButton('btnSteerRight', 'right');
+
+  btnFinishToResults.addEventListener('click', showFinalResults);
+
+  // --------------------------------------------------------------------------
+  // PHASE 4: FINAL RESULTS, 12-CHAR VERIFICATION CODE & BALLISTIC CONFETTI
+  // --------------------------------------------------------------------------
+  function generateVerificationCode(name) {
+    const rawLetters = (name.toUpperCase().match(/[A-Z]/g) || []);
+    while (rawLetters.length < 3) rawLetters.push('X');
+    const letters = rawLetters.slice(0, 3);
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+    const arr = new Array(12).fill(null);
+
+    // Pick 3 non-adjacent indices in 0..11 in strictly increasing order (gap >= 2)
+    let validIndices = [1, 5, 9];
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const picked = [];
+      while (picked.length < 3) {
+        const idx = Math.floor(Math.random() * 12);
+        if (!picked.includes(idx)) picked.push(idx);
+      }
+      picked.sort((a, b) => a - b);
+      if (picked[1] - picked[0] >= 2 && picked[2] - picked[1] >= 2) {
+        validIndices = picked;
+        break;
+      }
+    }
+    for (let i = 0; i < 3; i++) {
+      arr[validIndices[i]] = letters[i];
+    }
+
+    for (let i = 0; i < 12; i++) {
+      if (arr[i] === null) {
+        arr[i] = chars[Math.floor(Math.random() * chars.length)];
+      }
+    }
+    return arr.join('');
+  }
+
+  function showFinalResults() {
+    showScreen('results');
+
+    const totalPoints = state.fbdScore + state.mcScore + state.driveScore + state.extraCredit;
+    const finalPct = Math.round((totalPoints / 15) * 100);
+
+    document.getElementById('resStudentName').textContent = state.studentName;
+
+    const scoreEl = document.getElementById('resFinalScore');
+    scoreEl.textContent = finalPct + '%';
+    scoreEl.className = 'final-score-big';
+    if (finalPct < 80) scoreEl.classList.add('low');
+    else if (finalPct < 100) scoreEl.classList.add('mid');
+
+    document.getElementById('resPointsTotal').textContent = `${totalPoints} / 15 pts`;
+
+    // 12-char verification code
+    document.getElementById('resVerificationCode').textContent = generateVerificationCode(state.studentName);
+
+    // Breakdown
+    document.getElementById('resFbd').textContent = `${state.fbdScore}/3`;
+    document.getElementById('resMc').textContent = `${state.mcScore}/6`;
+    document.getElementById('resDrive').textContent = `${state.driveScore}/6`;
+    document.getElementById('resTime').textContent = `${state.lapTime.toFixed(2)}s`;
+    document.getElementById('resWipeouts').textContent = `${state.wipeOuts}`;
+    document.getElementById('resBonus').textContent = `+${state.extraCredit} pts`;
+    document.getElementById('resTime').textContent = `${state.lapTime.toFixed(2)}s`;
+    document.getElementById('resWipeouts').textContent = `${state.wipeOuts} (-${state.wipeOuts * 5})`;
+    document.getElementById('resBonus').textContent = `+${state.extraCredit}%`;
+
+    // Message & Try Again Visibility
+    const msgEl = document.getElementById('resMessage');
+    const tryAgainBtn = document.getElementById('btnTryAgain');
+
+    if (finalPct >= 100) {
+      const template = CONGRATS_100[Math.floor(Math.random() * CONGRATS_100.length)];
+      msgEl.textContent = template.replace(/\{name\}/g, state.studentName);
+      tryAgainBtn.style.display = 'none'; // STRICT: Do NOT show Try Again if >= 100%
+    } else if (finalPct >= 80) {
+      msgEl.textContent = `Solid work, ${state.studentName}! You're very close to a perfect 100%—feel free to try again to sharpen your score and chase that extra credit!`;
+      tryAgainBtn.style.display = 'inline-block';
+    } else {
+      msgEl.textContent = `Good effort, ${state.studentName}! We warmly invite you to try again—review your Free Body Diagram and the v_max = √(μ_s g r) formula to boost your mastery!`;
+      tryAgainBtn.style.display = 'inline-block';
+    }
+
+    // Ballistic Confetti
+    if (finalPct > 100) {
+      // THREE distinct staggered bursts
+      fireConfettiBurst(0.22);
+      setTimeout(() => fireConfettiBurst(0.50), 550);
+      setTimeout(() => fireConfettiBurst(0.78), 1100);
+    } else if (finalPct === 100) {
+      // ONE burst
+      fireConfettiBurst(0.50);
+    }
+  }
+
+  document.getElementById('btnTryAgain').addEventListener('click', () => {
+    initSessionParams();
+    startPhase1FBD();
+  });
+
+  // --------------------------------------------------------------------------
+  // BALLISTIC CONFETTI PHYSICS ENGINE
+  // --------------------------------------------------------------------------
+  const confettiCanvas = document.getElementById('confettiCanvas');
+  const confettiCtx = confettiCanvas.getContext('2d');
+  let confettiParticles = [];
+  let confettiRunning = false;
+
+  function resizeConfetti() {
+    confettiCanvas.width = window.innerWidth;
+    confettiCanvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeConfetti);
+  resizeConfetti();
+
+  function fireConfettiBurst(xFraction) {
+    const colors = ['#00f0ff', '#ffb703', '#39ff14', '#ff2a5f', '#a855f7', '#ffffff'];
+    const originX = confettiCanvas.width * xFraction;
+    const originY = confettiCanvas.height * 0.92;
+
+    for (let i = 0; i < 85; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.05;
+      const speed = 520 + Math.random() * 480;
+      confettiParticles.push({
+        x: originX,
+        y: originY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        w: 7 + Math.random() * 7,
+        h: 4 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 14,
+        life: 3.4 + Math.random() * 1.2
+      });
+    }
+
+    if (!confettiRunning) {
+      confettiRunning = true;
+      let lastT = performance.now();
+      function step(now) {
+        const dt = Math.min(0.04, (now - lastT) / 1000);
+        lastT = now;
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+        for (let i = confettiParticles.length - 1; i >= 0; i--) {
+          const p = confettiParticles[i];
+          p.vy += 980 * dt; // Gravity
+          p.vx *= (1 - 0.85 * dt); // Air drag
+          p.vy *= (1 - 0.35 * dt);
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vRot * dt;
+          p.life -= dt;
+
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rot);
+          confettiCtx.globalAlpha = Math.max(0, Math.min(1, p.life));
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          confettiCtx.restore();
+
+          if (p.life <= 0 || p.y > confettiCanvas.height + 40) {
+            confettiParticles.splice(i, 1);
+          }
+        }
+
+        if (confettiParticles.length > 0) {
+          requestAnimationFrame(step);
+        } else {
+          confettiRunning = false;
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+      requestAnimationFrame(step);
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // GLOBAL KEYBOARD CONTROLS (ENTER-KEY NAVIGATION + DRIVING KEYS)
+  // --------------------------------------------------------------------------
+  window.addEventListener('keydown', (e) => {
+    // Driving controls
+    if (state.phase === 'sim' && !state.lapCompleted) {
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { keys.up = true; e.preventDefault(); }
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { keys.down = true; e.preventDefault(); }
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keys.left = true; e.preventDefault(); }
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keys.right = true; e.preventDefault(); }
+    }
+
+    // MC number shortcuts 1-4
+    if (state.phase === 'mc' && !state.mcAnswered) {
+      if (['1', '2', '3', '4'].includes(e.key)) {
+        selectMcOption(parseInt(e.key, 10) - 1);
+      }
+    }
+
+    // Universal Enter Key Navigation
+    if (e.key === 'Enter') {
+      if (state.phase === 'start') {
+        e.preventDefault();
+        startChallenge();
+      } else if (state.phase === 'fbd') {
+        e.preventDefault();
+        if (state.fbdSubPhase === 'intro') triggerZoomIn();
+        else if (state.fbdSubPhase === 'build') checkFbdDiagram();
+        else if (state.fbdSubPhase === 'solved') startPhase2MC();
+      } else if (state.phase === 'mc') {
+        e.preventDefault();
+        if (!state.mcAnswered && state.mcSelectedOpt !== null) submitMcAnswer();
+        else if (state.mcAnswered) nextMcStep();
+      } else if (state.phase === 'sim' && state.lapCompleted) {
+        e.preventDefault();
+        showFinalResults();
+      }
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') keys.up = false;
+    if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') keys.down = false;
+    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+  });
+
+  window.addEventListener('resize', () => {
+    if (state.phase === 'fbd') resizeFbdCanvas();
+    if (state.phase === 'sim') resizeSimCanvas();
+  });
+})();
+</script>
+</body>
+</html>
