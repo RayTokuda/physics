@@ -1,0 +1,2594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Thermal Flight Lab: Soaring Bird Circular Motion</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --bg-elev: #121c2e;
+    --bg-card: #172338;
+    --bg-soft: #1e2d47;
+    --border: #2a3d5e;
+    --text: #eef4ff;
+    --text-muted: #9db0ce;
+    --accent: #38bdf8;
+    --accent-2: #f59e0b;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warn: #eab308;
+    --purple: #a78bfa;
+    --radius: 14px;
+    --shadow: 0 12px 32px rgba(0,0,0,0.38);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at 20% 0%, #152542 0%, #0b1220 55%, #070c16 100%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  input[type="text"], input[type="number"] {
+    font-family: inherit;
+    background: #0d1626;
+    color: var(--text);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22);
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(11, 18, 32, 0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; font-size: 1.05rem;
+  }
+  .brand-badge {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    display: grid; place-items: center; font-size: 1.15rem; box-shadow: 0 4px 12px rgba(56,189,248,0.35);
+  }
+  .hud-pills { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill strong { color: var(--text); }
+  .progress-wrap { width: 100%; height: 4px; background: #142035; position: relative; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width 0.35s ease; }
+
+  /* Main layout */
+  .app-shell {
+    max-width: 1360px;
+    margin: 0 auto;
+    padding: 20px 16px 60px;
+    display: grid;
+    grid-template-columns: 1fr 350px;
+    gap: 20px;
+    align-items: start;
+  }
+  .app-shell.single-col { grid-template-columns: 1fr; max-width: 860px; }
+  @media (max-width: 1020px) {
+    .app-shell { grid-template-columns: 1fr; }
+    .notebook { order: 2; position: static !important; }
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+  .card-title { margin: 0 0 6px; font-size: 1.32rem; font-weight: 800; letter-spacing: -0.02em; }
+  .card-sub { margin: 0 0 18px; color: var(--text-muted); font-size: 0.95rem; }
+
+  /* Buttons */
+  .btn-primary {
+    background: linear-gradient(135deg, #38bdf8, #0284c7);
+    color: #04131f; font-weight: 700; padding: 11px 20px; font-size: 0.96rem;
+    box-shadow: 0 6px 18px rgba(56,189,248,0.28);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-success {
+    background: linear-gradient(135deg, #4ade80, #16a34a);
+    color: #041a0c; font-weight: 700; padding: 11px 20px; font-size: 0.96rem;
+    box-shadow: 0 6px 18px rgba(34,197,94,0.28);
+  }
+  .btn-success:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn-secondary {
+    background: var(--bg-soft); color: var(--text); border: 1px solid var(--border);
+    font-weight: 600; padding: 10px 16px; font-size: 0.92rem;
+  }
+  .btn-secondary:hover:not(:disabled) { background: #263959; }
+  .btn-amber {
+    background: linear-gradient(135deg, #fbbf24, #d97706);
+    color: #1f1102; font-weight: 700; padding: 11px 20px; font-size: 0.96rem;
+  }
+  .btn-sm { padding: 7px 12px; font-size: 0.85rem; }
+
+  /* Welcome Screen */
+  .welcome-hero { text-align: center; padding: 34px 24px; }
+  .welcome-icon {
+    width: 78px; height: 78px; margin: 0 auto 16px; border-radius: 22px;
+    background: linear-gradient(135deg, rgba(56,189,248,0.22), rgba(245,158,11,0.22));
+    border: 1px solid rgba(56,189,248,0.4);
+    display: grid; place-items: center; font-size: 2.3rem;
+  }
+  .welcome-form { max-width: 420px; margin: 24px auto 0; display: flex; flex-direction: column; gap: 12px; }
+  .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; margin-top: 26px; text-align: left; }
+  .feature-box { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 0.85rem; color: var(--text-muted); }
+  .feature-box strong { display: block; color: var(--text); margin-bottom: 3px; font-size: 0.9rem; }
+
+  /* Physics Notebook */
+  .notebook {
+    position: sticky; top: 76px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+  }
+  .notebook h3 { margin: 0 0 10px; font-size: 1rem; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .nb-list { display: flex; flex-direction: column; gap: 8px; font-size: 0.86rem; }
+  .nb-item { background: var(--bg-card); border: 1px solid #243654; border-radius: 10px; padding: 8px 10px; }
+  .nb-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 2px; }
+  .nb-val { font-weight: 700; color: #e2f1ff; font-size: 0.92rem; }
+  .nb-empty { color: var(--text-muted); font-style: italic; font-size: 0.85rem; padding: 8px 0; }
+
+  /* Simulation Stage */
+  .sim-stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 10;
+    background: #0a1628; border-radius: 12px; overflow: hidden;
+    border: 1px solid var(--border); user-select: none; touch-action: none;
+  }
+  .sim-stage canvas { width: 100%; height: 100%; display: block; }
+  .sim-hud {
+    position: absolute; top: 10px; left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; flex-wrap: wrap;
+  }
+  .sim-badge {
+    background: rgba(9, 17, 30, 0.84); border: 1px solid rgba(56, 189, 248, 0.45);
+    backdrop-filter: blur(6px); color: #e0f2fe; padding: 6px 11px; border-radius: 8px; font-size: 0.8rem; font-weight: 600;
+  }
+  .sim-badge.amber { border-color: rgba(245, 158, 11, 0.55); color: #fef3c7; }
+  .sim-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+  .protractor-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .protractor-wrap {
+    position: absolute; width: 320px; height: 200px; transform-origin: 160px 160px;
+    pointer-events: auto; cursor: grab; touch-action: none;
+  }
+  .protractor-wrap:active { cursor: grabbing; }
+  .protractor-rotate-handle {
+    position: absolute; left: 146px; top: -18px; width: 28px; height: 28px; border-radius: 50%;
+    background: #f59e0b; color: #1c1002; display: grid; place-items: center;
+    font-size: 0.85rem; font-weight: 800; cursor: ew-resize; box-shadow: 0 2px 8px rgba(0,0,0,0.45); border: 2px solid #fff;
+  }
+
+  /* Feedback Box */
+  .feedback { margin-top: 14px; padding: 13px 15px; border-radius: 11px; font-size: 0.93rem; line-height: 1.5; display: none; }
+  .feedback.show { display: block; animation: fadeIn 0.2s ease; }
+  .feedback.ok { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.5); color: #dcfce7; }
+  .feedback.err { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.5); color: #fee2e2; }
+  .feedback.info { background: rgba(56, 189, 248, 0.13); border: 1px solid rgba(56, 189, 248, 0.45); color: #e0f2fe; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* FBD Workspace */
+  .fbd-wrap { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 16px; align-items: start; }
+  @media (max-width: 820px) { .fbd-wrap { grid-template-columns: 1fr; } }
+  .fbd-svg-box {
+    background: radial-gradient(circle at 50% 35%, #162947 0%, #0c172a 100%);
+    border: 1px solid var(--border); border-radius: 12px; overflow: hidden; position: relative;
+  }
+  .fbd-panel {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; display: flex; flex-direction: column; gap: 11px;
+  }
+  .fbd-panel h4 { margin: 0; font-size: 0.94rem; color: var(--accent); }
+  .toggle-list { display: flex; flex-direction: column; gap: 7px; }
+  .force-toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 11px; background: var(--bg-card); border: 1.5px solid var(--border);
+    border-radius: 9px; color: var(--text); font-size: 0.87rem; text-align: left;
+  }
+  .force-toggle:hover:not(:disabled) { border-color: #4b6999; }
+  .force-toggle.active { background: rgba(56, 189, 248, 0.16); border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56,189,248,0.18); }
+  .force-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Multiple Choice */
+  .mc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  @media (max-width: 680px) { .mc-grid { grid-template-columns: 1fr; } }
+  .mc-opt {
+    display: flex; align-items: center; gap: 11px; padding: 13px 14px;
+    background: var(--bg-elev); border: 1.5px solid var(--border); border-radius: 11px;
+    color: var(--text); text-align: left; font-size: 0.96rem;
+  }
+  .mc-opt:hover:not(:disabled) { border-color: var(--accent); background: #1a2944; }
+  .mc-opt.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.16); box-shadow: 0 0 0 2px rgba(56,189,248,0.22); }
+  .mc-opt.correct { border-color: var(--success); background: rgba(34, 197, 94, 0.18); }
+  .mc-opt.wrong { border-color: var(--danger); background: rgba(239, 68, 68, 0.14); opacity: 0.72; }
+  .mc-key {
+    width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0;
+    background: var(--bg-soft); border: 1px solid var(--border);
+    display: grid; place-items: center; font-size: 0.8rem; font-weight: 700; color: var(--text-muted);
+  }
+  .mc-opt.selected .mc-key { background: var(--accent); color: #04131f; border-color: var(--accent); }
+
+  /* Math formatting */
+  .math { font-family: "Cambria Math", "Times New Roman", Georgia, serif; font-size: 1.07em; letter-spacing: 0.01em; display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+  .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 3px; line-height: 1.05; font-size: 0.92em; }
+  .frac .num { border-bottom: 1.5px solid currentColor; padding: 0 4px 2px; }
+  .frac .den { padding: 2px 4px 0; }
+  .sqrt { display: inline-flex; align-items: center; }
+  .sqrt-rad { border-top: 1.5px solid currentColor; padding: 1px 4px 0 3px; margin-left: 1px; }
+
+  /* Action bar */
+  .action-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .nav-group { display: flex; gap: 8px; align-items: center; }
+  .review-banner {
+    background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.5); color: #fef3c7;
+    padding: 9px 13px; border-radius: 10px; margin-bottom: 14px; font-size: 0.88rem;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+
+  /* Win Screen */
+  .win-box { text-align: center; padding: 28px 18px; }
+  .score-giant {
+    font-size: clamp(3.6rem, 8.5vw, 5.2rem); font-weight: 900; line-height: 1; margin: 10px 0 6px;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #4ade80 0%, #38bdf8 55%, #fbbf24 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 6px 22px rgba(56,189,248,0.35));
+  }
+  .score-giant.mid { background: linear-gradient(135deg, #38bdf8, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .score-giant.low { background: linear-gradient(135deg, #fbbf24, #f97316); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .verify-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.84rem; color: #8a94a6; letter-spacing: 0.14em; margin: 0 0 20px; user-select: all;
+  }
+  .superlative-msg { font-size: 1.18rem; font-weight: 700; color: #f8fafc; max-width: 660px; margin: 0 auto 16px; line-height: 1.5; }
+  .snazzy-callout {
+    max-width: 640px; margin: 0 auto 22px; padding: 14px 18px; border-radius: 12px;
+    background: linear-gradient(135deg, rgba(56,189,248,0.14), rgba(245,158,11,0.14));
+    border: 1px solid rgba(56,189,248,0.4); color: #e0f2fe; font-size: 0.97rem;
+  }
+  .breakdown-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; max-width: 680px; margin: 20px auto; text-align: left; }
+  .breakdown-card { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: 11px; font-size: 0.84rem; color: var(--text-muted); }
+  .breakdown-card strong { display: block; color: var(--text); font-size: 1.05rem; margin-top: 2px; }
+
+  #confettiCanvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9999; }
+  .kbd-hint { font-size: 0.78rem; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; }
+  .kbd { background: var(--bg-soft); border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-family: monospace; font-size: 0.76rem; color: var(--text); }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge">🦅</div>
+    <div>Thermal Flight Lab <span style="color:var(--text-muted);font-weight:500;font-size:0.86rem;">| Circular Motion &amp; Banked Flight</span></div>
+  </div>
+  <div class="hud-pills" id="hudPills" style="display:none;">
+    <div class="pill">Student: <strong id="hudName">—</strong></div>
+    <div class="pill">Question: <strong id="hudStep">1 / 20</strong></div>
+    <div class="pill">Score: <strong id="hudScore">0 / 20</strong></div>
+  </div>
+</header>
+<div class="progress-wrap"><div class="progress-fill" id="progressFill"></div></div>
+
+<main class="app-shell single-col" id="appShell">
+  <section id="mainArea"></section>
+  <aside class="notebook" id="notebookPanel" style="display:none;">
+    <h3>📓 Physics Notebook</h3>
+    <div class="nb-list" id="notebookList">
+      <div class="nb-empty">Your telemetry, Free Body Diagram, and derived equations will be saved here as you progress.</div>
+    </div>
+  </aside>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==========================================================================
+     100 UNIQUE SUPERLATIVE CONGRATULATORY MESSAGES (20 / 20 Mastery)
+     ========================================================================== */
+  const SUPERLATIVE_MESSAGES = [
+    "{name}, that was an awe-inspiring, textbook-worthy flight—you could be a soaring-bird expert, a human-powered flight engineer, or a bird in spirit!",
+    "{name}, you soared past all 20 physics challenges with effortless aerodynamic precision—Paul MacCready would hire you on the spot!",
+    "{name}, absolutely phenomenal mastery—your Free Body Diagram and circular motion derivations are museum-grade!",
+    "{name}, you just piloted this lab with the grace of a master thermal-soaring red-tailed hawk!",
+    "{name}, extraordinary work—not a single misconception could slow your ascent through the thermal!",
+    "{name}, pure physics perfection! Your vector resolution, trig, and algebra are rock solid.",
+    "{name}, magnificent job—you nailed every angle, force, and equation on the first pass!",
+    "{name}, brilliant execution! You turned banked-turn centripetal dynamics into smooth sailing.",
+    "{name}, stupendous achievement—your command of banked flight is truly sky-high!",
+    "{name}, hats off to you! That was a dazzling display of AP-level analytical skill.",
+    "{name}, remarkable precision! You handled lift components like a seasoned aerospace engineer.",
+    "{name}, sensational performance—every single calculation landed squarely on the bullseye!",
+    "{name}, peerless work! You mastered circular motion from protractor to Gossamer Condor load factor.",
+    "{name}, triumphant flight! Your physics intuition is sharper than a hawk's talons.",
+    "{name}, stellar mastery! You connected geometry, Newton's laws, and human-powered flight seamlessly.",
+    "{name}, unmatched excellence—your derivation of g tan θ = v²/r was crystal clear!",
+    "{name}, jaw-dropping accuracy! You read the bank angle and conquered every equation.",
+    "{name}, glorious work! You kept your wings level in spirit and banked in perfection.",
+    "{name}, top-tier physics brilliance—you deserve a golden thermal updraft!",
+    "{name}, first-class aerodynamic thinking from start to finish!",
+    "{name}, astonishingly clean work—your Physics Notebook reads like a published paper!",
+    "{name}, supreme mastery! You didn't let a single distractor pull you off course.",
+    "{name}, epic performance! You proved that circular motion has no secrets from you.",
+    "{name}, radiant brilliance—your understanding of L/mg = 1/cos θ is spot-on!",
+    "{name}, legendary run! You conquered the FBD, the trig, and the algebra effortlessly.",
+    "{name}, superb craftsmanship! Every vector you placed was mathematically watertight.",
+    "{name}, breathtaking precision—you navigated this lab like a champion glider pilot!",
+    "{name}, monumental achievement! Your grasp of Newton's Second Law is unshakable.",
+    "{name}, dazzling intellect! You turned a soaring bird into pure mathematical elegance.",
+    "{name}, flawless victory! Not a single force was out of place.",
+    "{name}, exemplary physics mastery—you made centripetal acceleration look easy!",
+    "{name}, soaring brilliance! You rose to the top of the thermal on pure brainpower.",
+    "{name}, spectacular work! Your trigonometry and mechanics are in total harmony.",
+    "{name}, ace performance! You earned your wings in circular motion physics.",
+    "{name}, marvelous precision—you nailed the tip-to-tail triangle without breaking a sweat!",
+    "{name}, unstoppable momentum! Your analytical skills are truly next-level.",
+    "{name}, crowning achievement! You balanced Fnet,y = 0 and Fnet,x = mv²/r like a pro.",
+    "{name}, virtuoso physics! Every single step was executed with razor-sharp clarity.",
+    "{name}, towering success! You've reached the highest altitude of physics mastery.",
+    "{name}, electric brilliance! Your problem-solving instincts are second to none.",
+    "{name}, grand-slam performance! From bank angle to Gossamer Condor, you crushed it.",
+    "{name}, sublime accuracy! Your numbers and algebraic forms are 20-for-20 spotless.",
+    "{name}, heroic mastery! You tamed banked-turn dynamics with total confidence.",
+    "{name}, golden-standard physics! Teachers everywhere would frame this result.",
+    "{name}, phenomenal insight! You see the invisible forces behind every graceful turn.",
+    "{name}, dazzlingly sharp! You resolved lift into L cos θ and L sin θ with surgical skill.",
+    "{name}, world-class work! Your understanding of load factor is completely dialed in.",
+    "{name}, masterclass performance! You flew through every derivation without turbulence.",
+    "{name}, exhilarating perfection! Your physics toolkit is operating at peak efficiency.",
+    "{name}, wondrously thorough! You respected every sign, angle, and unit along the way.",
+    "{name}, knockout performance! Centripetal force didn't stand a chance against your logic.",
+    "{name}, luminous intelligence! You illuminated every step of the banked-turn proof.",
+    "{name}, championship-caliber physics! You're ready for any AP mechanics problem.",
+    "{name}, transcendent work! Your precision with the protractor and equations is inspiring.",
+    "{name}, powerhouse performance! You combined conceptual clarity with numerical grit.",
+    "{name}, razor-sharp mastery! You spotted every true force and rejected every fictitious one.",
+    "{name}, majestic flight! You circled straight to the summit of 20/20 mastery.",
+    "{name}, prodigy-level precision! Your FBD and derivations are a joy to behold.",
+    "{name}, resplendent achievement! You mastered the physics of soaring flight completely.",
+    "{name}, bullseye brilliance! Every single question met its match in you.",
+    "{name}, heroic-grade analysis! You proved why hawks and engineers both love moderate bank angles.",
+    "{name}, sparkling perfection! Your algebra flowed smoother than laminar airflow.",
+    "{name}, triumphant mastery! You unlocked every equation in the Physics Notebook flawlessly.",
+    "{name}, awe-inspiring focus! You kept your eyes on the center of the circle and nailed it.",
+    "{name}, stellar-class execution! Your quantitative reasoning is truly impressive.",
+    "{name}, unblemished excellence! You achieved total command of level-turn mechanics.",
+    "{name}, captivating brilliance! You turned a real-world hawk into an exact physics model.",
+    "{name}, roaring success! Your grasp of Fnet,y = 0 and Fnet,x = mv²/r is ironclad.",
+    "{name}, crystal-clear mastery! You placed θ at the top of the force triangle like a geometry legend.",
+    "{name}, high-flying genius! You caught the strongest thermal and rode it to perfection.",
+    "{name}, extraordinary caliber! Your calculations were accurate to the decimal.",
+    "{name}, applause-worthy perfection! You conquered every stage with style and rigor.",
+    "{name}, sky-scraping excellence! Your physics prowess knows no bounds.",
+    "{name}, pristine performance! Not a single drag force of doubt slowed you down.",
+    "{name}, trailblazing mastery! You demonstrated true scientific craftsmanship today.",
+    "{name}, glorious precision! Your lift-to-weight analysis would make Paul MacCready smile.",
+    "{name}, dynamo-level physics! You powered through every derivation with ease.",
+    "{name}, gleaming perfection! Every vector, angle, and ratio clicked into place.",
+    "{name}, remarkable virtuosity! You balanced forces and equations like an expert.",
+    "{name}, sensational command! You've mastered the art and science of banked turns.",
+    "{name}, top-flight brilliance! Your name belongs at the top of the aerodynamics leaderboard.",
+    "{name}, magnificent rigor! You proved that careful observation leads to exact physics.",
+    "{name}, exhilarating mastery! You turned complex circular motion into second nature.",
+    "{name}, diamond-grade accuracy! Your work shines with clarity and confidence.",
+    "{name}, unstoppable brilliance! You nailed the measurement, FBD, and every formula.",
+    "{name}, epic-tier physics! You've officially graduated to master of the thermal.",
+    "{name}, breathtaking mastery! Your intuition for perpendicular lift is spot-on.",
+    "{name}, supreme elegance! Every algebraic step was clean, logical, and exact.",
+    "{name}, radiant triumph! You conquered one of mechanics' trickiest topics with grace.",
+    "{name}, powerhouse precision! You didn't miss a beat from start to finish.",
+    "{name}, wondrous mastery! You now see the universe through the eyes of a physicist.",
+    "{name}, gold-medal performance! Your circular motion skills are truly Olympic-grade.",
+    "{name}, phenomenal command! You handled every conceptual and numerical twist effortlessly.",
+    "{name}, soaring perfection! You've reached cruising altitude in AP Physics.",
+    "{name}, dazzling triumph! Your dedication and accuracy paid off in full.",
+    "{name}, stellar craftsmanship! Every single point was earned with genuine understanding.",
+    "{name}, legendary precision! You measured, modeled, and derived like a true scientist.",
+    "{name}, unmatched brilliance! You turned a soaring hawk into pure physics gold.",
+    "{name}, absolute mastery! You flew through this lab with zero stall and maximum lift.",
+    "{name}, unforgettable excellence! Congratulations on a truly 20/20 masterful flight!"
+  ];
+
+  /* ==========================================================================
+     MATH HTML HELPERS
+     ========================================================================== */
+  const frac = (n, d) => `<span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+  const sqrt = (x) => `<span class="sqrt">√<span class="sqrt-rad">${x}</span></span>`;
+  const M = (html) => `<span class="math">${html}</span>`;
+
+  /* ==========================================================================
+     20 BASE QUESTIONS + OPTIONAL EXTRA CREDIT + WIN SCREEN
+     ========================================================================== */
+  const BASE_QS = [
+    'q1','q2','q3','q4','q5','q6','q7',
+    'q8','q9','q10','q11','q12','q13','q14','q15','q16','q17','q18','q19','q20'
+  ];
+  const STEPS = ['welcome', ...BASE_QS, 'ecOffer', 'ecQ', 'win'];
+
+  let state = {};
+
+  function pickBalancedSolveTarget() {
+    let target = Math.random() < 0.5 ? 'v' : 'r';
+    try {
+      const last = localStorage.getItem('thermal_last_target');
+      if (last === 'v') target = 'r';
+      else if (last === 'r') target = 'v';
+      localStorage.setItem('thermal_last_target', target);
+    } catch (e) {
+      // Fallback if localStorage is blocked
+    }
+    return target;
+  }
+
+  function createFreshState(savedName = '', startIdx = 0) {
+    const solveFor = pickBalancedSolveTarget();
+    return {
+      studentName: savedName,
+      activeIdx: startIdx,
+      viewIdx: startIdx,
+      simTheta: 22 + Math.floor(Math.random() * 27), // 22..48 deg
+      bankDir: Math.random() < 0.5 ? 'left' : 'right',
+      measuredTheta: null,
+      solveFor,
+      givenR: +(20 + Math.floor(Math.random() * 11)).toFixed(1),       // 20.0..30.0 m
+      givenV: +(10.5 + Math.floor(Math.random() * 8) * 0.5).toFixed(1),// 10.5..14.0 m/s
+      solvedNumVal: null,
+      solvedLmg: null,
+      scores: {},          // stepId -> 1 (first try) or 0
+      wrongCounts: {},     // stepId -> integer
+      completed: {},       // stepId -> boolean
+      extraCreditEarned: 0,
+      extraCreditAttempted: false,
+      extraCreditInput: null,
+      // Stage 2 FBD interactive state
+      q3Spot: null,
+      q4Forces: new Set(),
+      q5Ly: null,
+      q6Lx: null,
+      q7Angle: null,
+      // MC state
+      mcShuffled: {},
+      mcSelected: {},
+      mcWrongTried: {},
+      // Stage 1 UI state
+      simPaused: false,
+      simZoomed: false,
+      showProtractor: false,
+      protractor: { x: 260, y: 185, rot: 0 },
+      // Win screen
+      verifyCode: '',
+      chosenSuperlative: ''
+    };
+  }
+
+  function resetQuizKeepName() {
+    const savedName = state.studentName;
+    stopSimLoop();
+    stopConfetti();
+    state = createFreshState(savedName, 1);
+    render();
+  }
+
+  function baseScore() {
+    let s = 0;
+    for (const q of BASE_QS) s += (state.scores[q] || 0);
+    return s;
+  }
+
+  function totalScore() {
+    return baseScore() + state.extraCreditEarned;
+  }
+
+  function awardPoint(stepId) {
+    if (state.completed[stepId]) return;
+    const wrongs = state.wrongCounts[stepId] || 0;
+    state.scores[stepId] = wrongs === 0 ? 1 : 0;
+    state.completed[stepId] = true;
+    const idx = STEPS.indexOf(stepId);
+    if (idx >= state.activeIdx) state.activeIdx = idx + 1;
+    updateHUD();
+    renderNotebook();
+  }
+
+  function recordWrong(stepId) {
+    state.wrongCounts[stepId] = (state.wrongCounts[stepId] || 0) + 1;
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function generateVerificationCode(fullName) {
+    let cleaned = (fullName || '').toUpperCase().replace(/[^A-Z]/g, '');
+    while (cleaned.length < 3) cleaned += 'X';
+    const letters = [cleaned[0], cleaned[1], cleaned[2]];
+    const validTriples = [];
+    for (let i0 = 0; i0 <= 7; i0++) {
+      for (let i1 = i0 + 2; i1 <= 9; i1++) {
+        for (let i2 = i1 + 2; i2 <= 11; i2++) validTriples.push([i0, i1, i2]);
+      }
+    }
+    const [i0, i1, i2] = validTriples[Math.floor(Math.random() * validTriples.length)];
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'.split('').filter(ch => !letters.includes(ch));
+    const chars = new Array(12);
+    for (let i = 0; i < 12; i++) chars[i] = alphabet[Math.floor(Math.random() * alphabet.length)];
+    chars[i0] = letters[0];
+    chars[i1] = letters[1];
+    chars[i2] = letters[2];
+    return chars.join('');
+  }
+
+  /* ==========================================================================
+     HUD & PERSISTENT PHYSICS NOTEBOOK
+     ========================================================================== */
+  function updateHUD() {
+    const hudPills = document.getElementById('hudPills');
+    const nb = document.getElementById('notebookPanel');
+    const shell = document.getElementById('appShell');
+    const stepId = STEPS[state.viewIdx];
+
+    if (stepId === 'welcome' || stepId === 'win') {
+      hudPills.style.display = stepId === 'win' ? 'flex' : 'none';
+      nb.style.display = 'none';
+      shell.classList.add('single-col');
+    } else {
+      hudPills.style.display = 'flex';
+      nb.style.display = 'block';
+      shell.classList.remove('single-col');
+    }
+
+    document.getElementById('hudName').textContent = state.studentName || '—';
+    const qNum = BASE_QS.indexOf(stepId) + 1;
+    document.getElementById('hudStep').textContent = stepId === 'win' ? 'Complete' : (qNum > 0 ? `${qNum} / 20` : 'Bonus');
+    document.getElementById('hudScore').textContent = `${totalScore()} / 20`;
+
+    const doneCount = BASE_QS.filter(q => state.completed[q]).length;
+    const pct = stepId === 'win' ? 100 : Math.min(100, Math.round((doneCount / 20) * 100));
+    document.getElementById('progressFill').style.width = pct + '%';
+  }
+
+  function renderNotebook() {
+    const list = document.getElementById('notebookList');
+    const items = [];
+
+    // Always show assigned telemetry once lab begins
+    const givenLine = state.solveFor === 'v'
+      ? `Given radius: <strong>r = ${state.givenR} m</strong> (Solve for <strong>v</strong>)`
+      : `Given speed: <strong>v = ${state.givenV} m/s</strong> (Solve for <strong>r</strong>)`;
+
+    items.push(`
+      <div class="nb-item">
+        <div class="nb-label">Mission Parameters</div>
+        <div style="font-size:0.84rem;color:#dbeafe;">
+          Level turn (<strong>a<sub>y</sub> = 0</strong>) • <strong>g = 9.8 m/s²</strong><br>
+          ${givenLine}
+        </div>
+      </div>
+    `);
+
+    if (state.completed.q1) {
+      items.push(`
+        <div class="nb-item">
+          <div class="nb-label">Measured Bank Angle</div>
+          <div class="nb-val">θ = ${state.measuredTheta}° (Banking ${state.bankDir.toUpperCase()})</div>
+        </div>
+      `);
+    }
+    if (state.completed.q2) {
+      items.push(`
+        <div class="nb-item">
+          <div class="nb-label">Center of Circle</div>
+          <div class="nb-val">${state.bankDir === 'left' ? '← To the LEFT' : 'To the RIGHT →'}</div>
+        </div>
+      `);
+    }
+    if (state.completed.q7) {
+      items.push(`
+        <div class="nb-item">
+          <div class="nb-label">Completed Free Body Diagram</div>
+          <div style="margin-top:5px;">${buildCompletedFBDSVG(state.completed.q8, state.completed.q11, true)}</div>
+        </div>
+      `);
+    }
+    if (state.completed.q8) {
+      items.push(`<div class="nb-item"><div class="nb-label">Vertical Lift Component</div><div class="nb-val">${M('L<sub>y</sub> = L cos θ')}</div></div>`);
+    }
+    if (state.completed.q9) {
+      items.push(`<div class="nb-item"><div class="nb-label">Vertical Net Force (F<sub>net,y</sub> = 0)</div><div class="nb-val">${M('L cos θ − mg = 0')}</div></div>`);
+    }
+    if (state.completed.q10) {
+      items.push(`<div class="nb-item"><div class="nb-label">Lift Force (L)</div><div class="nb-val">${M('L = ' + frac('mg', 'cos θ'))}</div></div>`);
+    }
+    if (state.completed.q11) {
+      items.push(`<div class="nb-item"><div class="nb-label">Horizontal Lift Component</div><div class="nb-val">${M('L<sub>x</sub> = L sin θ')}</div></div>`);
+    }
+    if (state.completed.q12) {
+      items.push(`<div class="nb-item"><div class="nb-label">Horizontal Net Force (F<sub>net,x</sub> = m a<sub>x</sub>)</div><div class="nb-val">${M('L sin θ = ' + frac('m v²', 'r'))}</div></div>`);
+    }
+    if (state.completed.q14) {
+      items.push(`<div class="nb-item"><div class="nb-label">Combined Turn Equation</div><div class="nb-val">${M('g tan θ = ' + frac('v²', 'r'))}</div></div>`);
+    }
+    if (state.completed.q16) {
+      const label = state.solveFor === 'v' ? 'Calculated Speed (v)' : 'Calculated Radius (r)';
+      const unit = state.solveFor === 'v' ? 'm/s' : 'm';
+      items.push(`<div class="nb-item"><div class="nb-label">${label}</div><div class="nb-val">${state.solveFor} = ${state.solvedNumVal} ${unit}</div></div>`);
+    }
+    if (state.completed.q17) {
+      items.push(`<div class="nb-item"><div class="nb-label">Lift-to-Weight Ratio</div><div class="nb-val">${M(frac('L', 'mg') + ' = ' + frac('1', 'cos θ'))}</div></div>`);
+    }
+    if (state.completed.q18) {
+      items.push(`<div class="nb-item"><div class="nb-label">Load Factor (L/mg)</div><div class="nb-val">L/mg = ${state.solvedLmg}</div></div>`);
+    }
+
+    list.innerHTML = items.join('');
+  }
+
+  /* ==========================================================================
+     STAGE 1: ANIMATED 3D THERMAL SIMULATION + PROTRACTOR (Q1 & Q2)
+     ========================================================================== */
+  let simRAF = null;
+  let simTime = 0;
+  let simLastTs = 0;
+  let simSwitchTimer = 0;
+
+  function stopSimLoop() {
+    if (simRAF) { cancelAnimationFrame(simRAF); simRAF = null; }
+  }
+
+  function renderQ1(container) {
+    const isDone = !!state.completed.q1;
+    const isReview = state.viewIdx < state.activeIdx && isDone;
+    container.innerHTML = `
+      <div class="card">
+        ${isReview ? `<div class="review-banner"><span>Viewing completed Q1 (Bank Angle θ = ${state.measuredTheta}°, Banking ${state.bankDir.toUpperCase()}).</span><button class="btn-secondary btn-sm" id="btnJumpActive">Return to Active Question →</button></div>` : ''}
+        <h2 class="card-title">Question 1 of 20: Measure the Hawk's Bank Angle (θ)</h2>
+        <p class="card-sub">
+          Watch the Red-tailed Hawk soaring in a <strong>level circular turn</strong> (constant altitude, <strong>a<sub>y</sub> = 0</strong>).
+          Click <strong>Zoom In (Rear View)</strong> to freeze the hawk flying <em>into the screen</em>, then drag the transparent protractor to the <strong>lower wingtip</strong> to measure the bank angle <strong>θ</strong> from the horizontal.
+        </p>
+
+        <div class="sim-stage" id="simStage">
+          <canvas id="simCanvas"></canvas>
+          <div class="sim-hud">
+            <div class="sim-badge">LEVEL TURN — Constant Altitude: 450.0 m (aᵧ = 0)</div>
+            <div class="sim-badge amber" id="simDirBadge">Thermal Cell: Banking ${state.bankDir.toUpperCase()}</div>
+          </div>
+          <div class="protractor-layer" id="protractorLayer" style="display:${state.showProtractor ? 'block' : 'none'};">
+            <div class="protractor-wrap" id="protractorWrap">
+              <div class="protractor-rotate-handle" id="protractorRotHandle" title="Drag to rotate protractor">↻</div>
+              ${buildProtractorSVG()}
+            </div>
+          </div>
+        </div>
+
+        <div class="sim-controls">
+          <button class="btn-secondary" id="btnPause">${state.simPaused ? '▶ Resume' : '⏸ Pause'}</button>
+          <button class="btn-primary" id="btnZoom">${state.simZoomed ? '🔭 Return to 3D Thermal View' : '🔍 Zoom In (Rear View)'}</button>
+          <button class="btn-secondary" id="btnProtractor">${state.showProtractor ? '📐 Hide Protractor' : '📐 Show Protractor'}</button>
+          <button class="btn-secondary btn-sm" id="btnLevelProtractor" style="display:${state.showProtractor ? 'inline-block' : 'none'};">Level 0°</button>
+        </div>
+
+        <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <label for="thetaInput" style="font-weight:700;font-size:0.95rem;">Measured Bank Angle θ (°):</label>
+          <input type="number" id="thetaInput" step="0.5" min="1" max="179" placeholder="e.g. 32" style="width:130px;" ${isDone ? `value="${state.measuredTheta}" disabled` : ''} />
+          ${!isDone ? `<button class="btn-success" id="btnSubmitTheta">Check Measurement</button>` : ''}
+          <span class="kbd-hint">Press <span class="kbd">Enter</span> to submit</span>
+        </div>
+
+        <div class="feedback" id="q1Feedback"></div>
+        ${renderNavBar('q1')}
+      </div>
+    `;
+
+    wireNavBar('q1');
+    const btnJump = document.getElementById('btnJumpActive');
+    if (btnJump) btnJump.onclick = () => { state.viewIdx = state.activeIdx; render(); };
+
+    document.getElementById('btnPause').onclick = () => {
+      state.simPaused = !state.simPaused;
+      document.getElementById('btnPause').textContent = state.simPaused ? '▶ Resume' : '⏸ Pause';
+    };
+    document.getElementById('btnZoom').onclick = () => {
+      state.simZoomed = !state.simZoomed;
+      if (state.simZoomed) {
+        state.simPaused = true;
+        state.showProtractor = true;
+      }
+      render();
+    };
+    document.getElementById('btnProtractor').onclick = () => {
+      state.showProtractor = !state.showProtractor;
+      document.getElementById('protractorLayer').style.display = state.showProtractor ? 'block' : 'none';
+      document.getElementById('btnProtractor').textContent = state.showProtractor ? '📐 Hide Protractor' : '📐 Show Protractor';
+      document.getElementById('btnLevelProtractor').style.display = state.showProtractor ? 'inline-block' : 'none';
+    };
+    document.getElementById('btnLevelProtractor').onclick = () => {
+      state.protractor.rot = 0;
+      applyProtractorTransform();
+    };
+
+    const btnSub = document.getElementById('btnSubmitTheta');
+    if (btnSub) btnSub.onclick = submitQ1;
+
+    if (isDone) {
+      const fb = document.getElementById('q1Feedback');
+      fb.className = 'feedback show ok';
+      fb.innerHTML = `<strong>Locked in!</strong> Measured bank angle <strong>θ = ${state.measuredTheta}°</strong> (banking <strong>${state.bankDir.toUpperCase()}</strong>). Press <strong>Enter</strong> or click Continue.`;
+    }
+
+    initProtractorDrag();
+    startSimLoop();
+  }
+
+  function submitQ1() {
+    if (state.completed.q1) return;
+    const val = parseFloat(document.getElementById('thetaInput').value);
+    const fb = document.getElementById('q1Feedback');
+    if (isNaN(val) || val <= 0 || val >= 180) {
+      fb.className = 'feedback show err';
+      fb.innerHTML = 'Please enter a valid angle in degrees between 1° and 179°.';
+      return;
+    }
+    const trueT = state.simTheta;
+    if (Math.abs(val - trueT) <= 3.0) {
+      state.measuredTheta = Math.round(val * 10) / 10;
+      state.simPaused = true;
+      awardPoint('q1');
+      render();
+    } else {
+      recordWrong('q1');
+      fb.className = 'feedback show err';
+      if (Math.abs(val - (90 - trueT)) <= 4.5) {
+        fb.innerHTML = `<strong>Complementary Angle Alert!</strong> You entered ${val}° (close to 90° − θ), which is the angle from the <em>vertical</em>. Place the protractor crosshair on the <strong>lower wingtip</strong> with the 0° line horizontal, and measure the acute angle between the <strong>horizontal</strong> and the wing.`;
+      } else if (Math.abs(val - (180 - trueT)) <= 4.5) {
+        fb.innerHTML = `<strong>Supplementary Scale Alert!</strong> You entered ${val}° (close to 180° − θ). You read the opposite protractor scale—since the bank angle is acute (< 90°), read the scale starting at 0° on the side of the tilted wing.`;
+      } else {
+        fb.innerHTML = `<strong>Not quite (${val}°).</strong> Click <em>Zoom In (Rear View)</em>, click <em>Level 0°</em>, center the crosshair on the <strong>lower wingtip</strong>, and read the acute angle from the horizontal up to the wing line.`;
+      }
+    }
+  }
+
+  function renderQ2(container) {
+    const isDone = !!state.completed.q2;
+    const isLeft = state.bankDir === 'left';
+    const opts = [
+      {
+        id: 'left',
+        html: '<strong>← To the LEFT</strong> (toward the lowered left wingtip)',
+        correct: isLeft,
+        fb: isLeft
+          ? 'Correct! A bird banks its wings inward toward the center of its turn so that Lift tilts inward and provides the horizontal centripetal force.'
+          : 'Look at the hawk\'s wings: the <strong>right</strong> wingtip is lowered, so the bird is banking right—meaning the center of the circle is to the <strong>RIGHT</strong>.'
+      },
+      {
+        id: 'right',
+        html: '<strong>To the RIGHT →</strong> (toward the lowered right wingtip)',
+        correct: !isLeft,
+        fb: !isLeft
+          ? 'Correct! A bird banks its wings inward toward the center of its turn so that Lift tilts inward and provides the horizontal centripetal force.'
+          : 'Look at the hawk\'s wings: the <strong>left</strong> wingtip is lowered, so the bird is banking left—meaning the center of the circle is to the <strong>LEFT</strong>.'
+      }
+    ];
+
+    const tried = state.mcWrongTried.q2 || new Set();
+    const sel = state.mcSelected.q2;
+
+    container.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">Question 2 of 20: Direction of the Center of the Circle</h2>
+        <p class="card-sub">
+          Here is your rear-view freeze frame of the hawk flying <em>into the screen</em> at bank angle <strong>θ = ${state.measuredTheta}°</strong>.
+          Which way is the <strong>center of the circular path</strong> (and the centripetal acceleration)?
+        </p>
+        <div class="fbd-svg-box" style="max-width:520px;margin:0 auto 14px;">
+          ${buildRearViewGeometrySVG(false)}
+        </div>
+        <div class="mc-grid">
+          ${opts.map((o, idx) => {
+            let cls = 'mc-opt';
+            if (isDone && o.correct) cls += ' correct';
+            else if (tried.has(o.id)) cls += ' wrong';
+            else if (sel === o.id) cls += ' selected';
+            return `
+              <button class="${cls}" data-opt="${o.id}" ${isDone || tried.has(o.id) ? 'disabled' : ''}>
+                <span class="mc-key">${idx + 1}</span>
+                <span>${o.html}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+        <div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          ${!isDone ? `<button class="btn-success" id="btnSubmitQ2" ${sel ? '' : 'disabled'}>Submit Answer</button>` : ''}
+          <span class="kbd-hint">Keys <span class="kbd">1</span>–<span class="kbd">2</span> select • <span class="kbd">Enter</span> submits</span>
+        </div>
+        <div class="feedback" id="q2Feedback"></div>
+        ${renderNavBar('q2')}
+      </div>
+    `;
+
+    wireNavBar('q2');
+    if (!isDone) {
+      container.querySelectorAll('.mc-opt:not(:disabled)').forEach(btn => {
+        btn.onclick = () => { state.mcSelected.q2 = btn.dataset.opt; renderQ2(container); };
+      });
+      document.getElementById('btnSubmitQ2').onclick = () => submitQ2(opts);
+    } else {
+      const fb = document.getElementById('q2Feedback');
+      fb.className = 'feedback show ok';
+      fb.innerHTML = `<strong>Mastered!</strong> ${opts.find(o => o.correct).fb}`;
+    }
+  }
+
+  function submitQ2(opts) {
+    if (state.completed.q2) return;
+    const sel = state.mcSelected.q2;
+    if (!sel) return;
+    const chosen = opts.find(o => o.id === sel);
+    if (!chosen) return;
+    if (chosen.correct) {
+      awardPoint('q2');
+      render();
+    } else {
+      recordWrong('q2');
+      if (!state.mcWrongTried.q2) state.mcWrongTried.q2 = new Set();
+      state.mcWrongTried.q2.add(sel);
+      state.mcSelected.q2 = null;
+      render();
+      const fb = document.getElementById('q2Feedback');
+      fb.className = 'feedback show err';
+      fb.innerHTML = `<strong>Not quite!</strong> ${chosen.fb}`;
+    }
+  }
+
+  function buildProtractorSVG() {
+    let ticks = '';
+    const cx = 160, cy = 160, rOut = 148, rIn = 108;
+    for (let deg = 0; deg <= 180; deg++) {
+      const rad = (180 - deg) * Math.PI / 180;
+      const cos = Math.cos(rad), sin = Math.sin(rad);
+      const is10 = deg % 10 === 0, is5 = deg % 5 === 0;
+      const len = is10 ? 15 : (is5 ? 10 : 5);
+      const x1 = cx + rOut * cos, y1 = cy - rOut * sin;
+      const x2 = cx + (rOut - len) * cos, y2 = cy - (rOut - len) * sin;
+      ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#f8fafc" stroke-width="${is10 ? 1.5 : 0.8}" opacity="${is10 ? 0.95 : 0.65}"/>`;
+      if (is10) {
+        const tx = cx + (rOut - 25) * cos, ty = cy - (rOut - 25) * sin;
+        ticks += `<text x="${tx.toFixed(1)}" y="${(ty + 3).toFixed(1)}" fill="#38bdf8" font-size="9.5" font-weight="700" text-anchor="middle">${deg}</text>`;
+        const tx2 = cx + (rIn - 8) * cos, ty2 = cy - (rIn - 8) * sin;
+        ticks += `<text x="${tx2.toFixed(1)}" y="${(ty2 + 3).toFixed(1)}" fill="#fbbf24" font-size="8.5" font-weight="700" text-anchor="middle">${180 - deg}</text>`;
+      }
+    }
+    return `
+      <svg viewBox="0 0 320 200" width="320" height="200">
+        <path d="M 12 160 A 148 148 0 0 1 308 160 Z" fill="rgba(15, 23, 42, 0.52)" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M 52 160 A 108 108 0 0 1 268 160" fill="none" stroke="rgba(251,191,36,0.45)" stroke-width="1"/>
+        ${ticks}
+        <line x1="8" y1="160" x2="312" y2="160" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <line x1="160" y1="12" x2="160" y2="176" stroke="rgba(255,255,255,0.45)" stroke-width="1"/>
+        <circle cx="160" cy="160" r="6" fill="none" stroke="#f59e0b" stroke-width="2"/>
+        <circle cx="160" cy="160" r="2" fill="#f59e0b"/>
+      </svg>
+    `;
+  }
+
+  function applyProtractorTransform() {
+    const wrap = document.getElementById('protractorWrap');
+    if (!wrap) return;
+    wrap.style.left = (state.protractor.x - 160) + 'px';
+    wrap.style.top = (state.protractor.y - 160) + 'px';
+    wrap.style.transform = `rotate(${state.protractor.rot}deg)`;
+  }
+
+  function initProtractorDrag() {
+    const wrap = document.getElementById('protractorWrap');
+    const stage = document.getElementById('simStage');
+    const rotHandle = document.getElementById('protractorRotHandle');
+    if (!wrap || !stage) return;
+    applyProtractorTransform();
+
+    let mode = null, startX = 0, startY = 0, origX = 0, origY = 0;
+    const getPt = (e) => { const t = e.touches ? e.touches[0] : e; return { x: t.clientX, y: t.clientY }; };
+
+    wrap.addEventListener('pointerdown', (e) => {
+      if (e.target === rotHandle) return;
+      mode = 'drag';
+      const p = getPt(e);
+      startX = p.x; startY = p.y; origX = state.protractor.x; origY = state.protractor.y;
+      wrap.setPointerCapture(e.pointerId);
+    });
+    rotHandle.addEventListener('pointerdown', (e) => {
+      e.stopPropagation(); mode = 'rot'; rotHandle.setPointerCapture(e.pointerId);
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!mode) return;
+      const p = getPt(e);
+      if (mode === 'drag') {
+        state.protractor.x = origX + (p.x - startX);
+        state.protractor.y = origY + (p.y - startY);
+        applyProtractorTransform();
+      } else if (mode === 'rot') {
+        const rect = stage.getBoundingClientRect();
+        const cx = rect.left + state.protractor.x, cy = rect.top + state.protractor.y;
+        state.protractor.rot = Math.round((Math.atan2(p.y - cy, p.x - cx) * 180 / Math.PI + 90) * 2) / 2;
+        applyProtractorTransform();
+      }
+    });
+    window.addEventListener('pointerup', () => { mode = null; });
+  }
+
+  function startSimLoop() {
+    stopSimLoop();
+    const canvas = document.getElementById('simCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    simLastTs = performance.now();
+
+    function frame(ts) {
+      if (STEPS[state.viewIdx] !== 'q1') { stopSimLoop(); return; }
+      const dt = Math.min(0.05, (ts - simLastTs) / 1000);
+      simLastTs = ts;
+
+      const rect = canvas.getBoundingClientRect();
+      if (canvas.width !== Math.round(rect.width * devicePixelRatio) || canvas.height !== Math.round(rect.height * devicePixelRatio)) {
+        canvas.width = Math.round(rect.width * devicePixelRatio);
+        canvas.height = Math.round(rect.height * devicePixelRatio);
+      }
+      ctx.save();
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+      const W = rect.width, H = rect.height;
+
+      if (!state.simPaused) {
+        simTime += dt;
+        simSwitchTimer += dt;
+        if (simSwitchTimer > 12 && !state.completed.q1) {
+          simSwitchTimer = 0;
+          state.bankDir = state.bankDir === 'left' ? 'right' : 'left';
+          const badge = document.getElementById('simDirBadge');
+          if (badge) badge.textContent = `Thermal Cell: Banking ${state.bankDir.toUpperCase()}`;
+        }
+      }
+
+      if (state.simZoomed) drawZoomedRearView(ctx, W, H);
+      else draw3DThermalView(ctx, W, H);
+
+      ctx.restore();
+      simRAF = requestAnimationFrame(frame);
+    }
+    simRAF = requestAnimationFrame(frame);
+  }
+
+  function draw3DThermalView(ctx, W, H) {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#0c4a6e');
+    sky.addColorStop(0.55, '#38bdf8');
+    sky.addColorStop(0.81, '#bae6fd');
+    sky.addColorStop(0.82, '#365314');
+    sky.addColorStop(1, '#1a2e05');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // Sun
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+    ctx.beginPath(); ctx.arc(W * 0.86, H * 0.16, 26, 0, Math.PI * 2); ctx.fill();
+
+    // Clouds
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 230 + simTime * 12) % (W + 180)) - 90;
+      const cy = 62 + (i % 2) * 34;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 55, 16, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx + 25, cy - 8, 35, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const cx = W * 0.5, cy = H * 0.51;
+    const rx = W * 0.31, ry = H * 0.14;
+
+    // Thermal updraft column & rising rings
+    const colGrad = ctx.createLinearGradient(cx - 48, 0, cx + 48, 0);
+    colGrad.addColorStop(0, 'rgba(251, 191, 36, 0)');
+    colGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.22)');
+    colGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    ctx.fillStyle = colGrad;
+    ctx.fillRect(cx - 48, H * 0.12, 96, H * 0.7);
+
+    ctx.strokeStyle = 'rgba(254, 243, 199, 0.45)';
+    ctx.lineWidth = 1.6;
+    for (let r = 0; r < 4; r++) {
+      const p = ((simTime * 0.28 + r * 0.25) % 1);
+      const y = H * 0.81 - p * H * 0.65;
+      ctx.beginPath();
+      ctx.ellipse(cx, y, 26 + p * 24, 7 + p * 6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Center axis & label
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath(); ctx.moveTo(cx, H * 0.16); ctx.lineTo(cx, H * 0.82); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    ctx.fillRect(cx - 56, cy - 12, 112, 22);
+    ctx.fillStyle = '#fde68a';
+    ctx.font = '700 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Center of Circle', cx, cy + 3);
+
+    // Circular flight path
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 6]);
+    ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+
+    const dirSign = state.bankDir === 'left' ? -1 : 1;
+    const angle = simTime * 1.15 * dirSign;
+    const bx = cx + Math.cos(angle) * rx;
+    const by = cy + Math.sin(angle) * ry;
+    const depthScale = 0.78 + 0.34 * ((Math.sin(angle) + 1) / 2);
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(10, 20, 5, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(bx, H * 0.88 + Math.sin(angle) * 14, 24 * depthScale, 6 * depthScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hawk
+    const bankRad = state.simTheta * Math.PI / 180;
+    const tilt = (bx < cx ? 1 : -1) * bankRad * 0.7;
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(depthScale, depthScale);
+    ctx.rotate(tilt);
+    ctx.fillStyle = '#5c3317';
+    ctx.beginPath();
+    ctx.moveTo(-42, 2); ctx.quadraticCurveTo(-18, -10, 0, -4);
+    ctx.quadraticCurveTo(18, -10, 42, 2); ctx.quadraticCurveTo(18, 6, 0, 4);
+    ctx.quadraticCurveTo(-18, 6, -42, 2); ctx.fill();
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath(); ctx.moveTo(-5, 3); ctx.lineTo(5, 3); ctx.lineTo(10, 15); ctx.lineTo(-10, 15); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3b210e';
+    ctx.beginPath(); ctx.ellipse(0, 0, 6, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawZoomedRearView(ctx, W, H) {
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#0f294a'); sky.addColorStop(0.65, '#1e4976'); sky.addColorStop(1, '#33658a');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    const cx = W * 0.5, cy = H * 0.54;
+    const rad = state.simTheta * Math.PI / 180;
+    const dir = state.bankDir === 'left' ? -1 : 1;
+    const wingHalf = Math.min(W * 0.29, 170);
+    const lowX = cx + dir * wingHalf * Math.cos(rad);
+    const lowY = cy + wingHalf * Math.sin(rad);
+
+    // Horizontal reference line through lower wingtip
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.78)';
+    ctx.lineWidth = 1.8; ctx.setLineDash([7, 5]);
+    ctx.beginPath(); ctx.moveTo(20, lowY); ctx.lineTo(W - 20, lowY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#fde68a'; ctx.font = '600 12px sans-serif';
+    ctx.textAlign = dir < 0 ? 'right' : 'left';
+    ctx.fillText('Horizontal Reference Line', dir < 0 ? W - 24 : 24, lowY - 7);
+
+    // Hawk rear view
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(dir < 0 ? -rad : rad);
+    const wGrad = ctx.createLinearGradient(0, -14, 0, 14);
+    wGrad.addColorStop(0, '#7c4521'); wGrad.addColorStop(1, '#45230d');
+    ctx.fillStyle = wGrad;
+    ctx.beginPath();
+    ctx.moveTo(-wingHalf, 0); ctx.quadraticCurveTo(-wingHalf * 0.5, -13, 0, -7);
+    ctx.quadraticCurveTo(wingHalf * 0.5, -13, wingHalf, 0);
+    ctx.quadraticCurveTo(wingHalf * 0.5, 9, 0, 7);
+    ctx.quadraticCurveTo(-wingHalf * 0.5, 9, -wingHalf, 0); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-wingHalf, 0); ctx.lineTo(wingHalf, 0); ctx.stroke();
+    ctx.fillStyle = '#c2410c';
+    ctx.beginPath(); ctx.moveTo(-14, 4); ctx.lineTo(14, 4); ctx.lineTo(22, 22); ctx.lineTo(-22, 22); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3b1f0c';
+    ctx.beginPath(); ctx.ellipse(0, 2, 13, 12, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(lowX, lowY, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#fef3c7'; ctx.font = '700 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Lower Wingtip', lowX, lowY + 20);
+  }
+
+  /* ==========================================================================
+     SPACIOUS 640x480 SVG FBD BUILDER (Q3, Q4, Q5, Q6, Q7) — ZERO OVERLAP
+     ========================================================================== */
+  function drawArrowSVG(x1, y1, x2, y2, color, label, lxOff = 0, lyOff = 0, dashed = false, strokeW = 3.5) {
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    const head = 12;
+    const p1x = x2 - head * Math.cos(ang - 0.42), p1y = y2 - head * Math.sin(ang - 0.42);
+    const p2x = x2 - head * Math.cos(ang + 0.42), p2y = y2 - head * Math.sin(ang + 0.42);
+    const mx = (x1 + x2) / 2 + lxOff, my = (y1 + y2) / 2 + lyOff;
+    return `
+      <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${color}" stroke-width="${dashed ? 2.8 : strokeW}" ${dashed ? 'stroke-dasharray="7 5"' : ''}/>
+      <polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)}" fill="${color}"/>
+      ${label ? `<text x="${mx.toFixed(1)}" y="${my.toFixed(1)}" fill="${color}" font-size="15" font-weight="800" text-anchor="middle">${label}</text>` : ''}
+    `;
+  }
+
+  function buildRearViewGeometrySVG(showThetaLabel = true) {
+    const dir = state.bankDir === 'left' ? -1 : 1;
+    const deg = state.measuredTheta || state.simTheta;
+    const rad = deg * Math.PI / 180;
+    const cx = 320, cy = 195, wingHalf = 155;
+    const lowX = cx + dir * wingHalf * Math.cos(rad);
+    const lowY = cy + wingHalf * Math.sin(rad);
+    return `
+      <svg viewBox="0 0 640 360" style="width:100%;height:auto;display:block;background:#0c172a;">
+        ${showThetaLabel ? `
+          <rect x="${dir < 0 ? 18 : 422}" y="16" width="200" height="32" rx="8" fill="rgba(15,23,42,0.9)" stroke="#38bdf8" stroke-width="1.8"/>
+          <text x="${dir < 0 ? 118 : 522}" y="37" text-anchor="middle" fill="#7dd3fc" font-size="13.5" font-weight="800">${dir < 0 ? '← CENTER OF CIRCLE' : 'CENTER OF CIRCLE →'}</text>
+        ` : ''}
+        <line x1="30" y1="${lowY.toFixed(1)}" x2="610" y2="${lowY.toFixed(1)}" stroke="rgba(251,191,36,0.55)" stroke-width="1.8" stroke-dasharray="7 5"/>
+        <g transform="translate(${cx},${cy}) rotate(${dir < 0 ? -deg : deg})">
+          <path d="M ${-wingHalf} 0 Q ${-wingHalf*0.5} -15 0 -8 Q ${wingHalf*0.5} -15 ${wingHalf} 0 Q ${wingHalf*0.5} 10 0 8 Q ${-wingHalf*0.5} 10 ${-wingHalf} 0 Z" fill="#7c4521" stroke="#a16207" stroke-width="1.2"/>
+          <polygon points="-14,5 14,5 21,22 -21,22" fill="#b91c1c"/>
+          <ellipse cx="0" cy="2" rx="12" ry="11" fill="#3b1f0c"/>
+        </g>
+        <circle cx="${lowX.toFixed(1)}" cy="${lowY.toFixed(1)}" r="5" fill="#f59e0b"/>
+        ${showThetaLabel ? `<text x="${(lowX - dir * 48).toFixed(1)}" y="${(lowY - 10).toFixed(1)}" fill="#fbbf24" font-size="17" font-weight="800" text-anchor="middle">θ = ${deg}°</text>` : ''}
+      </svg>
+    `;
+  }
+
+  function buildStage2SVG(stepId) {
+    const dir = state.bankDir === 'left' ? -1 : 1;
+    const deg = state.measuredTheta || state.simTheta;
+    const rad = deg * Math.PI / 180;
+    // Spacious 640x480 canvas, bird positioned so 210px Lift vector has plenty of top headroom
+    const cx = 320, cy = 285;
+    const wingHalf = 148;
+    const lowX = cx + dir * wingHalf * Math.cos(rad);
+    const lowY = cy + wingHalf * Math.sin(rad);
+    const highX = cx - dir * wingHalf * Math.cos(rad);
+    const highY = cy - wingHalf * Math.sin(rad);
+
+    const Llen = 210;
+    const lx = dir * Llen * Math.sin(rad);
+    const ly = -Llen * Math.cos(rad);
+    const tipX = cx + lx, tipY = cy + ly;
+
+    let extra = '';
+
+    // Q3: Wingtip bank angle hotspots (well-spaced, non-overlapping)
+    if (stepId === 'q3') {
+      const spots = [
+        { id: 'low_h',  x: lowX - dir * 56, y: lowY - 18, label: 'A' },
+        { id: 'low_v',  x: lowX + dir * 24, y: lowY - 50, label: 'B' },
+        { id: 'high_h', x: highX + dir * 56, y: highY + 20, label: 'C' },
+        { id: 'high_v', x: highX - dir * 24, y: highY + 52, label: 'D' }
+      ];
+      // Faint vertical reference lines at wingtips for B and D clarity
+      extra += `<line x1="${lowX.toFixed(1)}" y1="${(lowY - 75).toFixed(1)}" x2="${lowX.toFixed(1)}" y2="${(lowY + 25).toFixed(1)}" stroke="rgba(148,163,184,0.3)" stroke-width="1.2" stroke-dasharray="4 4"/>`;
+      spots.forEach(s => {
+        const active = state.q3Spot === s.id;
+        extra += `
+          <g data-spot="${s.id}" style="cursor:pointer;">
+            <circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="17" fill="${active ? '#f59e0b' : 'rgba(15,23,42,0.92)'}" stroke="${active ? '#fff' : '#fbbf24'}" stroke-width="2.2"/>
+            <text x="${s.x.toFixed(1)}" y="${(s.y + 5).toFixed(1)}" text-anchor="middle" fill="${active ? '#1c1002' : '#fef3c7'}" font-size="14" font-weight="800">${s.label}</text>
+          </g>
+        `;
+      });
+    } else {
+      // Confirmed lower-wingtip theta
+      extra += `<text x="${(lowX - dir * 48).toFixed(1)}" y="${(lowY - 10).toFixed(1)}" fill="#fbbf24" font-size="16" font-weight="800" text-anchor="middle">θ</text>`;
+    }
+
+    // Q4: Real forces toggle preview
+    if (stepId === 'q4') {
+      const f = state.q4Forces;
+      if (f.has('lift_perp')) extra += drawArrowSVG(cx, cy, tipX, tipY, '#38bdf8', 'Lift (L)', -dir * 34, -6);
+      if (f.has('mg_down')) extra += drawArrowSVG(cx, cy, cx, cy + 145, '#f87171', 'mg', 28, 6);
+      if (f.has('fc_in')) extra += drawArrowSVG(cx, cy, cx + dir * 135, cy, '#c084fc', 'Fc', 0, -14);
+      if (f.has('fn_up')) extra += drawArrowSVG(cx, cy, cx, cy - 140, '#94a3b8', 'N', -22, 0);
+      if (f.has('fcentrif_out')) extra += drawArrowSVG(cx, cy, cx - dir * 135, cy, '#f43f5e', 'F_centrifugal', 0, -14);
+      if (f.has('h_push')) extra += drawArrowSVG(cx, cy, cx + dir * 120, cy + 36, '#fb923c', 'F_push', 0, 18);
+    }
+
+    // Q5, Q6, Q7: Confirmed L and mg
+    if (['q5','q6','q7'].includes(stepId)) {
+      extra += drawArrowSVG(cx, cy, tipX, tipY, '#38bdf8', 'L', -dir * 26, -8);
+      extra += drawArrowSVG(cx, cy, cx, cy + 140, '#f87171', 'mg', 26, 6);
+    }
+
+    // Q5: Place Ly (separate step)
+    if (stepId === 'q5') {
+      if (state.q5Ly === 'up_inward') {
+        extra += drawArrowSVG(tipX, cy, tipX, tipY, '#4ade80', 'Lᵧ', dir * 24, 0, true);
+      } else if (state.q5Ly === 'down_inward') {
+        extra += drawArrowSVG(tipX, tipY, tipX, cy, '#4ade80', 'Lᵧ', dir * 24, 0, true);
+      } else if (state.q5Ly === 'horiz') {
+        extra += drawArrowSVG(cx, cy, tipX, cy, '#4ade80', 'Lᵧ', 0, 22, true);
+      } else if (state.q5Ly === 'along_wing') {
+        extra += drawArrowSVG(cx, cy, cx - dir * 110 * Math.cos(rad), cy - 110 * Math.sin(rad), '#4ade80', 'Lᵧ', 0, -16, true);
+      }
+    }
+
+    // Q6: Confirmed Ly + Place Lx (separate step)
+    if (stepId === 'q6') {
+      extra += drawArrowSVG(tipX, cy, tipX, tipY, '#4ade80', 'Lᵧ', dir * 24, 0, true);
+      if (state.q6Lx === 'in_bottom') {
+        extra += drawArrowSVG(cx, cy, tipX, cy, '#fbbf24', 'Lₓ', 0, 24, true);
+        const sq = 13;
+        extra += `<polyline points="${(tipX - dir*sq).toFixed(1)},${cy} ${(tipX - dir*sq).toFixed(1)},${cy - sq} ${tipX.toFixed(1)},${cy - sq}" fill="none" stroke="#e2e8f0" stroke-width="1.6"/>`;
+      } else if (state.q6Lx === 'out_bottom') {
+        extra += drawArrowSVG(cx, cy, cx - lx, cy, '#fbbf24', 'Lₓ', 0, 24, true);
+      } else if (state.q6Lx === 'up_vert') {
+        extra += drawArrowSVG(cx, cy, cx, tipY, '#fbbf24', 'Lₓ', -dir * 24, 0, true);
+      } else if (state.q6Lx === 'top_back') {
+        extra += drawArrowSVG(tipX, tipY, cx, tipY, '#fbbf24', 'Lₓ', 0, -14, true);
+      }
+    }
+
+    // Q7: Confirmed tip-to-tail triangle + 4 ANTI-OVERLAP angle badges (A, B, C, D) with leader lines
+    if (stepId === 'q7') {
+      extra += drawArrowSVG(cx, cy, tipX, cy, '#fbbf24', 'Lₓ', 0, 24, true);
+      extra += drawArrowSVG(tipX, cy, tipX, tipY, '#4ade80', 'Lᵧ', dir * 24, 0, true);
+      const sq = 13;
+      extra += `<polyline points="${(tipX - dir*sq).toFixed(1)},${cy} ${(tipX - dir*sq).toFixed(1)},${cy - sq} ${tipX.toFixed(1)},${cy - sq}" fill="none" stroke="#e2e8f0" stroke-width="1.6"/>`;
+
+      // Option A (Correct): Topmost vertex between L and Ly -> badge cleanly offset outside-top
+      const aArcX = tipX - dir * 10, aArcY = tipY + 26;
+      const aBx = tipX - dir * 48, aBy = tipY - 26;
+
+      // Option B (Distractor): Bottom-origin vertex between L and Lx (90-theta) -> badge offset cleanly below-outer
+      const bArcX = cx + dir * 26, bArcY = cy - 12;
+      const bBx = cx - dir * 58, bBy = cy + 44;
+
+      // Option C (Distractor): Bottom-inward right-angle corner (90 deg) -> badge offset cleanly outside-bottom-inward
+      const cArcX = tipX - dir * 12, cArcY = cy - 12;
+      const cBx = tipX + dir * 48, cBy = cy + 44;
+
+      // Option D (Distractor): Angle between L and outer banked wing (90 deg) -> badge offset cleanly along outer wing side
+      const dArcX = cx - dir * 22 * Math.cos(rad), dArcY = cy - 22 * Math.sin(rad) - 22;
+      const dBx = cx - dir * 92, dBy = cy - 78;
+
+      const badges = [
+        { id: 'A', ax: aArcX, ay: aArcY, bx: aBx, by: aBy, label: 'A' },
+        { id: 'B', ax: bArcX, ay: bArcY, bx: bBx, by: bBy, label: 'B' },
+        { id: 'C', ax: cArcX, ay: cArcY, bx: cBx, by: cBy, label: 'C' },
+        { id: 'D', ax: dArcX, ay: dArcY, bx: dBx, by: dBy, label: 'D' }
+      ];
+
+      badges.forEach(b => {
+        const active = state.q7Angle === b.id;
+        extra += `
+          <g data-ang="${b.id}" style="cursor:pointer;">
+            <line x1="${b.ax.toFixed(1)}" y1="${b.ay.toFixed(1)}" x2="${b.bx.toFixed(1)}" y2="${b.by.toFixed(1)}" stroke="${active ? '#f59e0b' : '#94a3b8'}" stroke-width="1.6" stroke-dasharray="3 3"/>
+            <circle cx="${b.ax.toFixed(1)}" cy="${b.ay.toFixed(1)}" r="4" fill="${active ? '#f59e0b' : '#38bdf8'}"/>
+            <circle cx="${b.bx.toFixed(1)}" cy="${b.by.toFixed(1)}" r="17" fill="${active ? '#f59e0b' : 'rgba(15,23,42,0.94)'}" stroke="${active ? '#fff' : '#38bdf8'}" stroke-width="2.2"/>
+            <text x="${b.bx.toFixed(1)}" y="${(b.by + 5).toFixed(1)}" text-anchor="middle" fill="${active ? '#1c1002' : '#e0f2fe'}" font-size="14" font-weight="800">${b.label}</text>
+          </g>
+        `;
+      });
+    }
+
+    return `
+      <svg viewBox="0 0 640 480" style="width:100%;height:auto;display:block;">
+        <!-- Center of Circle Banner -->
+        <rect x="${dir < 0 ? 18 : 422}" y="16" width="200" height="32" rx="8" fill="rgba(15,23,42,0.9)" stroke="#38bdf8" stroke-width="1.8"/>
+        <text x="${dir < 0 ? 118 : 522}" y="37" text-anchor="middle" fill="#7dd3fc" font-size="13.5" font-weight="800">${dir < 0 ? '← CENTER OF CIRCLE' : 'CENTER OF CIRCLE →'}</text>
+
+        <!-- Horizontal reference line through bird -->
+        <line x1="28" y1="${cy}" x2="612" y2="${cy}" stroke="rgba(148,163,184,0.22)" stroke-width="1.2" stroke-dasharray="5 5"/>
+        <!-- Horizontal dashed line through lower wingtip -->
+        <line x1="28" y1="${lowY.toFixed(1)}" x2="612" y2="${lowY.toFixed(1)}" stroke="rgba(251,191,36,0.48)" stroke-width="1.6" stroke-dasharray="7 5"/>
+
+        <!-- Banked Hawk Rear Silhouette -->
+        <g transform="translate(${cx},${cy}) rotate(${dir < 0 ? -deg : deg})">
+          <path d="M ${-wingHalf} 0 Q ${-wingHalf*0.5} -14 0 -7 Q ${wingHalf*0.5} -14 ${wingHalf} 0 Q ${wingHalf*0.5} 9 0 7 Q ${-wingHalf*0.5} 9 ${-wingHalf} 0 Z" fill="#6b3a19" stroke="#a16207" stroke-width="1.1"/>
+          <polygon points="-13,4 13,4 19,20 -19,20" fill="#b91c1c"/>
+          <ellipse cx="0" cy="1" rx="11" ry="10" fill="#3b1f0c"/>
+        </g>
+        <circle cx="${cx}" cy="${cy}" r="5" fill="#fff"/>
+        <circle cx="${lowX.toFixed(1)}" cy="${lowY.toFixed(1)}" r="4.5" fill="#f59e0b"/>
+        ${extra}
+      </svg>
+    `;
+  }
+
+  function buildCompletedFBDSVG(showLyTrig, showLxTrig, compact = false) {
+    const dir = state.bankDir === 'left' ? -1 : 1;
+    const deg = state.measuredTheta || state.simTheta;
+    const rad = deg * Math.PI / 180;
+    const cx = 320, cy = 275, wingHalf = 138;
+    const Llen = 195;
+    const lx = dir * Llen * Math.sin(rad);
+    const ly = -Llen * Math.cos(rad);
+    const tipX = cx + lx, tipY = cy + ly;
+    const lyLabel = showLyTrig ? 'Lᵧ = L cos θ' : 'Lᵧ';
+    const lxLabel = showLxTrig ? 'Lₓ = L sin θ' : 'Lₓ';
+    const sq = 13;
+
+    return `
+      <svg viewBox="0 0 640 450" style="width:100%;height:auto;display:block;background:#0c172a;border-radius:8px;border:1px solid #243654;">
+        <rect x="${dir < 0 ? 16 : 424}" y="14" width="200" height="30" rx="7" fill="rgba(15,23,42,0.9)" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="${dir < 0 ? 116 : 524}" y="34" text-anchor="middle" fill="#7dd3fc" font-size="13" font-weight="800">${dir < 0 ? '← CENTER OF CIRCLE' : 'CENTER OF CIRCLE →'}</text>
+
+        <g transform="translate(${cx},${cy}) rotate(${dir < 0 ? -deg : deg})">
+          <path d="M ${-wingHalf} 0 Q ${-wingHalf*0.5} -12 0 -6 Q ${wingHalf*0.5} -12 ${wingHalf} 0 Q ${wingHalf*0.5} 8 0 6 Q ${-wingHalf*0.5} 8 ${-wingHalf} 0 Z" fill="#6b3a19" stroke="#a16207" stroke-width="1"/>
+          <polygon points="-12,4 12,4 18,18 -18,18" fill="#b91c1c"/>
+          <ellipse cx="0" cy="1" rx="10" ry="9" fill="#3b1f0c"/>
+        </g>
+        <circle cx="${cx}" cy="${cy}" r="4.5" fill="#fff"/>
+
+        ${drawArrowSVG(cx, cy, cx, cy + 130, '#f87171', 'mg', 28, 6)}
+        ${drawArrowSVG(cx, cy, tipX, cy, '#fbbf24', lxLabel, 0, 26, true)}
+        ${drawArrowSVG(tipX, cy, tipX, tipY, '#4ade80', lyLabel, dir * (showLyTrig ? 54 : 24), 0, true)}
+        ${drawArrowSVG(cx, cy, tipX, tipY, '#38bdf8', 'L', -dir * 26, -8)}
+        <polyline points="${(tipX - dir*sq).toFixed(1)},${cy} ${(tipX - dir*sq).toFixed(1)},${cy - sq} ${tipX.toFixed(1)},${cy - sq}" fill="none" stroke="#e2e8f0" stroke-width="1.6"/>
+
+        <!-- Topmost theta cleanly placed -->
+        <text x="${(tipX - dir * 18).toFixed(1)}" y="${(tipY + 42).toFixed(1)}" fill="#fbbf24" font-size="${compact ? 18 : 17}" font-weight="800" text-anchor="middle">θ</text>
+      </svg>
+    `;
+  }
+
+  /* ---- Q3: Wingtip Bank Angle ---- */
+  function renderQ3(container) {
+    const isDone = !!state.completed.q3;
+    const spots = [
+      { id: 'low_h', label: 'A — Lower wingtip to horizontal line' },
+      { id: 'low_v', label: 'B — Lower wingtip to vertical line' },
+      { id: 'high_h', label: 'C — Upper wingtip to horizontal line' },
+      { id: 'high_v', label: 'D — Upper wingtip to vertical line' }
+    ];
+    container.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">Question 3 of 20: Mark Bank Angle θ at the Lower Wingtip</h2>
+        <p class="card-sub">Click the badge (<strong>A–D</strong>) on the diagram or list that correctly marks the hawk's bank angle <strong>θ = ${state.measuredTheta}°</strong> at the lower wingtip.</p>
+        <div class="fbd-wrap">
+          <div class="fbd-svg-box">${buildStage2SVG('q3')}</div>
+          <div class="fbd-panel">
+            <h4>Select Bank Angle Location</h4>
+            <div class="toggle-list">
+              ${spots.map(s => `<button class="force-toggle ${state.q3Spot === s.id ? 'active' : ''}" data-spot="${s.id}" ${isDone ? 'disabled' : ''}><span>${s.label}</span></button>`).join('')}
+            </div>
+            ${!isDone ? `<button class="btn-success" id="btnCheckQ3">Check Bank Angle</button>` : ''}
+          </div>
+        </div>
+        <div class="feedback" id="fbQ3"></div>
+        ${renderNavBar('q3')}
+      </div>
+    `;
+    wireNavBar('q3');
+    if (!isDone) {
+      container.querySelectorAll('[data-spot]').forEach(el => {
+        el.onclick = () => { state.q3Spot = el.dataset.spot; renderQ3(container); };
+      });
+      document.getElementById('btnCheckQ3').onclick = checkQ3;
+    } else {
+      const fb = document.getElementById('fbQ3');
+      fb.className = 'feedback show ok';
+      fb.innerHTML = '<strong>Correct!</strong> Badge A marks the acute bank angle θ between the lower wingtip and the horizontal reference line.';
+    }
+  }
+
+  function checkQ3() {
+    if (state.completed.q3) return;
+    const fb = document.getElementById('fbQ3');
+    if (state.q3Spot === 'low_h') {
+      awardPoint('q3'); render();
+    } else {
+      recordWrong('q3');
+      fb.className = 'feedback show err';
+      if (state.q3Spot === 'low_v') fb.innerHTML = '<strong>Complementary angle!</strong> Badge B is measured from the <em>vertical</em> (90° − θ). Bank angle θ is measured from the <strong>horizontal</strong>.';
+      else if (state.q3Spot === 'high_h' || state.q3Spot === 'high_v') fb.innerHTML = '<strong>Upper wingtip!</strong> Place the bank angle marker at the <strong>lower wingtip</strong> (between the lower wing and the horizontal reference line).';
+      else fb.innerHTML = 'Please select a badge (A–D) first.';
+    }
+  }
+
+  /* ---- Q4: Real Forces on the Bird ---- */
+  function renderQ4(container) {
+    const isDone = !!state.completed.q4;
+    const forces = [
+      { id: 'lift_perp', label: 'Lift (L) — perpendicular to wings', color: '#38bdf8' },
+      { id: 'mg_down', label: 'Weight (mg) — straight downward', color: '#f87171' },
+      { id: 'fc_in', label: 'Centripetal Force (Fc) — extra inward arrow', color: '#c084fc' },
+      { id: 'fn_up', label: 'Normal Force (N) — straight upward', color: '#94a3b8' },
+      { id: 'fcentrif_out', label: 'Outward Centrifugal Force', color: '#f43f5e' },
+      { id: 'h_push', label: 'Horizontal Push Force', color: '#fb923c' }
+    ];
+    container.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">Question 4 of 20: Select the Real Forces on the Hawk</h2>
+        <p class="card-sub">Toggle <strong>ONLY</strong> the real physical forces acting on the soaring hawk from behind.</p>
+        <div class="fbd-wrap">
+          <div class="fbd-svg-box">${buildStage2SVG('q4')}</div>
+          <div class="fbd-panel">
+            <h4>Force Palette</h4>
+            <div class="toggle-list">
+              ${forces.map(f => `
+                <button class="force-toggle ${state.q4Forces.has(f.id) ? 'active' : ''}" data-force="${f.id}" ${isDone ? 'disabled' : ''}>
+                  <span>${f.label}</span>
+                  <span class="force-dot" style="background:${f.color};"></span>
+                </button>
+              `).join('')}
+            </div>
+            ${!isDone ? `<button class="btn-success" id="btnCheckQ4">Check Real Forces</button>` : ''}
+          </div>
+        </div>
+        <div class="feedback" id="fbQ4"></div>
+        ${renderNavBar('q4')}
+      </div>
+    `;
+    wireNavBar('q4');
+    if (!isDone) {
+      container.querySelectorAll('[data-force]').forEach(el => {
+        el.onclick = () => {
+          const id = el.dataset.force;
+          if (state.q4Forces.has(id)) state.q4Forces.delete(id); else state.q4Forces.add(id);
+          renderQ4(container);
+        };
+      });
+      document.getElementById('btnCheckQ4').onclick = checkQ4;
+    } else {
+      const fb = document.getElementById('fbQ4');
+      fb.className = 'feedback show ok';
+      fb.innerHTML = '<strong>Spot on!</strong> Only two real forces act on the soaring bird: Lift (L) perpendicular to the wings and Weight (mg) straight down.';
+    }
+  }
+
+  function checkQ4() {
+    if (state.completed.q4) return;
+    const fb = document.getElementById('fbQ4');
+    const f = state.q4Forces;
+    const errs = [];
+    if (!f.has('lift_perp')) errs.push('<strong>Missing Lift (L):</strong> Air pushes perpendicular to the banked wings, tilting Lift upward and inward.');
+    if (!f.has('mg_down')) errs.push('<strong>Missing Weight (mg):</strong> Gravity pulls straight vertically downward.');
+    if (f.has('fc_in')) errs.push('<strong>Extra Force (Fc):</strong> Centripetal force is NOT a separate force! The inward horizontal component of Lift provides F<sub>net,x</sub>.');
+    if (f.has('fn_up')) errs.push('<strong>Normal Force (N):</strong> The bird is flying in air, not supported by a solid surface.');
+    if (f.has('fcentrif_out')) errs.push('<strong>Fictitious Force:</strong> Outward centrifugal force is not a real physical force acting on the bird.');
+    if (f.has('h_push')) errs.push('<strong>Horizontal Push:</strong> There is no separate horizontal thruster pushing the bird sideways.');
+
+    if (errs.length === 0) { awardPoint('q4'); render(); }
+    else { recordWrong('q4'); fb.className = 'feedback show err'; fb.innerHTML = errs.join('<br>'); }
+  }
+
+  /* ---- Q5: Place Vertical Component Ly (SEPARATE QUESTION) ---- */
+  function renderQ5(container) {
+    const isDone = !!state.completed.q5;
+    const opts = [
+      { id: 'up_inward', label: 'Vertical UPWARD leg on the inward side, rising to meet the tip of L' },
+      { id: 'down_inward', label: 'Vertical DOWNWARD leg pointing from the tip of L down to the horizontal' },
+      { id: 'horiz', label: 'Horizontal leg along the bottom pointing inward' },
+      { id: 'along_wing', label: 'Tilted vector pointing along the banked wing' }
+    ];
+    container.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">Question 5 of 20: Place the Vertical Component of Lift (Lᵧ)</h2>
+        <p class="card-sub">Prepare the tip-to-tail force triangle by placing the vertical component <strong>Lᵧ</strong> of Lift on the diagram.</p>
+        <div class="fbd-wrap">
+          <div class="fbd-svg-box">${buildStage2SVG('q5')}</div>
+          <div class="fbd-panel">
+            <h4>Choose Placement for Lᵧ</h4>
+            <div class="toggle-list">
+              ${opts.map(o => `<button class="force-toggle ${state.q5Ly === o.id ? 'active' : ''}" data-ly="${o.id}" ${isDone ? 'disabled' : ''}><span>${o.label}</span></button>`).join('')}
+            </div>
+            ${!isDone ? `<button class="btn-success" id="btnCheckQ5">Check Lᵧ Placement</button>` : ''}
+          </div>
+        </div>
+        <div class="feedback" id="fbQ5"></div>
+        ${renderNavBar('q5')}
+      </div>
+    `;
+    wireNavBar('q5');
+    if (!isDone) {
+      container.querySelectorAll('[data-ly]').forEach(el => {
+        el.onclick = () => { state.q5Ly = el.dataset.ly; renderQ5(container); };
+      });
+      document.getElementById('btnCheckQ5').onclick = checkQ5;
+    } else {
+      const fb = document.getElementById('fbQ5');
+      fb.className = 'feedback show ok';
+      fb.innerHTML = '<strong>Great!</strong> Lᵧ points straight upward on the inward side, reaching the tip of L so we can close the tip-to-tail triangle with Lₓ.';
+    }
+  }
+
+  function checkQ5() {
+    if (state.completed.q5) return;
+    const fb = document.getElementById('fbQ5');
+    if (state.q5Ly === 'up_inward') { awardPoint('q5'); render(); }
+    else {
+      recordWrong('q5');
+      fb.className = 'feedback show err';
+      if (state.q5Ly === 'down_inward') fb.innerHTML = '<strong>Wrong Direction!</strong> Lift supports the bird upward against gravity, so Lᵧ must point <em>upward</em> to meet the tip of L.';
+      else if (state.q5Ly === 'horiz') fb.innerHTML = '<strong>That\'s Horizontal!</strong> Lᵧ is the <em>vertical</em> (up-and-down) component of Lift.';
+      else if (state.q5Ly === 'along_wing') fb.innerHTML = '<strong>Not Vertical!</strong> Components must align with the vertical (y) and horizontal (x) axes.';
+      else fb.innerHTML = 'Please choose a placement for Lᵧ first.';
+    }
+  }
+
+  /* ---- Q6: Place Horizontal Component Lx (SEPARATE QUESTION) ---- */
+  function renderQ6(container) {
+    const isDone = !!state.completed.q6;
+    const opts = [
+      { id: 'in_bottom', label: 'Bottom horizontal leg from bird pointing INWARD to the tail of Lᵧ (tip-to-tail)' },
+      { id: 'out_bottom', label: 'Bottom horizontal leg pointing OUTWARD away from the center of the circle' },
+      { id: 'up_vert', label: 'Vertical leg pointing straight up from the bird' },
+      { id: 'top_back', label: 'Top horizontal leg pointing backward from the tip of L' }
+    ];
+    container.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">Question 6 of 20: Place the Horizontal Component of Lift (Lₓ)</h2>
+        <p class="card-sub">Now complete the <strong>tip-to-tail</strong> force triangle so that <strong>Lₓ</strong> is the bottom horizontal leg and <strong>Lₓ + Lᵧ = L</strong>.</p>
+        <div class="fbd-wrap">
+          <div class="fbd-svg-box">${buildStage2SVG('q6')}</div>
+          <div class="fbd-panel">
+            <h4>Choose Placement for Lₓ</h4>
+            <div class="toggle-list">
+              ${opts.map(o => `<button class="force-toggle ${state.q6Lx === o.id ? 'active' : ''}" data-lx="${o.id}" ${isDone ? 'disabled' : ''}><span>${o.label}</span></button>`).join('')}
+            </div>
+            ${!isDone ? `<button class="btn-success" id="btnCheckQ6">Check Lₓ Placement</button>` : ''}
+          </div>
+        </div>
+        <div class="feedback" id="fbQ6"></div>
+        ${renderNavBar('q6')}
+      </div>
+    `;
+    wireNavBar('q6');
+    if (!isDone) {
+      container.querySelectorAll('[data-lx]').forEach(el => {
+        el.onclick = () => { state.q6Lx = el.dataset.lx; renderQ6(container); };
+      });
+      document.getElementById('btnCheckQ6').onclick = checkQ6;
+    } else {
+      const fb = document.getElementById('fbQ6');
+      fb.className = 'feedback show ok';
+      fb.innerHTML = '<strong>Perfect tip-to-tail triangle!</strong> Lₓ (bottom horizontal inward leg) + Lᵧ (vertical upward leg) = L.';
+    }
+  }
+
+  function checkQ6() {
+    if (state.completed.q6) return;
+    const fb = document.getElementById('fbQ6');
+    if (state.q6Lx === 'in_bottom') { awardPoint('q6'); render(); }
+    else {
+      recordWrong('q6');
+      fb.className = 'feedback show err';
+      if (state.q6Lx === 'out_bottom') fb.innerHTML = '<strong>Wrong Direction!</strong> Lift tilts INWARD toward the center of the circle, so Lₓ must point inward.';
+      else if (state.q6Lx === 'up_vert') fb.innerHTML = '<strong>That\'s Vertical!</strong> Lₓ is the <em>horizontal</em> component pointing toward the center of the circle.';
+      else if (state.q6Lx === 'top_back') fb.innerHTML = '<strong>Not Tip-to-Tail!</strong> Start Lₓ at the bird (tail of L) pointing inward to meet the tail of Lᵧ.';
+      else fb.innerHTML = 'Please choose a placement for Lₓ first.';
+    }
+  }
+
+  /* ---- Q7: Place Angle theta on Force Triangle (SEPARATE QUESTION, ZERO OVERLAP) ---- */
+  function renderQ7(container) {
+    const isDone = !!state.completed.q7;
+    const opts = [
+      { id: 'A', label: 'Badge A — Topmost vertex (between L and vertical leg Lᵧ)' },
+      { id: 'B', label: 'Badge B — Bottom-origin vertex at bird (between L and horizontal leg Lₓ)' },
+      { id: 'C', label: 'Badge C — Bottom-inward right-angle corner (between Lₓ and Lᵧ)' },
+      { id: 'D', label: 'Badge D — Angle between Lift (L) and the banked wing' }
+    ];
+    container.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">Question 7 of 20: Place Bank Angle θ in the Force Triangle</h2>
+        <p class="card-sub">Click the badge (<strong>A–D</strong>) on the force triangle that equals the hawk's bank angle <strong>θ</strong>.</p>
+        <div class="fbd-wrap">
+          <div class="fbd-svg-box">${buildStage2SVG('q7')}</div>
+          <div class="fbd-panel">
+            <h4>Which Angle Equals θ?</h4>
+            <div class="toggle-list">
+              ${opts.map(o => `<button class="force-toggle ${state.q7Angle === o.id ? 'active' : ''}" data-ang="${o.id}" ${isDone ? 'disabled' : ''}><span>${o.label}</span></button>`).join('')}
+            </div>
+            ${!isDone ? `<button class="btn-success" id="btnCheckQ7">Check Angle θ</button>` : ''}
+          </div>
+        </div>
+        <div class="feedback" id="fbQ7"></div>
+        ${renderNavBar('q7')}
+      </div>
+    `;
+    wireNavBar('q7');
+    if (!isDone) {
+      container.querySelectorAll('[data-ang]').forEach(el => {
+        el.onclick = () => { state.q7Angle = el.dataset.ang; renderQ7(container); };
+      });
+      document.getElementById('btnCheckQ7').onclick = checkQ7;
+    } else {
+      const fb = document.getElementById('fbQ7');
+      fb.className = 'feedback show ok';
+      fb.innerHTML = '<strong>Geometry mastered!</strong> Because the wings tilt θ from the horizontal and Lift is perpendicular to the wings, Lift tilts θ from the vertical—making the topmost angle (Badge A) equal to θ! Your completed FBD is now pinned to your Physics Notebook.';
+    }
+  }
+
+  function checkQ7() {
+    if (state.completed.q7) return;
+    const fb = document.getElementById('fbQ7');
+    if (state.q7Angle === 'A') { awardPoint('q7'); render(); }
+    else {
+      recordWrong('q7');
+      fb.className = 'feedback show err';
+      if (state.q7Angle === 'B') fb.innerHTML = '<strong>Complementary Angle (90° − θ)!</strong> Since Lift tilts θ from the <em>vertical</em>, the angle between Lift and the horizontal leg Lₓ is 90° − θ.';
+      else if (state.q7Angle === 'C') fb.innerHTML = '<strong>Right Angle (90°)!</strong> Horizontal leg Lₓ and vertical leg Lᵧ are always perpendicular.';
+      else if (state.q7Angle === 'D') fb.innerHTML = '<strong>Always 90°!</strong> Lift is always perpendicular to the wings, regardless of bank angle θ.';
+      else fb.innerHTML = 'Please select Badge A, B, C, or D.';
+    }
+  }
+
+  /* ==========================================================================
+     STAGE 3: 13 GUIDED 6-ITEM MC QUESTIONS (Q8–Q20)
+     ========================================================================== */
+  function buildQ16Options() {
+    const g = 9.8;
+    const deg = state.measuredTheta || state.simTheta;
+    const rad = deg * Math.PI / 180;
+    const isV = state.solveFor === 'v';
+    const unit = isV ? 'm/s' : 'm';
+
+    const trueVal = isV
+      ? Math.sqrt(state.givenR * g * Math.tan(rad))
+      : (state.givenV * state.givenV) / (g * Math.tan(rad));
+
+    const candidates = isV ? [
+      { id: 'correct', val: trueVal, correct: true, fb: `Correct! v = √(${state.givenR} × 9.8 × tan ${deg}°) = <strong>${trueVal.toFixed(2)} m/s</strong>.` },
+      { id: 'nosqrt', val: state.givenR * g * Math.tan(rad), fb: 'You forgot to take the square root! That value is v² = r g tan θ.' },
+      { id: 'radmode', val: Math.sqrt(Math.abs(state.givenR * g * Math.tan(deg))), fb: `Calculator in RADIANS mode! Switch to DEGREES mode before computing tan(${deg}°).` },
+      { id: 'sin', val: Math.sqrt(state.givenR * g * Math.sin(rad)), fb: 'You used sin θ instead of tan θ in v = √(r g tan θ).' },
+      { id: 'divtan', val: Math.sqrt(state.givenR * g / Math.tan(rad)), fb: 'You divided by tan θ instead of multiplying by tan θ.' },
+      { id: 'nog', val: Math.sqrt(state.givenR * Math.tan(rad)), fb: 'You omitted g = 9.8 m/s² inside the square root!' }
+    ] : [
+      { id: 'correct', val: trueVal, correct: true, fb: `Correct! r = (${state.givenV})² / (9.8 × tan ${deg}°) = <strong>${trueVal.toFixed(2)} m</strong>.` },
+      { id: 'nosq', val: state.givenV / (g * Math.tan(rad)), fb: 'You forgot to square v! Remember r = v² / (g tan θ).' },
+      { id: 'radmode', val: Math.abs((state.givenV ** 2) / (g * Math.tan(deg))), fb: `Calculator in RADIANS mode! Switch to DEGREES mode before computing tan(${deg}°).` },
+      { id: 'sin', val: (state.givenV ** 2) / (g * Math.sin(rad)), fb: 'You used sin θ instead of tan θ in r = v² / (g tan θ).' },
+      { id: 'multan', val: (state.givenV ** 2) * Math.tan(rad) / g, fb: 'You multiplied by tan θ instead of dividing by tan θ.' },
+      { id: 'nog', val: (state.givenV ** 2) / Math.tan(rad), fb: 'You omitted g = 9.8 m/s² from the denominator!' }
+    ];
+
+    // Ensure all 6 formatted values are strictly distinct
+    const used = new Set();
+    const out = [];
+    for (const c of candidates) {
+      let v = Math.abs(c.val);
+      if (!isFinite(v) || v < 0.05) v = trueVal * 1.45;
+      while (used.has(v.toFixed(2))) v += 0.73;
+      used.add(v.toFixed(2));
+      out.push({ id: c.id, html: `<strong>${v.toFixed(2)} ${unit}</strong>`, correct: !!c.correct, fb: c.fb, numVal: +v.toFixed(2) });
+    }
+    return out;
+  }
+
+  function buildQ18Options() {
+    const deg = state.measuredTheta || state.simTheta;
+    const rad = deg * Math.PI / 180;
+    const trueVal = 1 / Math.cos(rad);
+
+    const candidates = [
+      { id: 'correct', val: trueVal, correct: true, fb: `Correct! L/mg = 1 / cos(${deg}°) = <strong>${trueVal.toFixed(2)}</strong>.` },
+      { id: 'cos', val: Math.cos(rad), fb: `You computed cos(${deg}°) instead of 1 / cos(${deg}°). Total lift L must be greater than mg, so L/mg > 1.` },
+      { id: 'invsin', val: 1 / Math.sin(rad), fb: `You used 1 / sin(${deg}°) instead of 1 / cos(${deg}°).` },
+      { id: 'tan', val: Math.tan(rad), fb: `You computed tan(${deg}°) instead of 1 / cos(${deg}°).` },
+      { id: 'radmode', val: Math.abs(1 / Math.cos(deg)), fb: `Calculator in RADIANS mode! Switch to DEGREES mode before computing 1 / cos(${deg}°).` },
+      { id: 'oneplus', val: 1 + Math.cos(rad), fb: `You computed 1 + cos(${deg}°) instead of dividing 1 by cos(${deg}°).` }
+    ];
+
+    const used = new Set();
+    const out = [];
+    for (const c of candidates) {
+      let v = Math.abs(c.val);
+      if (!isFinite(v) || v < 0.05) v = trueVal + 0.52;
+      while (used.has(v.toFixed(2))) v += 0.19;
+      used.add(v.toFixed(2));
+      out.push({ id: c.id, html: `<strong>${v.toFixed(2)}</strong>`, correct: !!c.correct, fb: c.fb, numVal: +v.toFixed(2) });
+    }
+    return out;
+  }
+
+  function getStage3Question(stepId) {
+    const deg = state.measuredTheta || state.simTheta;
+    const isV = state.solveFor === 'v';
+    const bank = {
+      q8: {
+        title: 'Question 8 of 20: Vertical Component of Lift (Lᵧ)',
+        prompt: `Look at your completed force triangle in the Physics Notebook (with <strong>θ</strong> at the topmost vertex between <strong>L</strong> and vertical leg <strong>Lᵧ</strong>). What is ${M('L<sub>y</sub>')}?`,
+        options: [
+          { id: 'a', html: M('L cos θ'), correct: true, fb: 'Correct! Lᵧ is adjacent to the topmost angle θ, so Lᵧ = L cos θ. Your sticky FBD is now updated!' },
+          { id: 'b', html: M('L sin θ'), fb: 'sin θ uses the opposite leg (Lₓ). Since θ is at the top between L and Lᵧ, Lᵧ is the adjacent leg.' },
+          { id: 'c', html: M('L tan θ'), fb: 'tan θ relates opposite/adjacent legs, not the hypotenuse L.' },
+          { id: 'd', html: M('mg cos θ'), fb: 'We are resolving Lift (L), not weight mg (mg is already purely vertical).' },
+          { id: 'e', html: M(frac('L', 'cos θ')), fb: 'A component cannot exceed the hypotenuse L! Multiply L by cos θ.' },
+          { id: 'f', html: M('L cos θ − mg'), fb: 'That\'s Fnet,y, not just the vertical component Lᵧ of Lift.' }
+        ]
+      },
+      q9: {
+        title: 'Question 9 of 20: Vertical Net Force Equation (Fnet,y = 0)',
+        prompt: `Because the hawk is in a <strong>level turn</strong> (constant altitude, ${M('a<sub>y</sub> = 0')}), ${M('F<sub>net,y</sub> = 0')}. Which equation is correct?`,
+        options: [
+          { id: 'a', html: M('F<sub>net,y</sub> = L cos θ − mg = 0'), correct: true, fb: 'Correct! Upward vertical lift (L cos θ) balances downward weight (mg).' },
+          { id: 'b', html: M('F<sub>net,y</sub> = L sin θ − mg = 0'), fb: 'L sin θ is the horizontal component of lift. Use the vertical component L cos θ.' },
+          { id: 'c', html: M('F<sub>net,y</sub> = L − mg = 0'), fb: 'Lift is tilted at angle θ—only its vertical component L cos θ opposes gravity.' },
+          { id: 'd', html: M('F<sub>net,y</sub> = L cos θ + mg = 0'), fb: 'Check the signs: L cos θ points upward (+) while mg points downward (−).' },
+          { id: 'e', html: M('F<sub>net,y</sub> = L cos θ − mg = ' + frac('m v²', 'r')), fb: 'Centripetal acceleration v²/r is horizontal, not vertical! Vertically, aᵧ = 0.' },
+          { id: 'f', html: M('F<sub>net,y</sub> = L tan θ − mg = 0'), fb: 'The vertical component of lift is L cos θ, not L tan θ.' }
+        ]
+      },
+      q10: {
+        title: 'Question 10 of 20: Solve Fnet,y = 0 for Lift (L)',
+        prompt: `Solve ${M('L cos θ − mg = 0')} algebraically for the total Lift force <strong>L</strong>.`,
+        options: [
+          { id: 'a', html: M('L = ' + frac('mg', 'cos θ')), correct: true, fb: 'Correct! Adding mg and dividing by cos θ gives L = mg / cos θ.' },
+          { id: 'b', html: M('L = mg cos θ'), fb: 'To isolate L in L cos θ = mg, divide by cos θ rather than multiplying.' },
+          { id: 'c', html: M('L = mg sin θ'), fb: 'The vertical equation uses cos θ, and you must divide by it.' },
+          { id: 'd', html: M('L = ' + frac('mg', 'sin θ')), fb: 'Use cos θ from L cos θ = mg, not sin θ.' },
+          { id: 'e', html: M('L = mg tan θ'), fb: 'Simply divide mg by cos θ—tan θ has not appeared yet.' },
+          { id: 'f', html: M('L = ' + frac('cos θ', 'mg')), fb: 'That\'s inverted! Divide mg by cos θ.' }
+        ]
+      },
+      q11: {
+        title: 'Question 11 of 20: Horizontal Component of Lift (Lₓ)',
+        prompt: `Before writing ${M('F<sub>net,x</sub>')}, look at your force triangle: what is the horizontal component of lift ${M('L<sub>x</sub>')} pointing toward the center of the circle?`,
+        options: [
+          { id: 'a', html: M('L sin θ'), correct: true, fb: 'Correct! Lₓ is the leg opposite the topmost angle θ, so Lₓ = L sin θ. Your sticky FBD is now updated!' },
+          { id: 'b', html: M('L cos θ'), fb: 'L cos θ is the vertical (adjacent) leg Lᵧ. The horizontal leg Lₓ is opposite θ.' },
+          { id: 'c', html: M('L tan θ'), fb: 'tan θ relates opposite/adjacent legs, not the hypotenuse L.' },
+          { id: 'd', html: M('mg sin θ'), fb: 'We are resolving Lift (L), not weight mg.' },
+          { id: 'e', html: M(frac('L', 'sin θ')), fb: 'A component cannot exceed the hypotenuse L! Multiply L by sin θ.' },
+          { id: 'f', html: M(frac('m v²', 'r') + ' sin θ'), fb: 'Lₓ is a component of Lift (L), not a component of mv²/r.' }
+        ]
+      },
+      q12: {
+        title: 'Question 12 of 20: Horizontal Net Force Equation (Fnet,x = m aₓ)',
+        prompt: `The hawk moves in a horizontal circle of radius <strong>r</strong> at speed <strong>v</strong>. Which equation correctly represents ${M('F<sub>net,x</sub> = m a<sub>x</sub>')}?`,
+        options: [
+          { id: 'a', html: M('L sin θ = ' + frac('m v²', 'r')), correct: true, fb: 'Correct! The inward horizontal lift component L sin θ provides the centripetal force m v² / r.' },
+          { id: 'b', html: M('L cos θ = ' + frac('m v²', 'r')), fb: 'L cos θ is vertical! Use the horizontal component L sin θ.' },
+          { id: 'c', html: M('L = ' + frac('m v²', 'r')), fb: 'Only the horizontal component (L sin θ) points toward the center of the circle.' },
+          { id: 'd', html: M('L sin θ = ' + frac('m v', 'r')), fb: 'Don\'t drop the square on v! Centripetal acceleration is v²/r.' },
+          { id: 'e', html: M('L sin θ = m v² r'), fb: 'Centripetal acceleration is v² divided by r, not multiplied by r.' },
+          { id: 'f', html: M('L sin θ − mg = ' + frac('m v²', 'r')), fb: 'Gravity (mg) is purely vertical and does not belong in Fnet,x!' }
+        ]
+      },
+      q13: {
+        title: 'Question 13 of 20: Substitute L into Fnet,x',
+        prompt: `Substitute ${M('L = ' + frac('mg', 'cos θ'))} from Q10 into ${M('L sin θ = ' + frac('m v²', 'r'))} from Q12.`,
+        options: [
+          { id: 'a', html: M('(' + frac('mg', 'cos θ') + ') sin θ = ' + frac('m v²', 'r')), correct: true, fb: 'Correct! Substituting L = mg / cos θ directly replaces L in the Fnet,x equation.' },
+          { id: 'b', html: M('(mg cos θ) sin θ = ' + frac('m v²', 'r')), fb: 'Recall L = mg / cos θ (divided by cos θ, not multiplied).' },
+          { id: 'c', html: M('(' + frac('mg', 'sin θ') + ') cos θ = ' + frac('m v²', 'r')), fb: 'You swapped sin θ and cos θ! L = mg / cos θ and Fnet,x uses L sin θ.' },
+          { id: 'd', html: M('(' + frac('mg', 'cos θ') + ') = ' + frac('m v²', 'r')), fb: 'Don\'t drop the sin θ factor from L sin θ!' },
+          { id: 'e', html: M('(' + frac('cos θ', 'mg') + ') sin θ = ' + frac('m v²', 'r')), fb: 'L is mg / cos θ, not cos θ / mg.' },
+          { id: 'f', html: M('(' + frac('g', 'cos θ') + ') sin θ = ' + frac('m v²', 'r')), fb: 'Keep mass m on the left side during substitution before cancelling it from both sides.' }
+        ]
+      },
+      q14: {
+        title: 'Question 14 of 20: Simplify Using sin θ / cos θ = tan θ',
+        prompt: `Using the trig identity ${M(frac('sin θ', 'cos θ') + ' = tan θ')} and cancelling mass <strong>m</strong> from both sides, what simplified equation relates <strong>g</strong>, <strong>θ</strong>, <strong>v</strong>, and <strong>r</strong>?`,
+        options: [
+          { id: 'a', html: M('g tan θ = ' + frac('v²', 'r')), correct: true, fb: 'Brilliant! Mass m cancels completely, leaving g tan θ = v² / r.' },
+          { id: 'b', html: M(frac('g', 'tan θ') + ' = ' + frac('v²', 'r')), fb: 'Since sin θ is in the numerator and cos θ is in the denominator, sin θ / cos θ = tan θ multiplies g.' },
+          { id: 'c', html: M('mg tan θ = ' + frac('v²', 'r')), fb: 'Mass m appears on both sides and cancels out!' },
+          { id: 'd', html: M('tan θ = ' + frac('v²', 'r')), fb: 'Don\'t drop g! Only mass m cancels from mg tan θ = m v² / r.' },
+          { id: 'e', html: M('g tan θ = ' + frac('v', 'r')), fb: 'Keep the exponent on v—centripetal acceleration is v²/r.' },
+          { id: 'f', html: M('g tan θ = v² r'), fb: 'Centripetal acceleration is v² divided by r.' }
+        ]
+      },
+      q15: isV ? {
+        title: 'Question 15 of 20: Solve Algebraically for Flight Speed (v)',
+        prompt: `Your mission gives turning radius <strong>r = ${state.givenR} m</strong> and <strong>g = 9.8 m/s²</strong>. Solve ${M('g tan θ = ' + frac('v²', 'r'))} algebraically for speed <strong>v</strong>.`,
+        options: [
+          { id: 'a', html: M('v = ' + sqrt('r g tan θ')), correct: true, fb: 'Exact! Multiplying both sides by r and taking the square root gives v = √(r g tan θ).' },
+          { id: 'b', html: M('v = r g tan θ'), fb: 'That equals v²! Remember to take the square root to solve for v.' },
+          { id: 'c', html: M('v = ' + sqrt(frac('g tan θ', 'r'))), fb: 'Multiply both sides by r (don\'t divide by r) when clearing the denominator of v²/r.' },
+          { id: 'd', html: M('v = ' + sqrt(frac('r g', 'tan θ'))), fb: 'tan θ stays in the numerator when you multiply g tan θ by r.' },
+          { id: 'e', html: M('v = ' + frac('r g tan θ', '2')), fb: 'To undo squaring (v²), take a square root rather than dividing by 2.' },
+          { id: 'f', html: M('v = ' + sqrt('r tan θ')), fb: 'Don\'t drop gravitational acceleration g!' }
+        ]
+      } : {
+        title: 'Question 15 of 20: Solve Algebraically for Turning Radius (r)',
+        prompt: `Your mission gives flight speed <strong>v = ${state.givenV} m/s</strong> and <strong>g = 9.8 m/s²</strong>. Solve ${M('g tan θ = ' + frac('v²', 'r'))} algebraically for turning radius <strong>r</strong>.`,
+        options: [
+          { id: 'a', html: M('r = ' + frac('v²', 'g tan θ')), correct: true, fb: 'Exact! Multiplying both sides by r and dividing by g tan θ gives r = v² / (g tan θ).' },
+          { id: 'b', html: M('r = ' + frac('g tan θ', 'v²')), fb: 'That\'s 1/r! Swap numerator and denominator to isolate r.' },
+          { id: 'c', html: M('r = ' + frac('v', 'g tan θ')), fb: 'Keep v squared (v²) in the numerator!' },
+          { id: 'd', html: M('r = v² g tan θ'), fb: 'Divide v² by g tan θ rather than multiplying.' },
+          { id: 'e', html: M('r = ' + frac('v² tan θ', 'g')), fb: 'Both g and tan θ move together to the denominator beneath v².' },
+          { id: 'f', html: M('r = ' + frac('v²', 'tan θ')), fb: 'Don\'t drop gravitational acceleration g from the denominator!' }
+        ]
+      },
+      q16: isV ? {
+        title: 'Question 16 of 20: Calculate Numerical Flight Speed (v)',
+        prompt: `Using <strong>θ = ${deg}°</strong>, <strong>r = ${state.givenR} m</strong>, and <strong>g = 9.8 m/s²</strong>, calculate the hawk's speed <strong>v</strong> from ${M('v = ' + sqrt('r g tan θ'))}.`,
+        options: buildQ16Options()
+      } : {
+        title: 'Question 16 of 20: Calculate Numerical Turning Radius (r)',
+        prompt: `Using <strong>θ = ${deg}°</strong>, <strong>v = ${state.givenV} m/s</strong>, and <strong>g = 9.8 m/s²</strong>, calculate the hawk's turning radius <strong>r</strong> from ${M('r = ' + frac('v²', 'g tan θ'))}.`,
+        options: buildQ16Options()
+      },
+      q17: {
+        title: 'Question 17 of 20: Algebraic Lift-to-Weight Ratio (L/mg)',
+        prompt: `Return to the vertical equilibrium equation ${M('F<sub>net,y</sub> = 0')} (${M('L cos θ = mg')}). Solve algebraically for the lift-to-weight ratio (load factor) ${M(frac('L', 'mg'))}.`,
+        options: [
+          { id: 'a', html: M(frac('L', 'mg') + ' = ' + frac('1', 'cos θ')), correct: true, fb: 'Spot on! Dividing both sides of L cos θ = mg by (mg cos θ) yields L/mg = 1 / cos θ.' },
+          { id: 'b', html: M(frac('L', 'mg') + ' = cos θ'), fb: 'Since L cos θ = mg, dividing by mg leaves cos θ on the left: (L/mg) cos θ = 1, so L/mg = 1 / cos θ.' },
+          { id: 'c', html: M(frac('L', 'mg') + ' = ' + frac('1', 'sin θ')), fb: 'Vertical balance uses the vertical lift component L cos θ, not L sin θ.' },
+          { id: 'd', html: M(frac('L', 'mg') + ' = tan θ'), fb: 'tan θ is the ratio of horizontal lift to weight (Lₓ/mg), whereas total lift L/mg = 1 / cos θ.' },
+          { id: 'e', html: M(frac('L', 'mg') + ' = ' + frac('1', 'tan θ')), fb: 'Use cos θ from L cos θ = mg, not tan θ.' },
+          { id: 'f', html: M(frac('L', 'mg') + ' = sin θ'), fb: 'Total lift L must exceed mg in a banked turn, so L/mg = 1 / cos θ > 1.' }
+        ]
+      },
+      q18: {
+        title: 'Question 18 of 20: Calculate Numerical Lift-to-Weight Ratio (L/mg)',
+        prompt: `For your hawk banking at <strong>θ = ${deg}°</strong>, calculate the numerical lift-to-weight ratio ${M(frac('L', 'mg') + ' = ' + frac('1', 'cos θ'))}.`,
+        options: buildQ18Options()
+      },
+      q19: {
+        title: 'Question 19 of 20: Physical Meaning of the 1 / cos θ Load Factor',
+        prompt: `Look at ${M(frac('L', 'mg') + ' = ' + frac('1', 'cos θ'))}. What happens physically to the required lift (and aerodynamic power) as a bird or aircraft banks more steeply?`,
+        options: [
+          { id: 'a', html: 'Steeper banks shrink cos θ toward 0, causing L/mg (g-force) and required power to rise sharply—and making a 90° level turn impossible.', correct: true, fb: 'Exact! At θ = 60°, L/mg = 2.0 (2 g\'s); as θ → 90°, 1/cos θ → ∞, so infinite lift would be needed.' },
+          { id: 'b', html: 'Steeper banks reduce L/mg below 1.0, allowing the bird to glide with less lift than its weight.', fb: 'Because 0 < cos θ < 1 for acute angles, 1 / cos θ is always GREATER than 1.0.' },
+          { id: 'c', html: 'L/mg stays constant at 1.0 regardless of bank angle because the turn is at constant altitude.', fb: 'Only the vertical component L cos θ equals mg; total lift L = mg / cos θ grows with bank angle.' },
+          { id: 'd', html: 'A 90° knife-edge bank requires L/mg = 0, meaning zero lift is needed to stay level.', fb: 'At 90°, vertical lift L cos(90°) = 0 cannot balance mg at all!' },
+          { id: 'e', html: 'L/mg depends directly on the bird\'s mass m, so heavier hawks have a larger L/mg ratio at the same bank angle.', fb: 'Mass cancels out of L/mg = 1 / cos θ—the load factor depends purely on bank angle θ.' },
+          { id: 'f', html: 'Steeper bank angles decrease aerodynamic drag and cut the power needed to stay aloft.', fb: 'Higher lift L = mg / cos θ increases induced drag and power required to fly.' }
+        ]
+      },
+      q20: {
+        title: 'Question 20 of 20: Paul MacCready & the Gossamer Condor Breakthrough',
+        prompt: `In the mid-1970s, aerospace engineer <strong>Paul MacCready</strong> watched hawks and vultures circling in thermals, timed their circles, and estimated their bank angle <strong>θ</strong> to compute turning radius, speed, and load factor ${M(frac('L', 'mg') + ' = ' + frac('1', 'cos θ'))}. How did this soaring-bird physics solve the Kremer Prize for human-powered flight?`,
+        options: [
+          { id: 'a', html: 'Comparing birds\' low wing loading to hang gliders, he tripled wingspan without adding weight—cutting required power by 3× into the 0.3–0.4 hp (250–300 W) human cyclist range for the 1977 Gossamer Condor.', correct: true, fb: 'Historical bullseye! By modeling soaring birds\' low wing loading and 1/cos θ load factor, MacCready built the 1977 Gossamer Condor (first figure-eight Kremer Prize winner) and later the 1979 Gossamer Albatross.' },
+          { id: 'b', html: 'He discovered that banking at 85° reduces L/mg to nearly zero so a cyclist only needs 10 watts to turn.', fb: 'An 85° bank makes L/mg = 1/cos(85°) ≈ 11.5 g\'s, requiring enormous power!' },
+          { id: 'c', html: 'He shrank the wingspan to one-third of a hang glider so the aircraft could bank at 75° with minimal drag.', fb: 'Shrinking wingspan increases wing loading and induced power; MacCready tripled wingspan to lower wing loading.' },
+          { id: 'd', html: 'He proved that human cyclists can sustain 3.5 horsepower continuously, eliminating the need for lightweight wings.', fb: 'A human cyclist can only sustain ~0.3–0.4 hp (250–300 W), which is why minimizing wing loading and turn load factor was essential.' },
+          { id: 'e', html: 'He showed that thermal updrafts push sideways to supply centripetal force without banking the wings.', fb: 'Turning requires banking the wings so Lift tilts inward (L sin θ = mv²/r).' },
+          { id: 'f', html: 'He replaced wings with flapping paddles after finding that fixed-wing lift cannot exceed 0.5 mg.', fb: 'Fixed wings routinely generate L > mg (specifically L = mg / cos θ in a level turn).' }
+        ]
+      }
+    };
+    return bank[stepId];
+  }
+
+  function renderStage3MC(container, stepId) {
+    const q = getStage3Question(stepId);
+    if (!state.mcShuffled[stepId]) {
+      state.mcShuffled[stepId] = shuffle(q.options);
+    }
+    const opts = state.mcShuffled[stepId];
+    const isDone = !!state.completed[stepId];
+    const isReview = state.viewIdx < state.activeIdx && isDone;
+    const tried = state.mcWrongTried[stepId] || new Set();
+    const sel = state.mcSelected[stepId];
+
+    container.innerHTML = `
+      <div class="card">
+        ${isReview ? `<div class="review-banner"><span>Reviewing completed ${stepId.toUpperCase()}.</span><button class="btn-secondary btn-sm" id="btnJumpActive">Return to Active Question →</button></div>` : ''}
+        <h2 class="card-title">${q.title}</h2>
+        <p class="card-sub">${q.prompt}</p>
+
+        <div class="mc-grid">
+          ${opts.map((o, idx) => {
+            let cls = 'mc-opt';
+            if (isDone && o.correct) cls += ' correct';
+            else if (tried.has(o.id)) cls += ' wrong';
+            else if (sel === o.id) cls += ' selected';
+            return `
+              <button class="${cls}" data-opt="${o.id}" ${isDone || tried.has(o.id) ? 'disabled' : ''}>
+                <span class="mc-key">${idx + 1}</span>
+                <span>${o.html}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+
+        <div style="margin-top:15px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          ${!isDone ? `<button class="btn-success" id="btnSubmitMC" ${sel ? '' : 'disabled'}>Submit Answer</button>` : ''}
+          <span class="kbd-hint">Keys <span class="kbd">1</span>–<span class="kbd">6</span> select • <span class="kbd">Enter</span> submits/continues</span>
+        </div>
+
+        <div class="feedback" id="mcFeedback"></div>
+        ${renderNavBar(stepId)}
+      </div>
+    `;
+
+    wireNavBar(stepId);
+    const btnJump = document.getElementById('btnJumpActive');
+    if (btnJump) btnJump.onclick = () => { state.viewIdx = state.activeIdx; render(); };
+
+    if (!isDone) {
+      container.querySelectorAll('.mc-opt:not(:disabled)').forEach(btn => {
+        btn.onclick = () => { state.mcSelected[stepId] = btn.dataset.opt; renderStage3MC(container, stepId); };
+      });
+      document.getElementById('btnSubmitMC').onclick = () => submitStage3MC(stepId, opts);
+    } else {
+      const fb = document.getElementById('mcFeedback');
+      fb.className = 'feedback show ok';
+      fb.innerHTML = `<strong>Mastered!</strong> ${opts.find(o => o.correct).fb}`;
+    }
+  }
+
+  function submitStage3MC(stepId, opts) {
+    if (state.completed[stepId]) return;
+    const sel = state.mcSelected[stepId];
+    if (!sel) return;
+    const chosen = opts.find(o => o.id === sel);
+    if (!chosen) return;
+
+    if (chosen.correct) {
+      if (stepId === 'q16' && chosen.numVal !== undefined) state.solvedNumVal = chosen.numVal;
+      if (stepId === 'q18' && chosen.numVal !== undefined) state.solvedLmg = chosen.numVal;
+      awardPoint(stepId);
+      render();
+    } else {
+      recordWrong(stepId);
+      if (!state.mcWrongTried[stepId]) state.mcWrongTried[stepId] = new Set();
+      state.mcWrongTried[stepId].add(sel);
+      state.mcSelected[stepId] = null;
+      render();
+      const fb = document.getElementById('mcFeedback');
+      fb.className = 'feedback show err';
+      fb.innerHTML = `<strong>Mistake Detected:</strong> ${chosen.fb}`;
+    }
+  }
+
+  /* ==========================================================================
+     OPTIONAL EXTRA CREDIT (NUMERICAL ENTRY, +2 BONUS POINTS)
+     ========================================================================== */
+  function renderECOffer(container) {
+    container.innerHTML = `
+      <div class="card" style="text-align:center;padding:30px 22px;">
+        <div style="font-size:2.4rem;margin-bottom:8px;">🚀</div>
+        <h2 class="card-title">All 20 Lab Questions Complete!</h2>
+        <p class="card-sub" style="max-width:560px;margin:0 auto 20px;">
+          Current Base Score: <strong>${baseScore()} / 20</strong>.<br>
+          Would you like to attempt an optional <strong>+2 Bonus Point Extra Credit Challenge</strong> on steep-bank g-forces before viewing your final score and study sheet?
+        </p>
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+          <button class="btn-amber" id="btnAcceptEC">⚡ Take Extra Credit Challenge (+2 pts)</button>
+          <button class="btn-secondary" id="btnSkipEC">Skip to Final Score →</button>
+        </div>
+        <div style="margin-top:12px;"><span class="kbd-hint">Press <span class="kbd">Enter</span> to accept Extra Credit</span></div>
+      </div>
+    `;
+    document.getElementById('btnAcceptEC').onclick = () => {
+      state.activeIdx = STEPS.indexOf('ecQ');
+      state.viewIdx = state.activeIdx;
+      render();
+    };
+    document.getElementById('btnSkipEC').onclick = () => {
+      finalizeWinScreen();
+    };
+  }
+
+  function renderECQ(container) {
+    const isDone = state.extraCreditAttempted;
+    container.innerHTML = `
+      <div class="card">
+        <h2 class="card-title">⚡ Extra Credit Challenge (+2 Bonus Points)</h2>
+        <p class="card-sub">
+          Suppose the hawk tightens its turn until its lift-to-weight ratio (load factor) reaches exactly <strong>${M(frac('L', 'mg') + ' = 2.00')}</strong> (2.0 g's of upward lift).
+          Using ${M(frac('L', 'mg') + ' = ' + frac('1', 'cos θ'))}, what bank angle <strong>θ</strong> (in <strong>degrees</strong>) is required for a level turn at 2.00 g's?
+        </p>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;">
+          <label for="ecInput" style="font-weight:700;">Required Bank Angle θ (°):</label>
+          <input type="number" id="ecInput" step="0.1" min="0" max="180" placeholder="e.g. 45" style="width:140px;" ${isDone && state.extraCreditInput !== null ? `value="${state.extraCreditInput}" disabled` : ''} />
+          ${!isDone ? `<button class="btn-amber" id="btnSubmitEC">Submit Extra Credit</button>` : ''}
+          <button class="btn-secondary" id="btnFinishFromEC">${isDone ? 'View Final Score →' : 'Skip & Finish'}</button>
+        </div>
+        <div style="margin-top:10px;"><span class="kbd-hint">Press <span class="kbd">Enter</span> to submit</span></div>
+        <div class="feedback" id="ecFeedback"></div>
+      </div>
+    `;
+
+    const btnSub = document.getElementById('btnSubmitEC');
+    if (btnSub) btnSub.onclick = submitECQ;
+    document.getElementById('btnFinishFromEC').onclick = finalizeWinScreen;
+
+    if (isDone) {
+      const fb = document.getElementById('ecFeedback');
+      if (state.extraCreditEarned > 0) {
+        fb.className = 'feedback show ok';
+        fb.innerHTML = `<strong>+2 Bonus Points Earned!</strong> Since L/mg = 1 / cos θ = 2.00, cos θ = 0.50, which gives <strong>θ = 60°</strong>! Click <em>View Final Score</em> or press <strong>Enter</strong>.`;
+      } else {
+        fb.className = 'feedback show err';
+        fb.innerHTML = `<strong>No bonus points added.</strong> Since L/mg = 1 / cos θ = 2.00, solving gives cos θ = 0.50 → <strong>θ = 60°</strong>. Click <em>View Final Score</em> or press <strong>Enter</strong>.`;
+      }
+    }
+  }
+
+  function submitECQ() {
+    if (state.extraCreditAttempted) return;
+    const val = parseFloat(document.getElementById('ecInput').value);
+    const fb = document.getElementById('ecFeedback');
+    if (isNaN(val)) {
+      fb.className = 'feedback show err';
+      fb.innerHTML = 'Please enter a numerical angle in degrees (or click Skip & Finish).';
+      return;
+    }
+    state.extraCreditInput = val;
+    state.extraCreditAttempted = true;
+    if (Math.abs(val - 60) <= 0.6) {
+      state.extraCreditEarned = 2;
+    } else {
+      state.extraCreditEarned = 0;
+    }
+    updateHUD();
+    renderECQ(document.getElementById('mainArea'));
+    if (state.extraCreditEarned === 0) {
+      const fbAfter = document.getElementById('ecFeedback');
+      let hint = `Since L/mg = 1 / cos θ = 2.00, we have cos θ = 1 / 2.00 = 0.50, so θ = arccos(0.50) = <strong>60°</strong>.`;
+      if (Math.abs(val - 30) <= 1.0) hint = `You used sin θ = 0.50 (30°) instead of cos θ = 0.50 (<strong>60°</strong>)!`;
+      else if (Math.abs(val - 1.05) <= 0.15) hint = `Your calculator was in RADIANS mode (arccos(0.5) = 1.047 rad = <strong>60°</strong>)!`;
+      else if (Math.abs(val - 0.5) <= 0.05) hint = `0.50 is cos θ—remember to take arccos(0.50) = <strong>60°</strong>!`;
+      fbAfter.innerHTML = `<strong>Incorrect (${val}°):</strong> ${hint}`;
+    }
+  }
+
+  function finalizeWinScreen() {
+    if (!state.verifyCode) state.verifyCode = generateVerificationCode(state.studentName);
+    if (!state.chosenSuperlative) {
+      const raw = SUPERLATIVE_MESSAGES[Math.floor(Math.random() * SUPERLATIVE_MESSAGES.length)];
+      state.chosenSuperlative = raw.replace(/\{name\}/g, escapeHtml(state.studentName));
+    }
+    state.activeIdx = STEPS.indexOf('win');
+    state.viewIdx = state.activeIdx;
+    render();
+  }
+
+  /* ==========================================================================
+     WIN SCREEN + BALLISTIC CONFETTI + DOWNLOADABLE HTML STUDY & REVIEW SHEET
+     ========================================================================== */
+  function renderWin(container) {
+    const bScore = baseScore();
+    const tScore = totalScore();
+    const isPerfect = bScore === 20;
+    const hasEC = state.extraCreditEarned > 0;
+    const noTryAgain = tScore >= 20;
+    const needsWarmEncouragement = tScore < 14;
+    const inviteRetry = tScore < 16 && !noTryAgain;
+
+    let scoreClass = 'score-giant';
+    if (tScore < 14) scoreClass += ' low';
+    else if (tScore < 20) scoreClass += ' mid';
+
+    let headline = '';
+    if (isPerfect && hasEC) {
+      headline = `<div class="superlative-msg">🏆 ${state.chosenSuperlative} <strong>(+2 Extra Credit Mastery!)</strong></div>`;
+    } else if (isPerfect) {
+      headline = `<div class="superlative-msg">🌟 ${state.chosenSuperlative}</div>`;
+    } else if (tScore >= 20) {
+      headline = `<div class="superlative-msg">🎉 Outstanding recovery, <strong>${escapeHtml(state.studentName)}</strong>! Your Extra Credit propelled you to full 20-point mastery!</div>`;
+    } else if (needsWarmEncouragement) {
+      headline = `
+        <div class="superlative-msg" style="color:#fde68a;">
+          Keep soaring, <strong>${escapeHtml(state.studentName)}</strong>! Banked circular motion takes practice—every thermal takes a few circles to catch the lift.
+        </div>
+        <p style="color:var(--text-muted);max-width:600px;margin:0 auto 16px;">
+          Download your personalized study &amp; review sheet below to inspect every worked solution, then click <strong>Try Again</strong> to fly another thermal and boost your score!
+        </p>
+      `;
+    } else {
+      headline = `
+        <div class="superlative-msg">
+          Solid flight, <strong>${escapeHtml(state.studentName)}</strong>! You finished with <strong>${tScore} / 20</strong> points.
+        </div>
+        <p style="color:var(--text-muted);max-width:600px;margin:0 auto 16px;">
+          ${inviteRetry ? 'Would you like to tighten up a few steps and aim for a perfect 20 / 20? Click <strong>Try Again</strong> below!' : 'Great command of banked-turn physics!'}
+        </p>
+      `;
+    }
+
+    const givenSummary = state.solveFor === 'v'
+      ? `r = ${state.givenR} m → v = ${state.solvedNumVal} m/s`
+      : `v = ${state.givenV} m/s → r = ${state.solvedNumVal} m`;
+
+    container.innerHTML = `
+      <div class="card win-box">
+        <div style="font-size:0.85rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--accent);font-weight:800;">
+          Thermal Flight Lab • Official Flight Record
+        </div>
+        <div class="${scoreClass}">${tScore} / 20</div>
+        <div class="verify-code" title="12-Character Student Verification Code">${state.verifyCode}</div>
+
+        ${headline}
+
+        <div class="snazzy-callout">
+          🦅 <strong>Aerodynamic Achievement Unlocked:</strong> You now understand the physics of soaring birds—you could be a <strong>human-powered flight engineer</strong> like Paul MacCready, or a <strong>master thermal-soaring bird</strong> in spirit!
+        </div>
+
+        <div class="breakdown-grid">
+          <div class="breakdown-card">
+            Bank Angle &amp; Direction
+            <strong>θ = ${state.measuredTheta}° (${state.bankDir.toUpperCase()})</strong>
+          </div>
+          <div class="breakdown-card">
+            Turn Kinematics
+            <strong>${givenSummary}</strong>
+          </div>
+          <div class="breakdown-card">
+            Load Factor (L/mg)
+            <strong>${state.solvedLmg} g's</strong>
+          </div>
+          <div class="breakdown-card">
+            Extra Credit Bonus
+            <strong>${hasEC ? '+2 pts' : '0 pts'}</strong>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:22px;">
+          <button class="btn-primary" id="btnDownloadSheet">📄 Download Study &amp; Review Sheet (.html)</button>
+          ${!noTryAgain ? `<button class="btn-amber" id="btnTryAgain">🔄 Try Again (Keep Name)</button>` : ''}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('btnDownloadSheet').onclick = downloadReviewSheetHTML;
+    const btnRetry = document.getElementById('btnTryAgain');
+    if (btnRetry) btnRetry.onclick = resetQuizKeepName;
+
+    if (hasEC) {
+      fireBallisticConfetti(3);
+    } else if (isPerfect) {
+      fireBallisticConfetti(1);
+    }
+  }
+
+  /* ==========================================================================
+     FULLSCREEN BALLISTIC CONFETTI ENGINE
+     ========================================================================== */
+  let confettiRAF = null;
+  let confettiParticles = [];
+  let confettiTimers = [];
+
+  function stopConfetti() {
+    if (confettiRAF) { cancelAnimationFrame(confettiRAF); confettiRAF = null; }
+    confettiTimers.forEach(t => clearTimeout(t));
+    confettiTimers = [];
+    confettiParticles = [];
+    const c = document.getElementById('confettiCanvas');
+    if (c) { const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height); }
+  }
+
+  function spawnConfettiBurst() {
+    const colors = ['#38bdf8', '#4ade80', '#fbbf24', '#f472b6', '#a78bfa', '#fb7185', '#ffffff'];
+    const W = window.innerWidth, H = window.innerHeight;
+    const origins = [
+      { x: W * 0.22, y: H * 0.78, vxBase: 4.5 },
+      { x: W * 0.50, y: H * 0.72, vxBase: 0 },
+      { x: W * 0.78, y: H * 0.78, vxBase: -4.5 }
+    ];
+    for (const orig of origins) {
+      for (let i = 0; i < 42; i++) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.15;
+        const speed = 11 + Math.random() * 11;
+        confettiParticles.push({
+          x: orig.x,
+          y: orig.y,
+          vx: Math.cos(angle) * speed + orig.vxBase,
+          vy: Math.sin(angle) * speed,
+          size: 6 + Math.random() * 6,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25,
+          life: 1.0
+        });
+      }
+    }
+    if (!confettiRAF) runConfettiLoop();
+  }
+
+  function fireBallisticConfetti(bursts) {
+    stopConfetti();
+    spawnConfettiBurst();
+    for (let b = 1; b < bursts; b++) {
+      confettiTimers.push(setTimeout(spawnConfettiBurst, b * 750));
+    }
+  }
+
+  function runConfettiLoop() {
+    const canvas = document.getElementById('confettiCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    function tick() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      for (let i = confettiParticles.length - 1; i >= 0; i--) {
+        const p = confettiParticles[i];
+        p.vy += 0.34;
+        p.vx *= 0.992;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        p.life -= 0.0085;
+
+        if (p.life <= 0 || p.y > canvas.height + 40) {
+          confettiParticles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+        ctx.restore();
+      }
+
+      if (confettiParticles.length > 0) {
+        confettiRAF = requestAnimationFrame(tick);
+      } else {
+        confettiRAF = null;
+      }
+    }
+    confettiRAF = requestAnimationFrame(tick);
+  }
+
+  /* ==========================================================================
+     DOWNLOADABLE HTML STUDY & REVIEW SHEET GENERATOR
+     ========================================================================== */
+  function downloadReviewSheetHTML() {
+    const deg = state.measuredTheta || state.simTheta;
+    const dir = state.bankDir.toUpperCase();
+    const isV = state.solveFor === 'v';
+    const tScore = totalScore();
+    const dateStr = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+    const geomSVG = buildRearViewGeometrySVG(true);
+    const fbdSVG = buildCompletedFBDSVG(true, true, false);
+
+    const calcWork = isV
+      ? `v = √(r · g · tan θ) = √(${state.givenR} m × 9.8 m/s² × tan ${deg}°) = <strong>${state.solvedNumVal} m/s</strong>`
+      : `r = v² / (g · tan θ) = (${state.givenV} m/s)² / (9.8 m/s² × tan ${deg}°) = <strong>${state.solvedNumVal} m</strong>`;
+
+    const rows = [
+      { q: 'Q1. Measured Bank Angle (θ)', ans: `θ = ${deg}° (Banking ${dir})`, exp: 'Measured from the horizontal reference line up to the lowered wingtip in rear view.', pt: state.scores.q1 || 0 },
+      { q: 'Q2. Direction of Circle Center', ans: state.bankDir === 'left' ? '← To the LEFT' : 'To the RIGHT →', exp: 'A bird banks inward toward the center of its turn so Lift tilts inward.', pt: state.scores.q2 || 0 },
+      { q: 'Q3. Wingtip Bank Angle Location', ans: 'Lower wingtip between wing and horizontal', exp: 'Bank angle θ is always defined relative to the horizontal horizon.', pt: state.scores.q3 || 0 },
+      { q: 'Q4. Real Physical Forces on Bird', ans: 'Lift (L) ⊥ wings, Weight (mg) straight down', exp: 'Centripetal force is NOT an extra arrow—it is Fnet,x provided by horizontal lift.', pt: state.scores.q4 || 0 },
+      { q: 'Q5. Vertical Lift Component (Lᵧ)', ans: 'Vertical upward leg on inward side', exp: 'Supports the bird against downward gravity mg.', pt: state.scores.q5 || 0 },
+      { q: 'Q6. Horizontal Lift Component (Lₓ)', ans: 'Bottom horizontal leg pointing inward (tip-to-tail)', exp: 'Tip-to-tail closure: Lₓ + Lᵧ = L, with Lₓ pointing toward the center of the circle.', pt: state.scores.q6 || 0 },
+      { q: 'Q7. Angle θ in Force Triangle', ans: 'Topmost vertex (between L and vertical leg Lᵧ)', exp: 'Because wings tilt θ from horizontal and L ⊥ wings, L tilts θ from vertical.', pt: state.scores.q7 || 0 },
+      { q: 'Q8. Vertical Component Expression', ans: 'Lᵧ = L cos θ', exp: 'Lᵧ is adjacent to the topmost angle θ in the right force triangle.', pt: state.scores.q8 || 0 },
+      { q: 'Q9. Vertical Net Force Equation', ans: 'Fnet,y = L cos θ − mg = 0', exp: 'Level flight means constant altitude (aᵧ = 0), so upward L cos θ balances mg.', pt: state.scores.q9 || 0 },
+      { q: 'Q10. Solve Fnet,y = 0 for Lift (L)', ans: 'L = mg / cos θ', exp: 'Isolating L from L cos θ = mg gives L = mg / cos θ.', pt: state.scores.q10 || 0 },
+      { q: 'Q11. Horizontal Component Expression', ans: 'Lₓ = L sin θ', exp: 'Lₓ is opposite the topmost angle θ in the right force triangle.', pt: state.scores.q11 || 0 },
+      { q: 'Q12. Horizontal Net Force Equation', ans: 'Fnet,x = L sin θ = m v² / r', exp: 'Inward horizontal lift L sin θ supplies the centripetal force m aₓ = m v² / r.', pt: state.scores.q12 || 0 },
+      { q: 'Q13. Substitute L into Fnet,x', ans: '(mg / cos θ) sin θ = m v² / r', exp: 'Replacing L with mg / cos θ links vertical and horizontal dynamics.', pt: state.scores.q13 || 0 },
+      { q: 'Q14. Simplify with tan θ = sin θ / cos θ', ans: 'g tan θ = v² / r', exp: 'Mass m cancels on both sides and sin θ / cos θ becomes tan θ.', pt: state.scores.q14 || 0 },
+      { q: `Q15. Algebraic Formula for ${state.solveFor}`, ans: isV ? 'v = √(r g tan θ)' : 'r = v² / (g tan θ)', exp: isV ? 'Multiply by r and take the square root.' : 'Multiply by r and divide by g tan θ.', pt: state.scores.q15 || 0 },
+      { q: `Q16. Numerical Calculation for ${state.solveFor}`, ans: `${state.solveFor} = ${state.solvedNumVal} ${isV ? 'm/s' : 'm'}`, exp: calcWork, pt: state.scores.q16 || 0 },
+      { q: 'Q17. Algebraic Lift-to-Weight Ratio', ans: 'L/mg = 1 / cos θ', exp: 'Dividing L cos θ = mg by (mg cos θ) gives the g-force load factor 1 / cos θ.', pt: state.scores.q17 || 0 },
+      { q: 'Q18. Numerical Lift-to-Weight Ratio', ans: `L/mg = ${state.solvedLmg}`, exp: `L/mg = 1 / cos(${deg}°) = ${state.solvedLmg} g's.`, pt: state.scores.q18 || 0 },
+      { q: 'Q19. Physical Meaning of 1 / cos θ', ans: 'Steep banks dramatically raise L/mg and power', exp: 'As θ approaches 90°, cos θ → 0 and 1/cos θ → ∞, making a 90° level turn impossible.', pt: state.scores.q19 || 0 },
+      { q: 'Q20. Paul MacCready & Gossamer Condor', ans: 'Tripled wingspan cut power 3× into human range', exp: 'Observing thermal-soaring birds inspired the 1977 Gossamer Condor (0.3–0.4 hp cyclist power).', pt: state.scores.q20 || 0 }
+    ];
+
+    const htmlDoc = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Thermal Flight Lab Study & Review Sheet — ${escapeHtml(state.studentName)}</title>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif; color: #0f172a; background: #f8fafc; margin: 0; padding: 24px; line-height: 1.55; }
+  .sheet { max-width: 960px; margin: 0 auto; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px; padding: 28px 32px; box-shadow: 0 10px 25px rgba(15,23,42,0.07); }
+  .hdr { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0284c7; padding-bottom: 16px; margin-bottom: 22px; flex-wrap: wrap; gap: 14px; }
+  .hdr h1 { margin: 0 0 4px; font-size: 1.55rem; color: #0f172a; }
+  .meta { font-size: 0.92rem; color: #475569; }
+  .score-box { text-align: right; background: #f0f9ff; border: 1.5px solid #38bdf8; border-radius: 12px; padding: 10px 18px; }
+  .score-big { font-size: 2rem; font-weight: 900; color: #0284c7; line-height: 1.1; }
+  .code { font-family: monospace; font-size: 0.8rem; color: #64748b; letter-spacing: 0.12em; margin-top: 3px; }
+  .diag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin: 18px 0 26px; }
+  @media (max-width: 740px) { .diag-grid { grid-template-columns: 1fr; } }
+  .diag-card { border: 1px solid #cbd5e1; border-radius: 12px; padding: 12px; background: #0f172a; color: #f8fafc; }
+  .diag-card h3 { margin: 0 0 8px; font-size: 0.95rem; color: #7dd3fc; text-align: center; }
+  h2 { color: #0369a1; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-top: 26px; font-size: 1.2rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 10px; }
+  th, td { border: 1px solid #cbd5e1; padding: 9px 11px; text-align: left; vertical-align: top; }
+  th { background: #f1f5f9; font-weight: 700; color: #1e293b; }
+  .badge-1 { display: inline-block; background: #dcfce7; color: #166534; font-weight: 700; padding: 2px 7px; border-radius: 6px; font-size: 0.78rem; }
+  .badge-0 { display: inline-block; background: #fef3c7; color: #92400e; font-weight: 700; padding: 2px 7px; border-radius: 6px; font-size: 0.78rem; }
+  .pedagogy { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 740px) { .pedagogy { grid-template-columns: 1fr; } }
+  .ped-card { background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #0284c7; border-radius: 10px; padding: 13px 15px; }
+  .ped-card h4 { margin: 0 0 6px; color: #0f172a; font-size: 0.98rem; }
+  .ped-card p { margin: 0; font-size: 0.89rem; color: #334155; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .sheet { box-shadow: none; border: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="hdr">
+    <div>
+      <h1>🦅 Thermal Flight Lab: Study &amp; Review Sheet</h1>
+      <div class="meta">
+        <strong>Student:</strong> ${escapeHtml(state.studentName)} &nbsp;|&nbsp;
+        <strong>Date:</strong> ${escapeHtml(dateStr)}<br>
+        <strong>Flight Telemetry:</strong> Bank Angle θ = ${deg}° (${dir}) &nbsp;|&nbsp;
+        ${isV ? `Radius r = ${state.givenR} m → Speed v = ${state.solvedNumVal} m/s` : `Speed v = ${state.givenV} m/s → Radius r = ${state.solvedNumVal} m`} &nbsp;|&nbsp;
+        Load Factor L/mg = ${state.solvedLmg}
+      </div>
+    </div>
+    <div class="score-box">
+      <div class="score-big">${tScore} / 20</div>
+      <div class="code">${state.verifyCode}</div>
+    </div>
+  </div>
+
+  <div class="diag-grid">
+    <div class="diag-card">
+      <h3>1. Rear-View Banked Bird Geometry (θ = ${deg}°)</h3>
+      ${geomSVG}
+    </div>
+    <div class="diag-card">
+      <h3>2. Annotated Free Body Diagram &amp; Tip-to-Tail Triangle</h3>
+      ${fbdSVG}
+    </div>
+  </div>
+
+  <h2>Complete Worked-Out Solutions (20 Questions + Extra Credit)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:27%;">Lab Step</th>
+        <th style="width:26%;">Correct Answer</th>
+        <th style="width:37%;">Worked Solution &amp; Reasoning</th>
+        <th style="width:10%;">1st Try</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows.map(r => `
+        <tr>
+          <td><strong>${r.q}</strong></td>
+          <td><strong>${r.ans}</strong></td>
+          <td>${r.exp}</td>
+          <td><span class="${r.pt ? 'badge-1' : 'badge-0'}">${r.pt ? '+1 pt' : 'Reviewed'}</span></td>
+        </tr>
+      `).join('')}
+      <tr>
+        <td><strong>Extra Credit: 2.00 g Steep Bank</strong></td>
+        <td><strong>θ = 60°</strong></td>
+        <td>Set L/mg = 1 / cos θ = 2.00 → cos θ = 0.50 → θ = arccos(0.50) = 60°.</td>
+        <td><span class="${state.extraCreditEarned > 0 ? 'badge-1' : 'badge-0'}">${state.extraCreditEarned > 0 ? '+2 pts' : 'Bonus'}</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Concept Guide &amp; Physics Pedagogy</h2>
+  <div class="pedagogy">
+    <div class="ped-card">
+      <h4>1. Why Centripetal Force Is NOT an Extra Arrow</h4>
+      <p>A Free Body Diagram shows only real physical interactions—here, <strong>Lift (L)</strong> from air pressure perpendicular to the wings and <strong>Weight (mg)</strong> from Earth's gravity. "Centripetal force" is simply the name for the net inward horizontal force (<strong>Fnet,x = L sin θ = mv²/r</strong>).</p>
+    </div>
+    <div class="ped-card">
+      <h4>2. Why the Topmost Triangle Angle Equals θ</h4>
+      <p>By the perpendicular-lines theorem, if the wings tilt by angle <strong>θ</strong> from the horizontal, then Lift <strong>L</strong> (which is perpendicular to the wings) tilts by the exact same angle <strong>θ</strong> from the vertical leg <strong>Lᵧ</strong>.</p>
+    </div>
+    <div class="ped-card">
+      <h4>3. Choosing cos θ vs. sin θ Without Guessing</h4>
+      <p>Because <strong>θ</strong> sits at the top vertex between hypotenuse <strong>L</strong> and vertical leg <strong>Lᵧ</strong>, <strong>Lᵧ</strong> is <em>adjacent</em> to θ (<strong>Lᵧ = L cos θ</strong>) and horizontal leg <strong>Lₓ</strong> is <em>opposite</em> θ (<strong>Lₓ = L sin θ</strong>).</p>
+    </div>
+    <div class="ped-card">
+      <h4>4. Mass Cancels &amp; The 1 / cos θ Load Factor</h4>
+      <p>Dividing Fnet,x by Fnet,y cancels mass <strong>m</strong>, giving <strong>g tan θ = v²/r</strong>. Meanwhile, <strong>L/mg = 1 / cos θ</strong> shows why steep banks demand rapidly increasing lift and muscular/engine power—the exact insight Paul MacCready used to design the 1977 <em>Gossamer Condor</em>.</p>
+    </div>
+  </div>
+</div>
+</body>
+</html>`;
+
+    const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeName = (state.studentName || 'Student').replace(/[^a-zA-Z0-9_-]/g, '_');
+    a.href = url;
+    a.download = `Thermal_Flight_Review_${safeName}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  /* ==========================================================================
+     WELCOME SCREEN, NAVIGATION BAR & KEYBOARD HANDLERS
+     ========================================================================== */
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderWelcome(container) {
+    container.innerHTML = `
+      <div class="card welcome-hero">
+        <div class="welcome-icon">🦅</div>
+        <h1 class="card-title" style="font-size:1.85rem;">Thermal Flight Lab: Soaring Bird Circular Motion</h1>
+        <p class="card-sub" style="max-width:600px;margin:8px auto 0;">
+          Measure a soaring hawk's bank angle in a thermal, construct its rear-view Free Body Diagram, and derive the physics connecting soaring birds to human-powered flight.
+        </p>
+
+        <div class="welcome-form">
+          <input type="text" id="studentNameInput" placeholder="Enter your full name to begin..." value="${escapeHtml(state.studentName)}" autocomplete="name" />
+          <button class="btn-primary" id="btnStartLab">Start Thermal Flight Lab →</button>
+          <span class="kbd-hint" style="justify-content:center;">Press <span class="kbd">Enter</span> to begin</span>
+        </div>
+
+        <div class="feature-grid">
+          <div class="feature-box"><strong>1. Thermal Protractor</strong>Freeze the hawk in rear view and measure its bank angle θ.</div>
+          <div class="feature-box"><strong>2. Graded Rear-View FBD</strong>Build the tip-to-tail lift triangle with zero-overlap geometry.</div>
+          <div class="feature-box"><strong>3. Guided Derivation</strong>Derive g tan θ = v²/r and the 1 / cos θ load factor (20 pts).</div>
+          <div class="feature-box"><strong>4. Study Review Sheet</strong>Download a complete HTML study guide with diagrams &amp; solutions.</div>
+        </div>
+      </div>
+    `;
+
+    const inp = document.getElementById('studentNameInput');
+    inp.focus();
+    document.getElementById('btnStartLab').onclick = () => {
+      const name = inp.value.trim();
+      if (!name) {
+        inp.style.borderColor = 'var(--danger)';
+        inp.focus();
+        return;
+      }
+      state.studentName = name;
+      state.activeIdx = 1;
+      state.viewIdx = 1;
+      render();
+    };
+  }
+
+  function renderNavBar(stepId) {
+    const idx = STEPS.indexOf(stepId);
+    const canBack = idx > 1;
+    const isDone = !!state.completed[stepId];
+    return `
+      <div class="action-bar">
+        <div class="nav-group">
+          ${canBack ? `<button class="btn-secondary btn-sm" id="btnNavBack">← Previous</button>` : '<span></span>'}
+        </div>
+        <div class="nav-group">
+          ${isDone ? `<button class="btn-primary" id="btnNavNext">Continue →</button>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function wireNavBar(stepId) {
+    const idx = STEPS.indexOf(stepId);
+    const back = document.getElementById('btnNavBack');
+    if (back) {
+      back.onclick = () => {
+        state.viewIdx = Math.max(1, idx - 1);
+        render();
+      };
+    }
+    const next = document.getElementById('btnNavNext');
+    if (next) {
+      next.onclick = () => {
+        state.viewIdx = Math.min(STEPS.length - 1, idx + 1);
+        render();
+      };
+    }
+  }
+
+  function render() {
+    updateHUD();
+    renderNotebook();
+    const main = document.getElementById('mainArea');
+    const stepId = STEPS[state.viewIdx];
+
+    if (stepId === 'welcome') renderWelcome(main);
+    else if (stepId === 'q1') renderQ1(main);
+    else if (stepId === 'q2') renderQ2(main);
+    else if (stepId === 'q3') renderQ3(main);
+    else if (stepId === 'q4') renderQ4(main);
+    else if (stepId === 'q5') renderQ5(main);
+    else if (stepId === 'q6') renderQ6(main);
+    else if (stepId === 'q7') renderQ7(main);
+    else if (BASE_QS.includes(stepId)) renderStage3MC(main, stepId);
+    else if (stepId === 'ecOffer') renderECOffer(main);
+    else if (stepId === 'ecQ') renderECQ(main);
+    else if (stepId === 'win') renderWin(main);
+  }
+
+  document.addEventListener('keydown', (e) => {
+    const stepId = STEPS[state.viewIdx];
+    if (e.key >= '1' && e.key <= '6') {
+      const idx = parseInt(e.key, 10) - 1;
+      const opts = document.querySelectorAll('#mainArea .mc-opt:not(:disabled)');
+      if (opts[idx]) {
+        e.preventDefault();
+        opts[idx].click();
+      }
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (stepId === 'welcome') {
+        document.getElementById('btnStartLab')?.click();
+      } else if (stepId === 'q1') {
+        if (state.completed.q1) document.getElementById('btnNavNext')?.click();
+        else document.getElementById('btnSubmitTheta')?.click();
+      } else if (stepId === 'q2') {
+        if (state.completed.q2) document.getElementById('btnNavNext')?.click();
+        else document.getElementById('btnSubmitQ2')?.click();
+      } else if (['q3','q4','q5','q6','q7'].includes(stepId)) {
+        if (state.completed[stepId]) document.getElementById('btnNavNext')?.click();
+        else document.getElementById('btnCheck' + stepId.toUpperCase())?.click();
+      } else if (BASE_QS.includes(stepId)) {
+        if (state.completed[stepId]) document.getElementById('btnNavNext')?.click();
+        else document.getElementById('btnSubmitMC')?.click();
+      } else if (stepId === 'ecOffer') {
+        document.getElementById('btnAcceptEC')?.click();
+      } else if (stepId === 'ecQ') {
+        if (state.extraCreditAttempted) document.getElementById('btnFinishFromEC')?.click();
+        else document.getElementById('btnSubmitEC')?.click();
+      }
+    }
+  });
+
+  state = createFreshState('', 0);
+  render();
+})();
+</script>
+</body>
+</html>
