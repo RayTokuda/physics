@@ -1,0 +1,3981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wall of Doom — Minimum Velocity Virtual Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --ok: #16a34a;
+      --ok-soft: #f0fdf4;
+      --ok-border: #86efac;
+      --err: #dc2626;
+      --err-soft: #fef2f2;
+      --err-border: #fca5a5;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --amber-border: #fcd34d;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --radius: 14px;
+      --shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* Layout Shell */
+    .app-shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 16px 40px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .topbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Progress Pills */
+    .pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      transition: all 0.15s ease;
+    }
+    .pill.done {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      color: #15803d;
+      cursor: pointer;
+    }
+    .pill.done:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(22,163,74,0.18); }
+    .pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.28);
+    }
+    .pill.viewing {
+      background: var(--purple);
+      border-color: var(--purple);
+      color: #fff;
+    }
+
+    /* Reference Bar */
+    .ref-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 14px;
+      margin-bottom: 14px;
+      font-size: 0.83rem;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .chip.amber {
+      background: var(--amber-soft);
+      border-color: var(--amber-border);
+      color: #92400e;
+    }
+    .chip.mystery {
+      background: var(--purple-soft);
+      border-color: #c4b5fd;
+      color: #5b21b6;
+    }
+    .chip.eq {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      color: #14532d;
+    }
+
+    /* Simulator Card */
+    .sim-card {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      border: 1px solid #1e293b;
+    }
+    .sim-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .sim-title-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .sim-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .sim-badge.grip { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.5); }
+    .sim-badge.slip { background: rgba(239, 68, 68, 0.22); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.55); }
+    .sim-badge.mode { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.45); }
+    .sim-toggle-btn {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .sim-toggle-btn:hover { background: #334155; }
+
+    .sim-canvases {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 780px) {
+      .sim-canvases { grid-template-columns: 1fr; }
+    }
+    .canvas-wrap {
+      position: relative;
+      background: #020617;
+      border: 1px solid #1e293b;
+      border-radius: 11px;
+      overflow: hidden;
+      height: 275px;
+    }
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .canvas-label {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      pointer-events: none;
+    }
+
+    /* Slider & Stopwatch Bar */
+    .sim-controls {
+      margin-top: 12px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 11px;
+      padding: 11px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .slider-block {
+      flex: 1;
+      min-width: 240px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .slider-val {
+      font-family: 'JetBrains Mono', monospace;
+      color: #38bdf8;
+      font-size: 0.95rem;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #38bdf8;
+      cursor: pointer;
+      height: 8px;
+    }
+    .nudge-group {
+      display: flex;
+      gap: 6px;
+    }
+    .nudge-btn {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nudge-btn:hover { background: #334155; }
+
+    /* Stopwatch for EC2 */
+    .stopwatch-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+    }
+    .sw-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #4ade80;
+      min-width: 120px;
+    }
+    .sw-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .sw-laps {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: #cbd5e1;
+      width: 100%;
+    }
+
+    /* Main Panel */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+    .hidden { display: none !important; }
+
+    /* Step Nav Header */
+    .step-nav-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .step-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+    .review-banner {
+      background: var(--purple-soft);
+      border: 1px solid #c4b5fd;
+      color: #4c1d95;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .q-title {
+      margin: 4px 0 8px;
+      font-size: 1.28rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .q-prompt {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+
+    /* Typography for Physics Math (NEVER uppercase!) */
+    .math {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-style: italic;
+      font-weight: 600;
+      text-transform: none !important;
+    }
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 3px;
+      line-height: 1.1;
+      font-size: 0.92em;
+    }
+    .frac .num {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 4px 2px;
+    }
+    .frac .den {
+      padding: 2px 4px 0;
+    }
+    .sqrt {
+      display: inline-flex;
+      align-items: center;
+    }
+    .sqrt-rad {
+      border-top: 1.5px solid currentColor;
+      padding-top: 1px;
+      margin-left: 1px;
+    }
+
+    /* Two-column layout with Pinned FBD */
+    .q-with-fbd {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      .q-with-fbd { grid-template-columns: 1fr; }
+    }
+    .pinned-fbd {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      position: sticky;
+      top: 12px;
+    }
+    .pinned-fbd-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    .pinned-eqs {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .pinned-eq-item {
+      background: var(--ok-soft);
+      border: 1px solid var(--ok-border);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 0.84rem;
+      color: #14532d;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Equation Callout Banner */
+    .eq-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: linear-gradient(135deg, #eff6ff, #f0f9ff);
+      border: 1.5px solid #93c5fd;
+      border-radius: 11px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .eq-banner-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #1e40af;
+      letter-spacing: 0.02em;
+    }
+    .eq-banner-formula {
+      font-size: 1.06rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    /* Vertical Step-by-Step Equation Stack (no inline arrows) */
+    .eq-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin: 8px 0;
+    }
+    .eq-row {
+      display: grid;
+      grid-template-columns: minmax(175px, max-content) 1fr;
+      align-items: center;
+      gap: 14px;
+      padding: 6px 8px;
+      border-radius: 7px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .eq-row:last-child { border-bottom: none; }
+    .eq-math {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.45;
+      white-space: nowrap;
+    }
+    .eq-note {
+      font-size: 0.82rem;
+      color: #475569;
+    }
+    .eq-row.eq-final {
+      background: var(--ok-soft);
+      border: 1.5px solid var(--ok-border);
+      color: #14532d;
+    }
+    .eq-row.eq-final .eq-math { color: #14532d; }
+    @media (max-width: 560px) {
+      .eq-row {
+        grid-template-columns: 1fr;
+        gap: 2px;
+      }
+      .eq-math { white-space: normal; }
+    }
+
+    /* Sub-step Boxes */
+    .sub-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      transition: border-color 0.2s, opacity 0.2s;
+    }
+    .sub-box.locked {
+      border-color: var(--ok-border);
+      background: #fafdfb;
+    }
+    .sub-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 10px;
+      text-transform: none;
+    }
+
+    /* Options & Inputs */
+    .opt-grid {
+      display: grid;
+      gap: 9px;
+    }
+    .opt-grid.two-col {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    @media (max-width: 560px) {
+      .opt-grid.two-col { grid-template-columns: 1fr; }
+    }
+    .opt-btn {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 14px;
+      text-align: left;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .opt-btn:hover:not(:disabled) {
+      border-color: #93c5fd;
+      background: #f8fafc;
+    }
+    .opt-btn.selected {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .opt-btn:disabled {
+      cursor: default;
+      opacity: 0.78;
+    }
+
+    .input-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    input[type="text"], input[type="number"], select {
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 0.96rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input:focus, select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e2e8f0; color: #0f172a; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-success { background: var(--ok); color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-purple:hover { background: #6d28d9; }
+    .btn-sm { padding: 7px 12px; font-size: 0.8rem; }
+    .kbd {
+      font-size: 0.7rem;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: rgba(255,255,255,0.2);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .step-actions {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* Feedback Boxes */
+    .fb {
+      margin-top: 12px;
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-size: 0.89rem;
+      line-height: 1.5;
+    }
+    .fb.ok {
+      background: var(--ok-soft);
+      border: 1.5px solid var(--ok-border);
+      color: #14532d;
+    }
+    .fb.err {
+      background: var(--err-soft);
+      border: 1.5px solid var(--err-border);
+      color: #7f1d1d;
+    }
+    .fb ul { margin: 6px 0 0 18px; padding: 0; }
+    .fb li { margin-bottom: 4px; }
+
+    /* FBD Interactive Builder */
+    .fbd-builder {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+    @media (max-width: 780px) {
+      .fbd-builder { grid-template-columns: 1fr; }
+    }
+    .fbd-canvas-box {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .fbd-slot-grid {
+      display: grid;
+      gap: 10px;
+    }
+    .fbd-slot {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .fbd-slot label {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+    .fbd-slot select {
+      min-width: 195px;
+      padding: 8px 10px;
+      font-size: 0.86rem;
+    }
+
+    /* Results Screen */
+    .score-hero {
+      text-align: center;
+      padding: 20px 14px;
+      background: linear-gradient(135deg, #eff6ff, #f5f3ff);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 14px;
+      margin-bottom: 18px;
+    }
+    .score-big {
+      font-size: 2.6rem;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
+    .score-table th, .score-table td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .score-table th { background: var(--surface-2); font-weight: 700; }
+
+    /* Confetti Overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">W</div>
+        <div>
+          <h1>Wall of Doom — Virtual Physics Lab</h1>
+          <p>Circular Motion, Vertical Friction &amp; Experimental Deduction</p>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div id="progress-pills" class="pills"></div>
+      </div>
+    </header>
+
+    <!-- TOP REFERENCE BAR (Givens + Solved Equations) -->
+    <div id="ref-bar" class="ref-bar hidden">
+      <div id="ref-chips" class="chips"></div>
+      <div id="ref-eqs" class="chips"></div>
+    </div>
+
+    <!-- DUAL CANVAS SIMULATOR -->
+    <section id="sim-card" class="sim-card">
+      <div class="sim-top">
+        <div class="sim-title-group">
+          <span id="sim-mode-badge" class="sim-badge mode">Interactive Barrel Simulator</span>
+          <span id="sim-status-badge" class="sim-badge grip">ON WALL — Sideways</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="view-toggle-btn" class="sim-toggle-btn" type="button">View: Rear (Into Screen ⊗)</button>
+        </div>
+      </div>
+
+      <div class="sim-canvases">
+        <div class="canvas-wrap">
+          <canvas id="barrel-canvas"></canvas>
+          <div id="barrel-label" class="canvas-label">3D Perspective Barrel</div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="cross-canvas"></canvas>
+          <div id="cross-label" class="canvas-label">Cross-Section • Rear View (⊗ Into Screen)</div>
+        </div>
+      </div>
+
+      <div id="sim-controls" class="sim-controls">
+        <!-- Populated dynamically for slider mode or EC2 stopwatch mode -->
+      </div>
+    </section>
+
+    <!-- MAIN QUESTION / CONTENT PANEL -->
+    <main id="main-panel" class="panel"></main>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * SECTION 1: CORE CONFIGURATION, GRADING CONSTANTS & GLOBAL STATE
+     *************************************************************************/
+    const G_EARTH = 9.8;
+    const CORE_MAX_PTS = 15;       // 5(a) + 3(b) + 3(c) + 2(d) + 2(e) = 15 pts
+    const HIDDEN_CUSHION_PTS = 5;  // Applied silently at Results, capped at 15/15
+    const EC_MAX_PTS = 3;          // +3 pts on top of 15/15 (up to 18/15)
+
+    const STEP_ORDER = ['a', 'b', 'c', 'd', 'e', 'ec'];
+
+    const state = {
+      name: '',
+      step: 'welcome',       // Furthest active step: welcome, a, b, c, d, e, ec-offer, ec, results
+      viewStep: 'welcome',   // Currently displayed step (may be an earlier completed step)
+      sc: null,
+      viewDir: 'rear',       // 'rear' (Into Screen ⊗) or 'front' (Out of Screen ⊙)
+      pts: { a: 0, b1: 0, b2: 0, b3: 0, c1: 0, c2: 0, c3: 0, d1: 0, d2: 0, e: 0, ec: 0 },
+      att: { a: 0, b1: 0, b2: 0, b3: 0, c1: 0, c2: 0, c3: 0, d1: 0, d2: 0, e: 0, ec: 0 },
+      done: { a: false, b: false, c: false, d: false, e: false, ec: false },
+      subDone: { b1: false, b2: false, b3: false, c1: false, c2: false, c3: false, d1: false, d2: false },
+      sel: {},               // Temporary option selections
+      savedAns: { fbd: null, d1Val: '', d2Val: '', ecVal: '', eClaim: '', eEvid: '' },
+      reviewLog: {},         // Keyed by part ('a'..'ec') for Back review & Study Guide
+      verifyCode: '',
+      // Live simulator state
+      sim: {
+        v: 8.0,
+        r: 4.0,
+        mu: 0.55,
+        g: G_EARTH,
+        sliderTouched: false,
+        angle: 0,
+        wheelPhase: 0,
+        bank: 1,             // 1 = sideways on wall, 0 = upright on floor
+        gateFlash: 0,
+        lastGateSide: 1,
+        raindrops: Array.from({ length: 45 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          spd: 0.5 + Math.random() * 0.7
+        })),
+        // EC2 Stopwatch
+        swRunning: false,
+        swStart: 0,
+        swElapsed: 0,
+        swLaps: []
+      }
+    };
+
+    // Scoring Helpers
+    const partScore = (p) => {
+      if (p === 'a') return state.pts.a;
+      if (p === 'b') return state.pts.b1 + state.pts.b2 + state.pts.b3;
+      if (p === 'c') return state.pts.c1 + state.pts.c2 + state.pts.c3;
+      if (p === 'd') return state.pts.d1 + state.pts.d2;
+      if (p === 'e') return state.pts.e;
+      if (p === 'ec') return state.pts.ec;
+      return 0;
+    };
+    const partMax = (p) => ({ a: 5, b: 3, c: 3, d: 2, e: 2, ec: EC_MAX_PTS }[p] || 0);
+    const rawCorePoints = () => partScore('a') + partScore('b') + partScore('c') + partScore('d') + partScore('e');
+    const finalCorePoints = () => Math.min(CORE_MAX_PTS, rawCorePoints() + HIDDEN_CUSHION_PTS);
+    const finalTotalPoints = () => finalCorePoints() + state.pts.ec;
+
+    const getPrevStep = (s) => {
+      const map = { b: 'a', c: 'b', d: 'c', e: 'd', 'ec-offer': 'e', ec: 'e', results: state.done.ec ? 'ec' : 'e' };
+      return map[s] || null;
+    };
+    const getNextReviewStep = (s) => {
+      const idx = STEP_ORDER.indexOf(s);
+      if (idx === -1) return null;
+      const next = STEP_ORDER[idx + 1];
+      if (!next) return state.step;
+      if (next === state.step || state.done[next]) return next;
+      return state.step;
+    };
+
+    /*************************************************************************
+     * SECTION 2: SCENARIO GENERATOR (6 MODES + 6 PART-E VARIATIONS + 3 EC)
+     *************************************************************************/
+    const ALL_MODES = [
+      { mode: 'v', target: 'r', label: 'V1A: Vary v → Find r' },
+      { mode: 'v', target: 'mu', label: 'V1B: Vary v → Find μ' },
+      { mode: 'r', target: 'v', label: 'V2A: Vary r → Find v' },
+      { mode: 'r', target: 'mu', label: 'V2B: Vary r → Find μ' },
+      { mode: 'mu', target: 'r', label: 'V3A: Vary μ → Find r' },
+      { mode: 'mu', target: 'v', label: 'V3B: Vary μ → Find v' }
+    ];
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // Fisher-Yates shuffle so correct answers are not always first
+    function shuffleArray(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Cache shuffled option order per scenario so Back/re-render stays stable
+    function getOrderedOptions(groupKey, items) {
+      if (!state.sc) return items;
+      if (!state.sc.mcOrder) state.sc.mcOrder = {};
+      if (!state.sc.mcOrder[groupKey]) {
+        state.sc.mcOrder[groupKey] = shuffleArray(items.map((_, idx) => idx));
+      }
+      return state.sc.mcOrder[groupKey].map(idx => items[idx]);
+    }
+
+    function createScenario(forcedMode = null, forcedTarget = null, forcedEC = null) {
+      const chosen = (forcedMode && forcedTarget)
+        ? ALL_MODES.find(m => m.mode === forcedMode && m.target === forcedTarget) || ALL_MODES[0]
+        : pick(ALL_MODES);
+
+      const m = pick([62, 68, 72, 75, 80, 84, 88]);
+      // Align every mode's slip/grip threshold to an exact slider tick so the rider
+      // stays sideways on the wall AT the threshold solution and falls 1 tick past it.
+      let fixedV = 8.5;
+      let trueR = 4.0;
+      let trueMu = 0.50;
+
+      if (chosen.mode === 'v') {
+        if (chosen.target === 'r') {
+          trueMu = pick([0.40, 0.45, 0.50, 0.55, 0.60, 0.65]);
+          fixedV = pick([7.6, 8.0, 8.4, 8.8, 9.2, 9.6, 10.0]);
+          trueR = (trueMu * fixedV * fixedV) / G_EARTH;
+        } else {
+          trueR = pick([3.4, 3.8, 4.2, 4.6, 5.0, 5.4]);
+          const roughMu = pick([0.42, 0.48, 0.54, 0.60, 0.66]);
+          fixedV = Number(Math.sqrt((G_EARTH * trueR) / roughMu).toFixed(1));
+          trueMu = (G_EARTH * trueR) / (fixedV * fixedV);
+        }
+      } else if (chosen.mode === 'r') {
+        if (chosen.target === 'v') {
+          trueMu = pick([0.42, 0.48, 0.54, 0.60, 0.66]);
+          trueR = pick([3.2, 3.6, 4.0, 4.4, 4.8, 5.2, 5.6]);
+          fixedV = Math.sqrt((G_EARTH * trueR) / trueMu);
+        } else {
+          fixedV = pick([7.5, 8.0, 8.5, 9.0, 9.5, 10.0]);
+          const roughMu = pick([0.42, 0.48, 0.54, 0.60, 0.66]);
+          trueR = Number(((roughMu * fixedV * fixedV) / G_EARTH).toFixed(1));
+          trueMu = (G_EARTH * trueR) / (fixedV * fixedV);
+        }
+      } else {
+        trueMu = pick([0.40, 0.44, 0.48, 0.52, 0.56, 0.60, 0.64, 0.68]);
+        if (chosen.target === 'r') {
+          fixedV = pick([7.6, 8.2, 8.8, 9.4, 10.0]);
+          trueR = (trueMu * fixedV * fixedV) / G_EARTH;
+        } else {
+          trueR = pick([3.4, 3.8, 4.2, 4.6, 5.0]);
+          fixedV = Math.sqrt((G_EARTH * trueR) / trueMu);
+        }
+      }
+
+      // Compute slider range & exact threshold (already aligned to slider step)
+      let sliderCfg;
+      if (chosen.mode === 'v') {
+        const vminExact = fixedV;
+        sliderCfg = {
+          varKey: 'v',
+          varName: 'speed (v)',
+          threshName: 'vₘᵢₙ',
+          unit: 'm/s',
+          min: 3.0,
+          max: Math.max(15.0, Math.ceil(vminExact + 4.5)),
+          step: 0.1,
+          dec: 1,
+          start: Number((vminExact + 2.6).toFixed(1)),
+          threshVal: vminExact
+        };
+      } else if (chosen.mode === 'r') {
+        const rmaxExact = trueR;
+        sliderCfg = {
+          varKey: 'r',
+          varName: 'barrel radius (r)',
+          threshName: 'rₘₐₓ',
+          unit: 'm',
+          min: 1.5,
+          max: Math.max(8.5, Number((rmaxExact + 2.6).toFixed(1))),
+          step: 0.1,
+          dec: 1,
+          start: Number(Math.max(1.8, rmaxExact - 1.6).toFixed(1)),
+          threshVal: rmaxExact
+        };
+      } else {
+        const muminExact = trueMu;
+        sliderCfg = {
+          varKey: 'mu',
+          varName: 'friction coefficient (μ)',
+          threshName: 'μₘᵢₙ',
+          unit: '',
+          min: 0.15,
+          max: 0.95,
+          step: 0.01,
+          dec: 2,
+          start: Number(Math.min(0.90, muminExact + 0.22).toFixed(2)),
+          threshVal: muminExact
+        };
+      }
+
+      // Target metadata
+      const targetMetaMap = {
+        r: { key: 'r', name: 'barrel radius (r)', symHtml: '<span class="math">r</span>', unit: 'm', val: trueR },
+        mu: { key: 'mu', name: 'coefficient of static friction (μ)', symHtml: 'μ', unit: '', val: trueMu },
+        v: { key: 'v', name: 'rider speed (v)', symHtml: '<span class="math">v</span>', unit: 'm/s', val: fixedV }
+      };
+
+      // 6 Conceptual Variations for Part (e)
+      const partEBank = [
+        {
+          id: 'mass',
+          prompt: 'Suppose a second cyclist with <strong>twice the total mass (2<span class="math">m</span>)</strong> rides inside the exact same Wall of Doom barrel (same <span class="math">r</span> and μ). How does the minimum speed <span class="math">v</span><sub>min</sub> required to stay on the wall change?',
+          claims: [
+            { id: 'same', text: 'vₘᵢₙ stays exactly the same.', ok: true },
+            { id: 'inc', text: 'vₘᵢₙ must increase because the cyclist is heavier.', ok: false, why: 'Although downward weight mg doubles, the inward normal force N = mv²/r also doubles at the same speed—so maximum static friction fₛ,ₘₐₓ = μN doubles too!' },
+            { id: 'dec', text: 'vₘᵢₙ decreases because heavier objects have more inertia.', ok: false, why: 'Extra mass scales both downward weight mg and the normal force mv²/r needed for circular motion proportionally, so m cancels out completely.' }
+          ],
+          evids: [
+            { id: 'cancel', text: 'Mass m cancels out of mg/μ = mv²/r, leaving vₘᵢₙ = √(gr/μ) independent of m.', ok: true },
+            { id: 'more_mg', text: 'Greater weight mg needs more upward friction, which only happens if v increases.', ok: false, why: 'Upward friction limit fₛ,ₘₐₓ = μN = μ(mv²/r) automatically doubles when m doubles at the same speed—no extra speed is needed.' },
+            { id: 'less_n', text: 'Heavier riders push less hard against the wall, lowering N.', ok: false, why: 'A heavier rider at the same speed requires a LARGER inward normal force N = mv²/r.' }
+          ]
+        },
+        {
+          id: 'slick',
+          prompt: 'Light rain makes the barrel wall slicker, cutting the coefficient of static friction μ in <strong>half</strong> (μ → μ/2) while <span class="math">r</span> and <span class="math">g</span> stay constant. How does <span class="math">v</span><sub>min</sub> change?',
+          claims: [
+            { id: 'inc', text: 'vₘᵢₙ increases (by a factor of √2).', ok: true },
+            { id: 'dec', text: 'vₘᵢₙ decreases because there is less friction slowing the bike down.', ok: false, why: 'Static friction points UPWARD to hold the rider against gravity—not backward! Less μ means you must press harder into the wall by going faster.' },
+            { id: 'same', text: 'vₘᵢₙ stays the same as long as the radius r does not change.', ok: false, why: 'Look at vₘᵢₙ = √(gr/μ): μ is in the denominator, so reducing μ directly raises vₘᵢₙ.' }
+          ],
+          evids: [
+            { id: 'denom', text: 'With half the μ, supporting mg requires double the normal force (N = mg/μ). Because N = mv²/r, doubling N at fixed r requires doubling v², so vₘᵢₙ increases by √2 (matching vₘᵢₙ = √(gr/μ)).', ok: true },
+            { id: 'double', text: 'Since friction is halved, speed must exactly double (2vₘᵢₙ).', ok: false, why: 'Because N = mv²/r depends on v², doubling N only requires increasing v by √2 ≈ 1.41, not 2.' },
+            { id: 'no_mu', text: 'Friction only acts horizontally, so changing μ does not affect vertical equilibrium.', ok: false, why: 'On a vertical wall, static friction acts vertically upward to balance mg!' }
+          ]
+        },
+        {
+          id: 'radius',
+          prompt: 'Engineers build a wider barrel with <strong>twice the radius (2<span class="math">r</span>)</strong> using the same wall material (same μ). How does the minimum speed <span class="math">v</span><sub>min</sub> change?',
+          claims: [
+            { id: 'inc', text: 'vₘᵢₙ increases (by a factor of √2).', ok: true },
+            { id: 'dec', text: 'vₘᵢₙ decreases because a gentler curve is easier to ride on.', ok: false, why: 'A gentler curve (larger r) produces LESS inward acceleration v²/r at the same speed, which lowers N and lowers upward friction!' },
+            { id: 'same', text: 'vₘᵢₙ stays the same because the wall is still vertical.', ok: false, why: 'Normal force N = mv²/r depends inversely on r, so a wider barrel needs higher speed to maintain the same N.' }
+          ],
+          evids: [
+            { id: 'wider', text: 'Supporting the same weight mg with the same μ still requires N = mg/μ. Because N = mv²/r, doubling r requires doubling v² to produce that same N, so vₘᵢₙ increases by √2 (matching vₘᵢₙ = √(gr/μ)).', ok: true },
+            { id: 'centrif', text: 'A wider barrel creates stronger centrifugal force, so less speed is needed.', ok: false, why: 'Centripetal acceleration aₓ = v²/r is inversely proportional to r—wider curves give smaller inward push at the same speed.' },
+            { id: 'linear', text: 'Doubling r doubles vₘᵢₙ directly because v is proportional to r.', ok: false, why: 'vₘᵢₙ = √(gr/μ) scales with √r, so doubling r multiplies vₘᵢₙ by √2.' }
+          ]
+        },
+        {
+          id: 'moon',
+          prompt: 'Imagine shipping the exact same Wall of Doom barrel (same <span class="math">r</span> and μ) to the <strong>Moon</strong>, where gravitational field strength <span class="math">g</span> is about 1/6 of Earth’s. How does <span class="math">v</span><sub>min</sub> compare to Earth?',
+          claims: [
+            { id: 'dec', text: 'vₘᵢₙ is significantly smaller on the Moon.', ok: true },
+            { id: 'inc', text: 'vₘᵢₙ is larger on the Moon because weaker gravity reduces grip.', ok: false, why: 'On a vertical wall, normal force N = mv²/r comes from circular motion—not gravity! Lower g reduces downward weight mg while N at a given speed stays unchanged.' },
+            { id: 'same', text: 'vₘᵢₙ is the same because circular motion does not depend on gravity.', ok: false, why: 'Upward friction must balance weight mg, so g appears directly inside vₘᵢₙ = √(gr/μ).' }
+          ],
+          evids: [
+            { id: 'lowg', text: 'Smaller g means less downward weight mg to support, and vₘᵢₙ = √(gr/μ) decreases as √g.', ok: true },
+            { id: 'flat', text: 'Since N = mg on the Moon, less gravity cuts normal force and forces higher speed.', ok: false, why: 'N = mg only applies on a horizontal floor! On the vertical wall, N = mv²/r does not depend on g.' },
+            { id: 'cancelg', text: 'Gravity g cancels out just like mass m.', ok: false, why: 'Mass m cancels from mg/μ = mv²/r, but g does NOT cancel because it only appears on the vertical weight side.' }
+          ]
+        },
+        {
+          id: 'faster',
+          prompt: 'A stunt rider is already safely sideways on the wall at <span class="math">v</span><sub>min</sub>, and then pedals faster to <strong>double their speed (2<span class="math">v</span><sub>min</sub>)</strong> while staying at the same height. What happens to the actual static friction force <span class="math">f</span><sub>s</sub> holding them up?',
+          claims: [
+            { id: 'same', text: 'The actual upward static friction fₛ stays equal to mg (while fₛ,ₘₐₓ quadruples).', ok: true },
+            { id: 'quad', text: 'The actual upward static friction fₛ quadruples, launching the rider up the wall.', ok: false, why: 'Static friction is self-adjusting (fₛ ≤ μN): it never exceeds what is needed to prevent slipping! Increasing v raises the MAXIMUM limit fₛ,ₘₐₓ, not the actual fₛ.' },
+            { id: 'drop', text: 'The actual upward static friction fₛ drops to zero because speed holds them up.', ok: false, why: 'Normal force is purely horizontal—gravity mg still pulls down, so upward static friction fₛ = mg is still required.' }
+          ],
+          evids: [
+            { id: 'selfadj', text: 'Vertical equilibrium <span class="math">F</span><sub>net,y</sub> = 0 still requires <span class="math">f</span><sub>s</sub> = <span class="math">mg</span>, even though <span class="math">N</span> = <span class="math">mv</span><sup>2</sup>/<span class="math">r</span> and the limit <span class="math">f</span><sub>s,max</sub> = μ<span class="math">N</span> grow by 4×.', ok: true },
+            { id: 'alwaysmax', text: 'Static friction always equals μN, so quadrupling N quadruples fₛ.', ok: false, why: 'Remember the inequality fₛ ≤ μN! fₛ only equals μN right at the threshold of slipping.' },
+            { id: 'horiz', text: 'Normal force tilts upward at high speed to replace friction.', ok: false, why: 'The wall is strictly vertical, so the normal force N is strictly horizontal.' }
+          ]
+        },
+        {
+          id: 'backpack',
+          prompt: 'Before riding, the bicyclist straps on a <strong>20 kg weighted backpack</strong> (increasing total mass <span class="math">m</span>) while keeping the same barrel radius <span class="math">r</span> and tire friction μ. What happens to the normal force <span class="math">N</span> required at the minimum speed?',
+          claims: [
+            { id: 'inc', text: 'The required normal force N increases, even though vₘᵢₙ stays the same.', ok: true },
+            { id: 'same', text: 'Both N and vₘᵢₙ stay exactly the same because mass cancels out.', ok: false, why: 'Mass cancels out of vₘᵢₙ = √(gr/μ), NOT out of N = mg/μ! Supporting a heavier rider requires a larger normal force.' },
+            { id: 'dec', text: 'N decreases because the backpack pushes downward instead of outward.', ok: false, why: 'More downward weight mg requires more upward friction fₛ = mg, which demands a larger N = mg/μ.' }
+          ],
+          evids: [
+            { id: 'nscale', text: 'From Part (b), N = mg/μ is directly proportional to m, while m cancels in vₘᵢₙ = √(gr/μ).', ok: true },
+            { id: 'mcancel', text: 'Because m cancels in Part (c), no forces in the problem depend on m.', ok: false, why: 'Every individual force (mg, fₛ, and N = mv²/r) scales directly with m; only the threshold speed vₘᵢₙ is independent of m.' },
+            { id: 'vinc', text: 'The rider must ride faster to support the backpack, which is the only reason N increases.', ok: false, why: 'Even at the exact same speed vₘᵢₙ, N = mv²/r automatically increases because m is larger.' }
+          ]
+        }
+      ];
+
+      // 3 Creative Simulator-Driven Extra Credit Challenges
+      const ecType = forcedEC || pick(['ec1', 'ec2', 'ec3']);
+      const ec1R = 4.0;
+      const ec1Mu = 0.50;
+      const ec1VMin = pick([5.4, 6.4, 7.2, 10.0, 10.8, 11.4]);
+      const ec3R = 4.2;
+      const ec3VMin = pick([10.0, 10.6, 11.2, 11.8, 12.6]);
+      const ecData = {
+        type: ecType,
+        // EC1: Exoplanet gravity (aligned to exact 0.1 m/s slider tick)
+        gPlanet: (ec1Mu * ec1VMin * ec1VMin) / ec1R,
+        ec1R,
+        ec1Mu,
+        // EC2: Laser Stopwatch hidden speed (guaranteed > v_min for mu = 0.85)
+        ec2R: pick([3.6, 4.0, 4.4]),
+        ec2V: pick([8.0, 8.6, 9.2, 9.8, 10.4]),
+        // EC3: Mystery rainstorm wall friction (aligned to exact 0.1 m/s slider tick)
+        ec3R,
+        ec3DryMu: 0.65,
+        ec3WetMu: (G_EARTH * ec3R) / (ec3VMin * ec3VMin)
+      };
+
+      const pickedE = pick(partEBank);
+      const partE = {
+        ...pickedE,
+        claims: shuffleArray(pickedE.claims),
+        evids: shuffleArray(pickedE.evids)
+      };
+
+      return {
+        mode: chosen.mode,
+        target: chosen.target,
+        modeLabel: chosen.label,
+        m,
+        r: trueR,
+        mu: trueMu,
+        v: fixedV,
+        sliderCfg,
+        targetMeta: targetMetaMap[chosen.target],
+        partE,
+        ec: ecData,
+        mcOrder: {}
+      };
+    }
+
+    /*************************************************************************
+     * SECTION 3: SIMULATOR PHYSICS & ACTIVE PARAMETERS
+     *************************************************************************/
+    function getActiveSimPhysics() {
+      const sc = state.sc;
+      if (!sc) return { v: 8, r: 4, mu: 0.55, g: G_EARTH, m: 75 };
+      if (state.viewStep === 'ec') {
+        if (sc.ec.type === 'ec1') {
+          return { v: state.sim.v, r: sc.ec.ec1R, mu: sc.ec.ec1Mu, g: sc.ec.gPlanet, m: sc.m };
+        }
+        if (sc.ec.type === 'ec2') {
+          return { v: sc.ec.ec2V, r: sc.ec.ec2R, mu: 0.85, g: G_EARTH, m: sc.m };
+        }
+        if (sc.ec.type === 'ec3') {
+          return { v: state.sim.v, r: sc.ec.ec3R, mu: sc.ec.ec3WetMu, g: G_EARTH, m: sc.m };
+        }
+      }
+      // Normal 6-mode simulator
+      const v = sc.mode === 'v' ? state.sim.v : sc.v;
+      const r = sc.mode === 'r' ? state.sim.r : sc.r;
+      const mu = sc.mode === 'mu' ? state.sim.mu : sc.mu;
+      return { v, r, mu, g: G_EARTH, m: sc.m };
+    }
+
+    function isSimSlipping() {
+      const p = getActiveSimPhysics();
+      const N = (p.m * p.v * p.v) / p.r;
+      const fsMax = p.mu * N;
+      const mg = p.m * p.g;
+      // Small relative tolerance prevents IEEE-754 rounding from making the rider fall at exact equilibrium
+      return fsMax < mg * (1 - 1e-5);
+    }
+
+    function syncSimStartValues() {
+      const sc = state.sc;
+      if (!sc) return;
+      state.sim.v = sc.mode === 'v' ? sc.sliderCfg.start : sc.v;
+      state.sim.r = sc.mode === 'r' ? sc.sliderCfg.start : sc.r;
+      state.sim.mu = sc.mode === 'mu' ? sc.sliderCfg.start : sc.mu;
+      state.sim.g = G_EARTH;
+      state.sim.sliderTouched = false;
+      state.sim.bank = isSimSlipping() ? 0 : 1;
+    }
+
+    function configureSimForEC() {
+      const sc = state.sc;
+      if (!sc) return;
+      state.sim.sliderTouched = false;
+      if (sc.ec.type === 'ec1') {
+        state.sim.v = 13.5;
+      } else if (sc.ec.type === 'ec3') {
+        state.sim.v = 14.5;
+      } else if (sc.ec.type === 'ec2') {
+        state.sim.swRunning = false;
+        state.sim.swElapsed = 0;
+        state.sim.swLaps = [];
+      }
+      state.sim.bank = isSimSlipping() ? 0 : 1;
+    }
+
+    /*************************************************************************
+     * SECTION 4: DUAL-CANVAS RENDERER (3D BARREL + CROSS-SECTION + BANKING)
+     *************************************************************************/
+    function syncCanvasSize(canvas) {
+      if (!canvas) return null;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return null;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.round(rect.width * dpr);
+      const h = Math.round(rect.height * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w: rect.width, h: rect.height };
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, width = 3, head = 9) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 3) return;
+      const ang = Math.atan2(dy, dx);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(ang - 0.42), y2 - head * Math.sin(ang - 0.42));
+      ctx.lineTo(x2 - head * Math.cos(ang + 0.42), y2 - head * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function wallAppearance(mu, isRain) {
+      // Shift visually from icy/glossy blue (low mu) to warm rough wood/grip (high mu)
+      const t = Math.max(0, Math.min(1, (mu - 0.15) / 0.80));
+      if (isRain) {
+        return { base: '#1e3a5f', plank: '#2b527f', edge: '#60a5fa', label: 'Wet Rain Wall' };
+      }
+      const r = Math.round(52 + t * 92);
+      const g = Math.round(98 + t * 14);
+      const b = Math.round(148 - t * 88);
+      return {
+        base: `rgb(${r},${g},${b})`,
+        plank: `rgba(15,23,42,${(0.14 + t * 0.24).toFixed(2)})`,
+        edge: t < 0.35 ? '#93c5fd' : '#d97706',
+        label: t < 0.32 ? 'Slick / Low μ' : t > 0.68 ? 'Rough / High μ' : 'Wood Planks'
+      };
+    }
+
+    function draw3DBarrel(dt) {
+      const canvas = document.getElementById('barrel-canvas');
+      const info = syncCanvasSize(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      const p = getActiveSimPhysics();
+      const bank = state.sim.bank; // 1 = sideways on wall, 0 = upright on floor
+      const isEC2 = state.viewStep === 'ec' && state.sc && state.sc.ec.type === 'ec2';
+      const isEC3 = state.viewStep === 'ec' && state.sc && state.sc.ec.type === 'ec3';
+      const wallCol = wallAppearance(p.mu, isEC3);
+
+      // Background
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#0f172a');
+      bg.addColorStop(1, '#020617');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Scale barrel width smoothly with radius r
+      const rNorm = Math.max(0.55, Math.min(1.22, p.r / 4.4));
+      const rx = Math.min(w * 0.40, 82 + rNorm * 58);
+      const ry = rx * 0.31;
+      const cx = w * 0.5;
+      const topY = h * 0.27;
+      const wallH = h * 0.44;
+      const coveH = 22;
+      const botY = topY + wallH;
+      const floorRx = rx * 0.78;
+      const floorRy = ry * 0.78;
+
+      // Back interior cylinder wall
+      const wallGrad = ctx.createLinearGradient(cx - rx, 0, cx + rx, 0);
+      wallGrad.addColorStop(0, '#0f172a');
+      wallGrad.addColorStop(0.25, wallCol.base);
+      wallGrad.addColorStop(0.5, '#334155');
+      wallGrad.addColorStop(0.75, wallCol.base);
+      wallGrad.addColorStop(1, '#0f172a');
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cx, topY, rx, ry, 0, Math.PI, Math.PI * 2);
+      ctx.lineTo(cx + rx, botY - coveH);
+      ctx.quadraticCurveTo(cx + rx, botY, cx + floorRx, botY + 4);
+      ctx.ellipse(cx, botY + 4, floorRx, floorRy, 0, 0, Math.PI, true);
+      ctx.quadraticCurveTo(cx - rx, botY, cx - rx, botY - coveH);
+      ctx.closePath();
+      ctx.fillStyle = wallGrad;
+      ctx.fill();
+
+      // Vertical plank seams on back wall
+      ctx.strokeStyle = wallCol.plank;
+      ctx.lineWidth = 1.2;
+      for (let i = 1; i < 12; i++) {
+        const th = Math.PI + (i / 12) * Math.PI;
+        const px = cx + Math.cos(th) * rx;
+        const pyTop = topY + Math.sin(th) * ry;
+        const pyBot = botY - coveH + Math.sin(th) * ry;
+        ctx.beginPath();
+        ctx.moveTo(px, pyTop);
+        ctx.lineTo(px, pyBot);
+        ctx.stroke();
+      }
+
+      // Rounded cove highlight rings near base
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(cx, botY - coveH * 0.5, rx * 0.92, ry * 0.92, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Floor ellipse
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(cx, botY + 4, floorRx, floorRy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Center axis line
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+      ctx.beginPath();
+      ctx.moveTo(cx, topY - 14);
+      ctx.lineTo(cx, botY + 4);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // True 3D-to-2D Bicycle & Cyclist Projection (glued to floor -> cove -> vertical wall)
+      const th = state.sim.angle;
+      const baseFloorY = botY + 4;
+      const pitchSin = ry / rx; // Exact vertical foreshortening matching barrel ellipses
+      const cosT = Math.cos(th);
+      const sinT = Math.sin(th);
+      const isFrontHalf = sinT >= 0;
+
+      // Follow the exact floor -> quadratic cove -> vertical wall path with smooth banking angle phi
+      let radPatch, yRing, phi;
+      if (bank <= 0.22) {
+        const u = bank / 0.22;
+        radPatch = floorRx * (0.76 + 0.24 * u);
+        yRing = baseFloorY;
+        phi = 0; // Upright on floor
+      } else if (bank <= 0.68) {
+        const u = (bank - 0.22) / 0.46;
+        const omt = 1 - u;
+        radPatch = omt * omt * floorRx + 2 * omt * u * rx + u * u * (rx - 1);
+        yRing = omt * omt * baseFloorY + 2 * omt * u * botY + u * u * (botY - coveH);
+        phi = u * (Math.PI / 2); // Smoothly banking through rounded cove
+      } else {
+        const u = (bank - 0.68) / 0.32;
+        radPatch = rx - 1;
+        yRing = (botY - coveH) - u * ((botY - coveH) - (botY - wallH * 0.46));
+        phi = Math.PI / 2; // Sideways on vertical wall
+      }
+
+      // Faint orbital track ring at the rider's current elevation for crisp 3D depth cue
+      ctx.save();
+      ctx.setLineDash([4, 5]);
+      ctx.strokeStyle = bank > 0.5 ? 'rgba(56, 189, 248, 0.28)' : 'rgba(248, 113, 113, 0.28)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.ellipse(cx, yRing, radPatch, radPatch * pitchSin, 0, Math.PI, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      const drawRider3D = () => {
+        // Local 3D orthonormal frame at tire contact patch:
+        // eFwd  = forward riding tangent (synchronized with Rear ⊗ / Front ⊙ view toggle)
+        // eUp   = surface normal from tires through bike & rider (up on floor, inward to center on wall)
+        // eSide = lateral axle/handlebar direction (orthogonal to eFwd and eUp)
+        const orbitDir = state.viewDir === 'rear' ? -1 : 1;
+        const eOut = { x: cosT, y: 0, z: sinT };
+        const eIn = { x: -cosT, y: 0, z: -sinT };
+        const eFwd = { x: -orbitDir * sinT, y: 0, z: orbitDir * cosT };
+        const cosP = Math.cos(phi);
+        const sinP = Math.sin(phi);
+        const eUp = { x: sinP * eIn.x, y: cosP, z: sinP * eIn.z };
+        const eSide = { x: cosP * eOut.x, y: sinP, z: cosP * eOut.z };
+
+        const patch = { x: radPatch * cosT, y: baseFloorY - yRing, z: radPatch * sinT };
+        // Subtle foreground/background size scaling around patch (keeps tires locked to wall)
+        const scBike = 0.86 + 0.24 * ((sinT + 1) / 2);
+
+        const pt = (f, u, s = 0) => {
+          const sf = f * scBike;
+          const su = u * scBike;
+          const ss = s * scBike;
+          const x = patch.x + sf * eFwd.x + su * eUp.x + ss * eSide.x;
+          const y = patch.y + sf * eFwd.y + su * eUp.y + ss * eSide.y;
+          const z = patch.z + sf * eFwd.z + su * eUp.z + ss * eSide.z;
+          return { x, y, z, sx: cx + x, sy: baseFloorY - y + z * pitchSin };
+        };
+
+        const prims = [];
+        const addLine = (a, b, color, width) => {
+          prims.push({
+            z: (a.z + b.z) * 0.5,
+            draw: () => {
+              ctx.strokeStyle = color;
+              ctx.lineWidth = width * scBike;
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(a.sx, a.sy);
+              ctx.lineTo(b.sx, b.sy);
+              ctx.stroke();
+            }
+          });
+        };
+
+        // 1. Contact shadows directly on wall/floor beneath tires
+        const shR = pt(-10.5, 0.3, 0);
+        const shF = pt(10.5, 0.3, 0);
+        addLine(shR, shF, 'rgba(2, 6, 23, 0.55)', 4.5);
+
+        // 2. True 3D Foreshortened Wheels with Spinning Spokes
+        const wr = 7.4;
+        const spinAng = state.sim.wheelPhase * Math.PI * 2;
+        const addWheel = (fCenter) => {
+          const ctr = pt(fCenter, wr, 0);
+          const rimPts = [];
+          const segs = 16;
+          for (let i = 0; i < segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            rimPts.push(pt(fCenter + wr * Math.cos(a), wr + wr * Math.sin(a), 0));
+          }
+          const spokes = [];
+          for (let i = 0; i < 4; i++) {
+            const a = spinAng + (i * Math.PI) / 4;
+            spokes.push([
+              pt(fCenter + (wr - 1.2) * Math.cos(a), wr + (wr - 1.2) * Math.sin(a), 0),
+              pt(fCenter - (wr - 1.2) * Math.cos(a), wr - (wr - 1.2) * Math.sin(a), 0)
+            ]);
+          }
+          prims.push({
+            z: ctr.z,
+            draw: () => {
+              // Spokes
+              ctx.strokeStyle = 'rgba(203, 213, 225, 0.55)';
+              ctx.lineWidth = 1.1 * scBike;
+              spokes.forEach(([p1, p2]) => {
+                ctx.beginPath();
+                ctx.moveTo(p1.sx, p1.sy);
+                ctx.lineTo(p2.sx, p2.sy);
+                ctx.stroke();
+              });
+              // Tire loop
+              ctx.strokeStyle = '#0f172a';
+              ctx.lineWidth = 3.6 * scBike;
+              ctx.beginPath();
+              rimPts.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy)));
+              ctx.closePath();
+              ctx.stroke();
+              // Rim highlight
+              ctx.strokeStyle = '#94a3b8';
+              ctx.lineWidth = 1.5 * scBike;
+              ctx.stroke();
+              // Hub
+              ctx.fillStyle = '#e2e8f0';
+              ctx.beginPath();
+              ctx.arc(ctr.sx, ctr.sy, 1.8 * scBike, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
+        };
+        addWheel(-10.5);
+        addWheel(10.5);
+
+        // 3. 3D Diamond Bicycle Frame, Fork, Saddle & Handlebars
+        const RH = pt(-10.5, wr, 0);
+        const FH = pt(10.5, wr, 0);
+        const BB = pt(-1.4, 6.6, 0);
+        const SC = pt(-4.6, 16.5, 0);
+        const HT = pt(7.0, 17.4, 0);
+        const SADDLE_B = pt(-6.8, 18.0, 0);
+        const SADDLE_F = pt(-3.2, 18.0, 0);
+        const HB_L = pt(7.4, 19.2, -5.4);
+        const HB_R = pt(7.4, 19.2, 5.4);
+        const STEM = pt(7.2, 19.2, 0);
+
+        addLine(RH, BB, '#f59e0b', 2.2);
+        addLine(RH, SC, '#f59e0b', 2.0);
+        addLine(BB, SC, '#f59e0b', 2.4);
+        addLine(BB, HT, '#38bdf8', 2.5);
+        addLine(SC, HT, '#38bdf8', 2.4);
+        addLine(HT, FH, '#e2e8f0', 2.2);
+        addLine(HT, STEM, '#cbd5e1', 2.0);
+        addLine(HB_L, HB_R, '#e2e8f0', 2.4);
+        addLine(SADDLE_B, SADDLE_F, '#1e293b', 3.0);
+
+        // 4. Cyclist Legs (animated pedaling), Torso, Arms & Helmet
+        const HIP = pt(-5.4, 19.6, 0);
+        const SH_C = pt(2.4, 28.8, 0);
+        const SH_L = pt(2.4, 28.4, -3.2);
+        const SH_R = pt(2.4, 28.4, 3.2);
+        const HEAD = pt(6.0, 33.4, 0);
+        const VISOR = pt(9.4, 33.2, 0);
+
+        const crank = spinAng * 0.7;
+        const pedL = pt(-1.4 + 3.2 * Math.cos(crank), 6.6 + 3.2 * Math.sin(crank), -2.4);
+        const pedR = pt(-1.4 - 3.2 * Math.cos(crank), 6.6 - 3.2 * Math.sin(crank), 2.4);
+        const kneeL = pt(-1.6 + 1.5 * Math.cos(crank), 13.8 + 1.6 * Math.sin(crank), -2.6);
+        const kneeR = pt(-1.6 - 1.5 * Math.cos(crank), 13.8 - 1.6 * Math.sin(crank), 2.6);
+
+        // Legs
+        addLine(HIP, kneeL, '#93c5fd', 2.6);
+        addLine(kneeL, pedL, '#cbd5e1', 2.2);
+        addLine(HIP, kneeR, '#60a5fa', 2.6);
+        addLine(kneeR, pedR, '#e2e8f0', 2.2);
+
+        // Torso & Jersey
+        addLine(HIP, SH_C, '#2563eb', 5.6);
+        addLine(SH_L, SH_R, '#3b82f6', 3.4);
+
+        // Arms reaching to handlebars
+        addLine(SH_L, HB_L, '#fde68a', 2.2);
+        addLine(SH_R, HB_R, '#fde68a', 2.2);
+
+        // Helmet & forward-facing visor
+        prims.push({
+          z: HEAD.z + 0.5,
+          draw: () => {
+            ctx.fillStyle = bank > 0.5 ? '#22c55e' : '#ef4444';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.4 * scBike;
+            ctx.beginPath();
+            ctx.arc(HEAD.sx, HEAD.sy, 4.6 * scBike, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            // Forward visor directional cue
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 2.0 * scBike;
+            ctx.beginPath();
+            ctx.moveTo(HEAD.sx, HEAD.sy);
+            ctx.lineTo(VISOR.sx, VISOR.sy);
+            ctx.stroke();
+          }
+        });
+
+        // Painter's depth sort (back-to-front by 3D Z coordinate)
+        prims.sort((a, b) => a.z - b.z);
+        ctx.save();
+        prims.forEach(pr => pr.draw());
+        ctx.restore();
+      };
+
+      // Draw rider behind front glass if on back half
+      if (!isFrontHalf) drawRider3D();
+
+      // Translucent front barrel wall
+      ctx.beginPath();
+      ctx.ellipse(cx, topY, rx, ry, 0, 0, Math.PI);
+      ctx.lineTo(cx - rx, botY - coveH);
+      ctx.quadraticCurveTo(cx - rx, botY, cx - floorRx, botY + 4);
+      ctx.ellipse(cx, botY + 4, floorRx, floorRy, 0, Math.PI, 0, true);
+      ctx.quadraticCurveTo(cx + rx, botY, cx + rx, botY - coveH);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.10)';
+      ctx.fill();
+
+      // Top rim ellipse
+      ctx.strokeStyle = wallCol.edge;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.ellipse(cx, topY, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Left & right outer wall edges with rounded corner at bottom
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - rx, topY);
+      ctx.lineTo(cx - rx, botY - coveH);
+      ctx.quadraticCurveTo(cx - rx, botY, cx - floorRx, botY + 4);
+      ctx.moveTo(cx + rx, topY);
+      ctx.lineTo(cx + rx, botY - coveH);
+      ctx.quadraticCurveTo(cx + rx, botY, cx + floorRx, botY + 4);
+      ctx.stroke();
+
+      // Draw rider in front if on front half
+      if (isFrontHalf) {
+        ctx.save();
+        ctx.setLineDash([4, 5]);
+        ctx.strokeStyle = bank > 0.5 ? 'rgba(56, 189, 248, 0.28)' : 'rgba(248, 113, 113, 0.28)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(cx, yRing, radPatch, radPatch * pitchSin, 0, 0, Math.PI);
+        ctx.stroke();
+        ctx.restore();
+        drawRider3D();
+      }
+
+      // EC2 Glowing Green Laser Timing Gate on front center of 3D barrel
+      if (isEC2) {
+        const fl = state.sim.gateFlash;
+        const gateTopY = topY + ry;
+        const gateBotY = botY + 4 + floorRy;
+        const hitY = yRing + radPatch * pitchSin;
+
+        ctx.save();
+        // Soft outer glow beam
+        ctx.strokeStyle = `rgba(74, 222, 128, ${(0.28 + fl * 0.58).toFixed(2)})`;
+        ctx.lineWidth = 6 + fl * 8;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = '#22c55e';
+        ctx.shadowBlur = 10 + fl * 20;
+        ctx.beginPath();
+        ctx.moveTo(cx, gateTopY);
+        ctx.lineTo(cx, gateBotY);
+        ctx.stroke();
+
+        // Crisp core laser beam
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = fl > 0.3 ? '#dcfce7' : '#4ade80';
+        ctx.lineWidth = 2.2 + fl * 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx, gateTopY);
+        ctx.lineTo(cx, gateBotY);
+        ctx.stroke();
+
+        // Top & bottom emitter/sensor pods
+        ctx.fillStyle = fl > 0.3 ? '#bbf7d0' : '#22c55e';
+        ctx.strokeStyle = '#052e16';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(cx, gateTopY, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx, gateBotY, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Trigger ring flash when rider cuts across the beam
+        if (fl > 0.04) {
+          ctx.strokeStyle = `rgba(187, 247, 208, ${(fl * 0.9).toFixed(2)})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(cx, hitY, 6 + (1 - fl) * 20, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Label positioned cleanly below bottom sensor
+        ctx.font = '700 10px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = fl > 0.3 ? '#dcfce7' : '#4ade80';
+        ctx.fillText(fl > 0.25 ? 'GATE TRIGGERED!' : 'TIMING GATE', cx, Math.min(h - 8, gateBotY + 14));
+        ctx.restore();
+      }
+
+      // EC3 Rain streaks
+      if (isEC3) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(147, 197, 253, 0.55)';
+        ctx.lineWidth = 1.4;
+        state.sim.raindrops.forEach(d => {
+          d.y = (d.y + dt * d.spd * 1.4) % 1;
+          const rxp = d.x * w;
+          const ryp = d.y * h;
+          ctx.beginPath();
+          ctx.moveTo(rxp, ryp);
+          ctx.lineTo(rxp - 3, ryp + 11);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      // Radius indicator
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.textAlign = 'right';
+      const hideR = state.sc && state.sc.target === 'r' && state.viewStep !== 'ec' && !state.done.d;
+      ctx.fillText(hideR ? 'r = ? (hidden)' : `r = ${p.r.toFixed(1)} m`, w - 12, h - 10);
+      ctx.restore();
+    }
+
+    function drawCrossSection() {
+      const canvas = document.getElementById('cross-canvas');
+      const info = syncCanvasSize(canvas);
+      if (!info) return;
+      const { ctx, w, h } = info;
+      const p = getActiveSimPhysics();
+      const bank = state.sim.bank; // 1 = sideways on wall, 0 = upright on floor
+      const slipping = isSimSlipping();
+      const isEC3 = state.viewStep === 'ec' && state.sc && state.sc.ec.type === 'ec3';
+      const wallCol = wallAppearance(p.mu, isEC3);
+
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, w, h);
+
+      // Geometry: Center axis on left, vertical wall on right, smooth rounded corner into floor at bottom
+      const centerX = Math.max(44, w * 0.16);
+      const rScale = Math.max(0.75, Math.min(1.12, p.r / 4.4));
+      const wallX = Math.min(w - 34, centerX + (w - centerX - 42) * (0.72 + 0.22 * rScale));
+      const floorY = h - 38;
+      const coveR = 46; // Rounded corner radius between vertical wall and horizontal floor
+
+      // Draw Center of Circle axis
+      ctx.save();
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(centerX, 34);
+      ctx.lineTo(centerX, floorY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Center', centerX, 24);
+      ctx.fillText('of Circle', centerX, 37);
+
+      // Draw Floor + Rounded Cove + Vertical Wall solid structure
+      ctx.beginPath();
+      ctx.moveTo(12, floorY);
+      ctx.lineTo(wallX - coveR, floorY);
+      ctx.arc(wallX - coveR, floorY - coveR, coveR, Math.PI / 2, 0, true);
+      ctx.lineTo(wallX, 28);
+      ctx.lineTo(w, 28);
+      ctx.lineTo(w, h);
+      ctx.lineTo(12, h);
+      ctx.closePath();
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+
+      // Highlighted wall & rounded corner riding surface
+      ctx.strokeStyle = wallCol.edge;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(12, floorY);
+      ctx.lineTo(wallX - coveR, floorY);
+      ctx.arc(wallX - coveR, floorY - coveR, coveR, Math.PI / 2, 0, true);
+      ctx.lineTo(wallX, 28);
+      ctx.stroke();
+
+      // Wall texture hatches (subtle grip lines)
+      ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+      ctx.lineWidth = 1.2;
+      for (let yy = 38; yy < floorY - coveR; yy += 12) {
+        ctx.beginPath();
+        ctx.moveTo(wallX + 3, yy);
+        ctx.lineTo(wallX + 14, yy - 6);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '700 11px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.save();
+      ctx.translate(wallX + 19, (floorY - coveR + 36) / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(`VERTICAL WALL (${wallCol.label})`, 0, 0);
+      ctx.restore();
+
+      // Compute Rider Contact Patch Position along Floor -> Cove -> Vertical Wall
+      // bank in [0, 1]:
+      // 0.0 -> 0.25: riding upright on floor approaching cove
+      // 0.25 -> 0.70: banking smoothly around the rounded corner arc (angle pi/2 -> 0)
+      // 0.70 -> 1.0: climbing straight up the vertical wall sideways
+      let cxPatch, cyPatch, surfaceNormalAngle;
+      // surfaceNormalAngle: direction pointing FROM surface INTO rider
+      // Floor: -pi/2 (UP). Vertical wall: pi (LEFT / INWARD).
+      const wallRideY = Math.max(88, (floorY - coveR) * 0.62);
+
+      if (bank <= 0.25) {
+        const u = bank / 0.25;
+        cxPatch = (wallX - coveR - 46) + u * 46;
+        cyPatch = floorY;
+        surfaceNormalAngle = -Math.PI / 2;
+      } else if (bank <= 0.70) {
+        const u = (bank - 0.25) / 0.45;
+        const arcAng = (Math.PI / 2) * (1 - u); // pi/2 -> 0
+        cxPatch = (wallX - coveR) + coveR * Math.cos(arcAng);
+        cyPatch = (floorY - coveR) + coveR * Math.sin(arcAng);
+        surfaceNormalAngle = -Math.PI / 2 - u * (Math.PI / 2); // -pi/2 -> -pi
+      } else {
+        const u = (bank - 0.70) / 0.30;
+        cxPatch = wallX;
+        cyPatch = (floorY - coveR) - u * ((floorY - coveR) - wallRideY);
+        surfaceNormalAngle = -Math.PI;
+      }
+
+      // Draw Bicyclist & Horizontal Rolling Wheel in local surface frame
+      // In local frame: origin = tire contact patch on surface, +X points INTO rider (normal to surface), +Y points along surface
+      ctx.save();
+      ctx.translate(cxPatch, cyPatch);
+      ctx.rotate(surfaceNormalAngle);
+
+      // 1. Edge-on Rolling Tire (extends along +X from contact patch x=0 to x=44)
+      const tireLen = 42;
+      const tireThick = 14;
+      ctx.fillStyle = '#111827';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(1, -tireThick / 2, tireLen, tireThick, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Perspective-foreshortened rolling tread stripes on the wheel!
+      // Rear View (Into Screen ⊗): visible rear face of tire rolls AWAY from wall (x: 0 -> tireLen)
+      // Front View (Out of Screen ⊙): visible front face of tire rolls TOWARD wall (x: tireLen -> 0)
+      const stripeCount = 8;
+      const dirSign = state.viewDir === 'rear' ? 1 : -1;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(2, -tireThick / 2 + 1, tireLen - 2, tireThick - 2, 4);
+      ctx.clip();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < stripeCount; i++) {
+        // Phase in [0, 1) along semi-circle facing viewer
+        let ph = (i / stripeCount + dirSign * state.sim.wheelPhase) % 1;
+        if (ph < 0) ph += 1;
+        // Cosine foreshortening across visible wheel edge (0 at contact patch, tireLen at opposite edge)
+        const sx = 2 + ((1 - Math.cos(ph * Math.PI)) * 0.5) * (tireLen - 4);
+        const alpha = 0.25 + 0.75 * Math.sin(ph * Math.PI);
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.moveTo(sx, -tireThick / 2);
+        ctx.lineTo(sx, tireThick / 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Metallic rim & hub
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(tireLen * 0.38, -3, tireLen * 0.24, 6);
+
+      // Frame, stays & pedals
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(tireLen * 0.5, 0);
+      ctx.lineTo(tireLen + 20, 0);
+      ctx.stroke();
+
+      // Handlebars (vertical when bike is horizontal on wall)
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(tireLen + 14, -15);
+      ctx.lineTo(tireLen + 14, 15);
+      ctx.stroke();
+
+      // Pedals
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(tireLen * 0.85, -11);
+      ctx.lineTo(tireLen * 0.85, 11);
+      ctx.stroke();
+
+      // Rider body & helmet extending further inward along +X
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.roundRect(tireLen + 12, -10, 22, 20, 7);
+      ctx.fill();
+
+      ctx.fillStyle = bank > 0.75 ? '#22c55e' : '#ef4444';
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(tireLen + 42, 0, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Center of Mass in world coordinates for vectors
+      const comDist = 54;
+      const comX = cxPatch + Math.cos(surfaceNormalAngle) * comDist;
+      const comY = cyPatch + Math.sin(surfaceNormalAngle) * comDist;
+
+      // Velocity direction symbol (⊗ or ⊙) positioned cleanly near top-left of bike
+      const symX = Math.max(centerX + 34, comX - 30);
+      const symY = Math.max(54, comY - 40);
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.fillStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(symX, symY, 10, 0, Math.PI * 2);
+      ctx.stroke();
+      if (state.viewDir === 'rear') {
+        ctx.beginPath();
+        ctx.moveTo(symX - 5.5, symY - 5.5);
+        ctx.lineTo(symX + 5.5, symY + 5.5);
+        ctx.moveTo(symX + 5.5, symY - 5.5);
+        ctx.lineTo(symX - 5.5, symY + 5.5);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(symX, symY, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.font = '700 11px Inter, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(state.viewDir === 'rear' ? 'v (into screen)' : 'v (out of screen)', symX + 15, symY + 4);
+      ctx.restore();
+
+      // Cleanly separated centripetal acceleration arrow a_x (inward) — NO OVERLAP!
+      if (bank > 0.72) {
+        const axY = Math.max(66, comY - 62);
+        const axStart = Math.min(wallX - 42, comX + 18);
+        const axEnd = Math.max(centerX + 26, axStart - 56);
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        drawArrow(ctx, axStart, axY, axEnd, axY, '#c084fc', 2.4, 8);
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#d8b4fe';
+        ctx.font = '700 11px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('aₓ', (axStart + axEnd) / 2, axY - 17);
+        ctx.font = '600 10px Inter, sans-serif';
+        ctx.fillText('(inward)', (axStart + axEnd) / 2, axY - 5);
+        ctx.restore();
+      }
+
+      // Live Force Vectors (shown once Part (a) is solved!)
+      if (state.done.a) {
+        const mg = p.m * p.g;
+        const N = (p.m * p.v * p.v) / p.r;
+        const fsMax = p.mu * N;
+        const mgLen = 44;
+
+        if (bank > 0.75) {
+          // Sideways on vertical wall
+          const nLen = Math.max(24, Math.min(82, (N / mg) * 34));
+          const fsLen = Math.max(18, Math.min(54, (Math.min(fsMax, mg) / mg) * mgLen));
+          const fsCol = slipping ? '#ef4444' : '#22c55e';
+
+          // Normal force N inward from wall-tire contact patch
+          drawArrow(ctx, cxPatch - 2, cyPatch, cxPatch - nLen, cyPatch, '#38bdf8', 3.2, 9);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '700 12px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('N', cxPatch - nLen - 11, cyPatch + 4);
+
+          // Static friction f_s upward along wall
+          drawArrow(ctx, cxPatch - 4, cyPatch - 2, cxPatch - 4, cyPatch - fsLen, fsCol, 3.2, 9);
+          ctx.fillStyle = fsCol;
+          ctx.textAlign = 'right';
+          ctx.fillText(slipping ? 'fₛ (too small!)' : 'fₛ', cxPatch - 12, cyPatch - fsLen + 4);
+
+          // Weight mg downward from CoM
+          drawArrow(ctx, comX, comY + 6, comX, comY + 6 + mgLen, '#f97316', 3.2, 9);
+          ctx.fillStyle = '#fb923c';
+          ctx.textAlign = 'left';
+          ctx.fillText('mg', comX + 8, comY + mgLen + 4);
+        } else if (bank < 0.25) {
+          // Upright on floor
+          drawArrow(ctx, cxPatch, cyPatch - 2, cxPatch, cyPatch - 46, '#38bdf8', 3, 8);
+          ctx.fillStyle = '#38bdf8';
+          ctx.font = '700 11px Georgia, serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('N (floor)', cxPatch - 10, cyPatch - 38);
+
+          drawArrow(ctx, comX, comY + 6, comX, comY + 46, '#f97316', 3, 8);
+          ctx.fillStyle = '#fb923c';
+          ctx.textAlign = 'left';
+          ctx.fillText('mg', comX + 10, comY + 40);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    let lastFrameTs = null;
+    function animationLoop(ts) {
+      if (lastFrameTs === null) lastFrameTs = ts;
+      const dt = Math.min(0.05, (ts - lastFrameTs) / 1000);
+      lastFrameTs = ts;
+
+      if (state.sc) {
+        const p = getActiveSimPhysics();
+        const slipping = isSimSlipping();
+        const targetBank = slipping ? 0 : 1;
+        // Smooth upright <-> sideways banking transition
+        const bankRate = 2.6;
+        if (Math.abs(state.sim.bank - targetBank) < bankRate * dt) {
+          state.sim.bank = targetBank;
+        } else {
+          state.sim.bank += Math.sign(targetBank - state.sim.bank) * bankRate * dt;
+        }
+
+        // True angular velocity omega = v / r (exact real time for EC2 stopwatch!)
+        const omega = p.v / p.r;
+        const orbitDir = state.viewDir === 'rear' ? -1 : 1;
+        const prevSin = Math.sin(state.sim.angle - Math.PI / 2);
+        state.sim.angle += orbitDir * omega * dt;
+        const currSin = Math.sin(state.sim.angle - Math.PI / 2);
+
+        // Detect crossing front laser gate (theta ~ pi/2 -> cos(theta) changes sign while sin(theta) > 0)
+        const gateSide = Math.cos(state.sim.angle) >= 0 ? 1 : -1;
+        if (Math.sin(state.sim.angle) > 0.5 && gateSide !== state.sim.lastGateSide) {
+          state.sim.gateFlash = 1.0;
+        }
+        state.sim.lastGateSide = gateSide;
+        state.sim.gateFlash = Math.max(0, state.sim.gateFlash - dt * 3.5);
+
+        // Wheel tread rolling speed proportional to v
+        state.sim.wheelPhase = (state.sim.wheelPhase + dt * (p.v * 0.24)) % 1;
+
+        // Live status badge
+        const statusEl = document.getElementById('sim-status-badge');
+        if (statusEl) {
+          if (slipping) {
+            statusEl.className = 'sim-badge slip';
+            statusEl.textContent = 'ON FLOOR — Upright (fₛ,ₘₐₓ < mg)';
+          } else {
+            statusEl.className = 'sim-badge grip';
+            statusEl.textContent = 'ON WALL — Sideways (fₛ,ₘₐₓ ≥ mg)';
+          }
+        }
+
+        // Live stopwatch update for EC2
+        if (state.sim.swRunning) {
+          const swEl = document.getElementById('sw-display');
+          if (swEl) {
+            const elapsed = state.sim.swElapsed + (performance.now() - state.sim.swStart) / 1000;
+            swEl.textContent = `${elapsed.toFixed(2)} s`;
+          }
+        }
+
+        draw3DBarrel(dt);
+        drawCrossSection();
+      }
+      requestAnimationFrame(animationLoop);
+    }
+
+    /*************************************************************************
+     * SECTION 5: SIMULATOR CONTROLS, REFERENCE BAR & DEBUG BAR
+     *************************************************************************/
+    function renderSimControls() {
+      const box = document.getElementById('sim-controls');
+      const modeBadge = document.getElementById('sim-mode-badge');
+      const sc = state.sc;
+      if (!box || !sc) return;
+
+      // Special controls for Extra Credit modes
+      if (state.viewStep === 'ec') {
+        if (sc.ec.type === 'ec2') {
+          modeBadge.textContent = 'Extra Credit — 3D Laser Stopwatch';
+          box.innerHTML = `
+            <div class="stopwatch-bar">
+              <div>
+                <div style="font-size:0.75rem;color:#94a3b8;font-weight:700;">LAB STOPWATCH (Speed Readout Masked: ??? m/s)</div>
+                <div id="sw-display" class="sw-time">${state.sim.swElapsed.toFixed(2)} s</div>
+              </div>
+              <div class="sw-btns">
+                <button id="sw-start" class="btn btn-success btn-sm" type="button">${state.sim.swRunning ? 'Pause' : 'Start'}</button>
+                <button id="sw-lap" class="btn btn-primary btn-sm" type="button">Record Lap</button>
+                <button id="sw-reset" class="btn btn-secondary btn-sm" type="button">Reset</button>
+              </div>
+              <div id="sw-laps" class="sw-laps">${state.sim.swLaps.length ? 'Laps: ' + state.sim.swLaps.map((t, i) => `#${i + 1}: ${t.toFixed(2)}s`).join(' • ') : 'Tip: Time 3–5 full passes across the green Laser Timing Gate and divide by the number of laps to get an accurate period T!'}</div>
+            </div>
+          `;
+          document.getElementById('sw-start').onclick = () => {
+            if (state.sim.swRunning) {
+              state.sim.swElapsed += (performance.now() - state.sim.swStart) / 1000;
+              state.sim.swRunning = false;
+            } else {
+              state.sim.swStart = performance.now();
+              state.sim.swRunning = true;
+            }
+            renderSimControls();
+          };
+          document.getElementById('sw-lap').onclick = () => {
+            const cur = state.sim.swRunning
+              ? state.sim.swElapsed + (performance.now() - state.sim.swStart) / 1000
+              : state.sim.swElapsed;
+            if (cur > 0.05) {
+              state.sim.swLaps.push(cur);
+              renderSimControls();
+            }
+          };
+          document.getElementById('sw-reset').onclick = () => {
+            state.sim.swRunning = false;
+            state.sim.swElapsed = 0;
+            state.sim.swLaps = [];
+            renderSimControls();
+          };
+          return;
+        }
+
+        // EC1 & EC3 use a speed sweep slider
+        const isEC1 = sc.ec.type === 'ec1';
+        modeBadge.textContent = isEC1 ? 'Extra Credit — Mystery Exoplanet Gravity' : 'Extra Credit — Mystery Rainstorm Friction';
+        const curV = state.sim.v;
+        box.innerHTML = `
+          <div class="slider-block">
+            <div class="slider-head">
+              <span>Experiment Slider: Bicycle Speed (<span class="math">v</span>)</span>
+              <span id="slider-val-lbl" class="slider-val">${curV.toFixed(1)} m/s</span>
+            </div>
+            <input id="sim-slider" type="range" min="3.0" max="18.0" step="0.1" value="${curV.toFixed(1)}" />
+          </div>
+          <div class="nudge-group">
+            <button id="nudge-dn" class="nudge-btn" type="button">−0.1</button>
+            <button id="nudge-up" class="nudge-btn" type="button">+0.1</button>
+          </div>
+        `;
+        const sl = document.getElementById('sim-slider');
+        const upd = (val) => {
+          state.sim.v = Number(Math.max(3.0, Math.min(18.0, Number(val))).toFixed(1));
+          state.sim.sliderTouched = true;
+          sl.value = state.sim.v.toFixed(1);
+          document.getElementById('slider-val-lbl').textContent = `${state.sim.v.toFixed(1)} m/s`;
+        };
+        sl.oninput = (e) => upd(e.target.value);
+        document.getElementById('nudge-dn').onclick = () => upd(state.sim.v - 0.1);
+        document.getElementById('nudge-up').onclick = () => upd(state.sim.v + 0.1);
+        return;
+      }
+
+      // Standard 3-version simulator slider
+      const cfg = sc.sliderCfg;
+      const curVal = cfg.varKey === 'v' ? state.sim.v : cfg.varKey === 'r' ? state.sim.r : state.sim.mu;
+      const modeNameMap = { v: 'Version 1: Vary Speed (v)', r: 'Version 2: Vary Radius (r)', mu: 'Version 3: Vary Friction (μ)' };
+      modeBadge.textContent = modeNameMap[sc.mode];
+
+      box.innerHTML = `
+        <div class="slider-block">
+          <div class="slider-head">
+            <span>Vary ${cfg.varName}</span>
+            <span id="slider-val-lbl" class="slider-val">${curVal.toFixed(cfg.dec)} ${cfg.unit}</span>
+          </div>
+          <input id="sim-slider" type="range" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${curVal.toFixed(cfg.dec)}" />
+        </div>
+        <div class="nudge-group">
+          <button id="nudge-dn" class="nudge-btn" type="button">−${cfg.step}</button>
+          <button id="nudge-up" class="nudge-btn" type="button">+${cfg.step}</button>
+        </div>
+      `;
+      const sl = document.getElementById('sim-slider');
+      const upd = (val) => {
+        const clamped = Number(Math.max(cfg.min, Math.min(cfg.max, Number(val))).toFixed(cfg.dec));
+        if (cfg.varKey === 'v') state.sim.v = clamped;
+        else if (cfg.varKey === 'r') state.sim.r = clamped;
+        else state.sim.mu = clamped;
+        state.sim.sliderTouched = true;
+        sl.value = clamped.toFixed(cfg.dec);
+        document.getElementById('slider-val-lbl').textContent = `${clamped.toFixed(cfg.dec)} ${cfg.unit}`;
+      };
+      sl.oninput = (e) => upd(e.target.value);
+      document.getElementById('nudge-dn').onclick = () => upd((cfg.varKey === 'v' ? state.sim.v : cfg.varKey === 'r' ? state.sim.r : state.sim.mu) - cfg.step);
+      document.getElementById('nudge-up').onclick = () => upd((cfg.varKey === 'v' ? state.sim.v : cfg.varKey === 'r' ? state.sim.r : state.sim.mu) + cfg.step);
+    }
+
+    function getSolvedUnknownHtml(sc, rich = false) {
+      if (sc.target === 'r') {
+        return rich
+          ? `<span class="math">r</span> = <span class="frac"><span class="num">μ<span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">g</span></span></span>`
+          : `r = μv² / g`;
+      }
+      if (sc.target === 'mu') {
+        return rich
+          ? `μ = <span class="frac"><span class="num"><span class="math">gr</span></span><span class="den"><span class="math">v</span><sup>2</sup></span></span>`
+          : `μ = gr / v²`;
+      }
+      return rich
+        ? `<span class="math">v</span> = <span class="sqrt">√<span class="sqrt-rad"><span class="frac"><span class="num"><span class="math">gr</span></span><span class="den">μ</span></span></span></span>`
+        : `v = √(gr / μ)`;
+    }
+
+    // Stacked vertical derivation helpers (one equation per line, no right arrows)
+    function buildPartBStackHtml() {
+      return `
+        <div class="eq-stack">
+          <div class="eq-row"><span class="eq-math"><span class="math">F</span><sub>net,y</sub> = 0</span><span class="eq-note">Vertical equilibrium (+y up)</span></div>
+          <div class="eq-row"><span class="eq-math"><span class="math">f</span><sub>s,max</sub> − <span class="math">mg</span> = 0</span><span class="eq-note">Vertical forces from FBD</span></div>
+          <div class="eq-row"><span class="eq-math">μ<span class="math">N</span> − <span class="math">mg</span> = 0</span><span class="eq-note">Substitute <span class="math">f</span><sub>s,max</sub> = μ<span class="math">N</span></span></div>
+          <div class="eq-row"><span class="eq-math">μ<span class="math">N</span> = <span class="math">mg</span></span><span class="eq-note">Add <span class="math">mg</span> to both sides</span></div>
+          <div class="eq-row eq-final"><span class="eq-math"><span class="math">N</span> = <span class="frac"><span class="num"><span class="math">mg</span></span><span class="den">μ</span></span></span><span class="eq-note">Divide both sides by μ</span></div>
+        </div>
+      `;
+    }
+
+    function buildPartCStackHtml(sc) {
+      let solveRows = '';
+      if (sc.target === 'r') {
+        solveRows = `
+          <div class="eq-row"><span class="eq-math"><span class="math">gr</span> = μ<span class="math">v</span><sup>2</sup></span><span class="eq-note">Cross-multiply</span></div>
+          <div class="eq-row eq-final"><span class="eq-math"><span class="math">r</span> = <span class="frac"><span class="num">μ<span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">g</span></span></span></span><span class="eq-note">Divide both sides by <span class="math">g</span></span></div>
+        `;
+      } else if (sc.target === 'mu') {
+        solveRows = `
+          <div class="eq-row"><span class="eq-math"><span class="math">gr</span> = μ<span class="math">v</span><sup>2</sup></span><span class="eq-note">Cross-multiply</span></div>
+          <div class="eq-row eq-final"><span class="eq-math">μ = <span class="frac"><span class="num"><span class="math">gr</span></span><span class="den"><span class="math">v</span><sup>2</sup></span></span></span><span class="eq-note">Divide both sides by <span class="math">v</span><sup>2</sup></span></div>
+        `;
+      } else {
+        solveRows = `
+          <div class="eq-row"><span class="eq-math"><span class="math">v</span><sup>2</sup> = <span class="frac"><span class="num"><span class="math">gr</span></span><span class="den">μ</span></span></span><span class="eq-note">Multiply both sides by <span class="math">r</span></span></div>
+          <div class="eq-row eq-final"><span class="eq-math"><span class="math">v</span> = <span class="sqrt">√<span class="sqrt-rad"><span class="frac"><span class="num"><span class="math">gr</span></span><span class="den">μ</span></span></span></span></span><span class="eq-note">Take the positive square root</span></div>
+        `;
+      }
+      return `
+        <div class="eq-stack">
+          <div class="eq-row"><span class="eq-math"><span class="math">F</span><sub>net,x</sub> = <span class="math">ma</span><sub>x</sub></span><span class="eq-note">Radial Newton’s 2nd Law (+x inward)</span></div>
+          <div class="eq-row"><span class="eq-math"><span class="math">N</span> = <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span></span><span class="eq-note">Use <span class="math">a</span><sub>x</sub> = <span class="math">v</span><sup>2</sup> / <span class="math">r</span></span></div>
+          <div class="eq-row"><span class="eq-math"><span class="frac"><span class="num"><span class="math">mg</span></span><span class="den">μ</span></span> = <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span></span><span class="eq-note">Substitute <span class="math">N</span> = <span class="math">mg</span> / μ from Part (b)</span></div>
+          <div class="eq-row"><span class="eq-math"><span class="frac"><span class="num"><span class="math">g</span></span><span class="den">μ</span></span> = <span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span></span><span class="eq-note">Cancel mass <span class="math">m</span> from both sides</span></div>
+          ${solveRows}
+        </div>
+      `;
+    }
+
+    function updateTopBars() {
+      const sc = state.sc;
+      // 1. Progress Pills
+      const pillsEl = document.getElementById('progress-pills');
+      if (pillsEl) {
+        if (state.step === 'welcome') {
+          pillsEl.innerHTML = '';
+        } else {
+          const items = [
+            { id: 'a', lbl: 'a' },
+            { id: 'b', lbl: 'b' },
+            { id: 'c', lbl: 'c' },
+            { id: 'd', lbl: 'd' },
+            { id: 'e', lbl: 'e' }
+          ];
+          if (state.step === 'ec' || state.done.ec) items.push({ id: 'ec', lbl: 'EC' });
+          pillsEl.innerHTML = items.map(it => {
+            const isViewing = state.viewStep === it.id && state.viewStep !== state.step;
+            const isActive = state.step === it.id && state.viewStep === it.id;
+            const isDone = state.done[it.id];
+            const cls = isViewing ? 'pill viewing' : isActive ? 'pill active' : isDone ? 'pill done' : 'pill';
+            return `<button class="${cls}" type="button" data-jump="${it.id}" ${isDone || isActive ? '' : 'disabled'}>${it.lbl}${isDone ? ' ✓' : ''}</button>`;
+          }).join('');
+          pillsEl.querySelectorAll('button[data-jump]').forEach(btn => {
+            btn.onclick = () => {
+              const target = btn.getAttribute('data-jump');
+              if (state.done[target] || target === state.step) {
+                state.viewStep = target;
+                renderStep();
+              }
+            };
+          });
+        }
+      }
+
+      // 2. Reference Bar (Givens + Solved Equations)
+      const refBar = document.getElementById('ref-bar');
+      const refChips = document.getElementById('ref-chips');
+      const refEqs = document.getElementById('ref-eqs');
+      if (refBar && sc) {
+        if (state.step === 'welcome') {
+          refBar.classList.add('hidden');
+        } else {
+          refBar.classList.remove('hidden');
+          const chips = [];
+          chips.push(`<span class="chip"><span class="math">m</span> = ${sc.m} kg</span>`);
+          chips.push(`<span class="chip"><span class="math">g</span> = ${G_EARTH} m/s²</span>`);
+          if (sc.mode !== 'r') {
+            chips.push(sc.target === 'r'
+              ? `<span class="chip mystery"><span class="math">r</span> = ? (Hidden Unknown)</span>`
+              : `<span class="chip"><span class="math">r</span> = ${sc.r.toFixed(1)} m</span>`);
+          } else {
+            chips.push(`<span class="chip amber"><span class="math">r</span> = Sim Slider</span>`);
+          }
+          if (sc.mode !== 'mu') {
+            chips.push(sc.target === 'mu'
+              ? `<span class="chip mystery">μ = ? (Hidden Unknown)</span>`
+              : `<span class="chip">μ = ${sc.mu.toFixed(2)}</span>`);
+          } else {
+            chips.push(`<span class="chip amber">μ = Sim Slider</span>`);
+          }
+          if (sc.mode !== 'v') {
+            chips.push(sc.target === 'v'
+              ? `<span class="chip mystery"><span class="math">v</span> = ? (Hidden Unknown)</span>`
+              : `<span class="chip"><span class="math">v</span> = ${sc.v.toFixed(1)} m/s</span>`);
+          } else {
+            chips.push(`<span class="chip amber"><span class="math">v</span> = Sim Slider</span>`);
+          }
+          refChips.innerHTML = chips.join('');
+
+          const eqs = [];
+          if (state.done.b) eqs.push(`<span class="chip eq">Part (b): <span class="math">N</span> = <span class="math">mg</span>/μ</span>`);
+          if (state.done.c) eqs.push(`<span class="chip eq">Part (c): ${getSolvedUnknownHtml(sc, false)}</span>`);
+          refEqs.innerHTML = eqs.join('');
+        }
+      }
+    }
+
+    /*************************************************************************
+     * SECTION 6: SVG FREE BODY DIAGRAM & PINNED SIDEBAR HELPERS
+     *************************************************************************/
+    function buildRearViewFBDSvg(sel = { up: 'fs', down: 'mg', left: 'N', right: 'none', ax: 'left' }, compact = false) {
+      const lbl = {
+        fs: 'f<tspan dy="3" font-size="9.5">s,max</tspan>',
+        N: 'N',
+        mg: 'mg',
+        fc: 'F<tspan dy="3" font-size="9.5">c</tspan>',
+        fcent: 'F<tspan dy="3" font-size="9">centrifugal</tspan>',
+        none: ''
+      };
+      const col = { fs: '#16a34a', N: '#2563eb', mg: '#ea580c', fc: '#9333ea', fcent: '#dc2626', none: 'transparent' };
+      const w = compact ? 240 : 300;
+      const h = compact ? 210 : 250;
+      const cx = w * 0.50;
+      const cy = h * 0.54;
+      const L = compact ? 52 : 64;
+
+      let arrows = '';
+      if (sel.up && sel.up !== 'none') {
+        arrows += `<line x1="${cx}" y1="${cy - 10}" x2="${cx}" y2="${cy - L}" stroke="${col[sel.up]}" stroke-width="3.5" marker-end="url(#arr-${sel.up})"/>
+                   <text x="${cx + 10}" y="${cy - L + 10}" fill="${col[sel.up]}" font-size="13" font-weight="700" font-style="italic">${lbl[sel.up]}</text>`;
+      }
+      if (sel.down && sel.down !== 'none') {
+        arrows += `<line x1="${cx}" y1="${cy + 10}" x2="${cx}" y2="${cy + L}" stroke="${col[sel.down]}" stroke-width="3.5" marker-end="url(#arr-${sel.down})"/>
+                   <text x="${cx + 10}" y="${cy + L - 2}" fill="${col[sel.down]}" font-size="13" font-weight="700" font-style="italic">${lbl[sel.down]}</text>`;
+      }
+      if (sel.left && sel.left !== 'none') {
+        arrows += `<line x1="${cx - 10}" y1="${cy}" x2="${cx - L}" y2="${cy}" stroke="${col[sel.left]}" stroke-width="3.5" marker-end="url(#arr-${sel.left})"/>
+                   <text x="${cx - L - 4}" y="${cy - 9}" fill="${col[sel.left]}" font-size="13" font-weight="700" font-style="italic" text-anchor="middle">${lbl[sel.left]}</text>`;
+      }
+      if (sel.right && sel.right !== 'none') {
+        arrows += `<line x1="${cx + 10}" y1="${cy}" x2="${cx + L}" y2="${cy}" stroke="${col[sel.right]}" stroke-width="3.5" marker-end="url(#arr-${sel.right})"/>
+                   <text x="${cx + L + 2}" y="${cy - 9}" fill="${col[sel.right]}" font-size="12" font-weight="700" font-style="italic" text-anchor="middle">${lbl[sel.right]}</text>`;
+      }
+
+      // Centripetal acceleration indicator
+      let axSvg = '';
+      if (sel.ax === 'left') {
+        axSvg = `<line x1="${cx + 18}" y1="28" x2="${cx - 34}" y2="28" stroke="#7c3aed" stroke-width="2.5" stroke-dasharray="5,3" marker-end="url(#arr-ax)"/>
+                 <text x="${cx - 8}" y="19" fill="#7c3aed" font-size="11.5" font-weight="800" text-anchor="middle">aₓ (inward)</text>`;
+      } else if (sel.ax === 'right') {
+        axSvg = `<line x1="${cx - 18}" y1="28" x2="${cx + 34}" y2="28" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="5,3" marker-end="url(#arr-fcent)"/>
+                 <text x="${cx + 8}" y="19" fill="#dc2626" font-size="11.5" font-weight="800" text-anchor="middle">aₓ (outward)</text>`;
+      } else if (sel.ax === 'up') {
+        axSvg = `<text x="${cx}" y="22" fill="#dc2626" font-size="11" font-weight="800" text-anchor="middle">aₓ ↑ (upward)</text>`;
+      } else if (sel.ax === 'zero') {
+        axSvg = `<text x="${cx}" y="22" fill="#dc2626" font-size="11" font-weight="800" text-anchor="middle">aₓ = 0</text>`;
+      }
+
+      return `
+        <svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:${w}px;display:block;margin:0 auto;font-family:Inter,sans-serif;">
+          <defs>
+            ${Object.entries(col).filter(([k]) => k !== 'none').map(([k, c]) =>
+              `<marker id="arr-${k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${c}"/></marker>`
+            ).join('')}
+            <marker id="arr-ax" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed"/></marker>
+          </defs>
+          <!-- Reference Wall & Center Axis -->
+          <rect x="${w - 22}" y="14" width="16" height="${h - 28}" rx="4" fill="#cbd5e1" stroke="#64748b" stroke-width="1.2"/>
+          <text x="${w - 14}" y="${h / 2}" fill="#334155" font-size="9.5" font-weight="800" text-anchor="middle" transform="rotate(-90 ${w - 14} ${h / 2})">WALL</text>
+          <line x1="18" y1="18" x2="18" y2="${h - 18}" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4,4"/>
+          <text x="23" y="${h - 12}" fill="#64748b" font-size="9.5" font-weight="700">Center</text>
+          <!-- Axes -->
+          <text x="${cx}" y="${h - 6}" fill="#64748b" font-size="9.5" font-weight="700" text-anchor="middle">+x Inward (Left) • +y Up</text>
+          ${axSvg}
+          <!-- Rider Dot -->
+          <circle cx="${cx}" cy="${cy}" r="8.5" fill="#0f172a"/>
+          ${arrows}
+        </svg>
+      `;
+    }
+
+    function buildPinnedFBDHtml() {
+      const sc = state.sc;
+      let eqHtml = '';
+      if (state.done.b) {
+        eqHtml += `<div class="pinned-eq-item"><span>Part (b)</span><strong><span class="math">N</span> = <span class="math">mg</span> / μ</strong></div>`;
+      }
+      if (state.done.c) {
+        eqHtml += `<div class="pinned-eq-item"><span>Part (c)</span><strong>${getSolvedUnknownHtml(sc, true)}</strong></div>`;
+      }
+      return `
+        <aside class="pinned-fbd">
+          <div class="pinned-fbd-title">Verified Reference FBD (Part a)</div>
+          ${buildRearViewFBDSvg({ up: 'fs', down: 'mg', left: 'N', right: 'none', ax: 'left' }, true)}
+          ${eqHtml ? `<div class="pinned-eqs">${eqHtml}</div>` : ''}
+        </aside>
+      `;
+    }
+
+    function buildNavHeaderHtml(tagText, subText) {
+      const prev = getPrevStep(state.viewStep);
+      const backBtn = prev
+        ? `<button id="nav-back-btn" class="btn btn-secondary btn-sm" type="button">← Back</button>`
+        : `<span></span>`;
+      return `
+        <div class="step-nav-header">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            ${backBtn}
+            <span class="step-tag">${tagText}</span>
+          </div>
+          <span style="font-size:0.82rem;font-weight:700;color:var(--muted);">${subText}</span>
+        </div>
+      `;
+    }
+
+    function wireNavButtons(panel) {
+      const back = panel.querySelector('#nav-back-btn');
+      if (back) {
+        back.onclick = () => {
+          const prev = getPrevStep(state.viewStep);
+          if (prev) {
+            state.viewStep = prev;
+            renderStep();
+          }
+        };
+      }
+    }
+
+    function wireOpts(panel) {
+      panel.querySelectorAll('.opt-btn').forEach(btn => {
+        btn.onclick = () => {
+          if (btn.disabled) return;
+          const grp = btn.getAttribute('data-group');
+          panel.querySelectorAll(`.opt-btn[data-group="${grp}"]`).forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          state.sel[grp] = btn.getAttribute('data-val');
+        };
+      });
+    }
+
+    function lockGroup(panel, grp) {
+      panel.querySelectorAll(`.opt-btn[data-group="${grp}"]`).forEach(b => { b.disabled = true; });
+    }
+
+    function showStepFeedback(elId, isOk, html) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.className = `fb ${isOk ? 'ok' : 'err'}`;
+      el.innerHTML = html;
+      el.classList.remove('hidden');
+    }
+
+    function showPartContinue(label) {
+      const box = document.getElementById('fb-box');
+      if (!box) return;
+      box.className = 'step-actions';
+      box.innerHTML = `<button id="next-part-btn" class="btn btn-success" type="button">${label} → <span class="kbd">Enter ↵</span></button>`;
+      box.classList.remove('hidden');
+      document.getElementById('next-part-btn').onclick = () => nextStep();
+    }
+
+    function logReview(key, title, prompt, studentAns, verifiedAns, explanation, earned, maxPts) {
+      state.reviewLog[key] = { key, title, prompt, studentAns, verifiedAns, explanation, earned, maxPts };
+    }
+
+    /*************************************************************************
+     * SECTION 7: QUESTION RENDERERS & SMART PEDAGOGICAL GRADERS (a - e, EC)
+     *************************************************************************/
+    function renderWelcome(panel) {
+      panel.innerHTML = `
+        <div style="max-width:680px;margin:8px auto;">
+          <span class="step-tag">Interactive Circular Motion Lab • 15 pts (+3 EC)</span>
+          <h2 class="q-title" style="font-size:1.55rem;margin-top:10px;">Can You Solve the Wall of Doom?</h2>
+          <p class="q-prompt">A stunt bicyclist rides sideways around the inside of a vertical cylindrical barrel without falling. In this virtual lab, you will:</p>
+          <ul style="margin:0 0 18px 18px;color:var(--muted);font-size:0.93rem;">
+            <li>Build the <strong>Free Body Diagram</strong> and identify the direction of centripetal acceleration.</li>
+            <li>Derive the normal force <span class="math">N</span> and solve algebraically for your lab’s <strong>hidden unknown parameter</strong>.</li>
+            <li>Use the <strong>live barrel simulator</strong> to experimentally find the exact slip/grip boundary and compute your hidden variable.</li>
+            <li>Apply your physics reasoning to a conceptual challenge (plus an optional hands-on simulator <strong>Extra Credit</strong>!).</li>
+          </ul>
+          <div class="sub-box">
+            <label for="student-name" class="sub-label" style="display:block;">Enter Your Name to Begin</label>
+            <div class="input-row">
+              <input id="student-name" type="text" placeholder="First &amp; Last Name" value="${state.name}" style="flex:1;min-width:220px;" />
+              <button id="start-btn" class="btn btn-primary" type="button">Start Virtual Lab →</button>
+            </div>
+            <div id="welcome-err" class="fb err hidden"></div>
+          </div>
+        </div>
+      `;
+      const inp = document.getElementById('student-name');
+      const go = () => {
+        const val = inp.value.trim();
+        if (val.length < 2) {
+          showStepFeedback('welcome-err', false, 'Please enter your name (at least 2 characters) to begin.');
+          return;
+        }
+        state.name = val;
+        state.step = 'a';
+        state.viewStep = 'a';
+        renderStep();
+      };
+      document.getElementById('start-btn').onclick = go;
+      inp.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    }
+
+    // --- READ-ONLY PREVIOUS ANSWER REVIEW VIEW ---
+    function renderReviewView(panel, partKey) {
+      const rec = state.reviewLog[partKey];
+      const nextStepId = getNextReviewStep(partKey);
+      const prevStepId = getPrevStep(partKey);
+
+      let extraVisual = '';
+      if (partKey === 'a' && state.savedAns.fbd) {
+        extraVisual = `
+          <div class="fbd-builder" style="margin-bottom:14px;">
+            <div class="fbd-canvas-box">
+              <div class="pinned-fbd-title">Your Submitted FBD</div>
+              ${buildRearViewFBDSvg(state.savedAns.fbd, true)}
+            </div>
+            <div class="fbd-canvas-box" style="border-color:var(--ok-border);background:var(--ok-soft);">
+              <div class="pinned-fbd-title" style="color:#15803d;">Verified Correct FBD</div>
+              ${buildRearViewFBDSvg({ up: 'fs', down: 'mg', left: 'N', right: 'none', ax: 'left' }, true)}
+            </div>
+          </div>
+        `;
+      }
+
+      panel.innerHTML = `
+        <div class="review-banner">
+          <span>Reviewing Completed Part (${partKey.toUpperCase()}) — Read-Only</span>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${prevStepId ? `<button id="rev-prev" class="btn btn-secondary btn-sm" type="button">← Previous</button>` : ''}
+            ${nextStepId && nextStepId !== state.step ? `<button id="rev-next" class="btn btn-secondary btn-sm" type="button">Next →</button>` : ''}
+            <button id="rev-return" class="btn btn-purple btn-sm" type="button">Return to Current Step</button>
+          </div>
+        </div>
+        <h2 class="q-title">${rec ? rec.title : `Part (${partKey})`}</h2>
+        <p class="q-prompt">${rec ? rec.prompt : ''}</p>
+        ${extraVisual}
+        <div class="sub-box locked">
+          <div style="margin-bottom:6px;"><strong>Your Submitted Answer:</strong> ${rec ? rec.studentAns : 'Completed'}</div>
+          <div style="margin-bottom:6px;"><strong>Verified Solution:</strong> ${rec ? rec.verifiedAns : ''}</div>
+          <div><strong>Physics Explanation:</strong> ${rec ? rec.explanation : ''}</div>
+        </div>
+      `;
+      const pBtn = document.getElementById('rev-prev');
+      if (pBtn) pBtn.onclick = () => { state.viewStep = prevStepId; renderStep(); };
+      const nBtn = document.getElementById('rev-next');
+      if (nBtn) nBtn.onclick = () => { state.viewStep = nextStepId; renderStep(); };
+      document.getElementById('rev-return').onclick = () => { state.viewStep = state.step; renderStep(); };
+    }
+
+    // --- PART (a): FREE BODY DIAGRAM + a_x (5 PTS: 1 pt per component) ---
+    function renderA(panel) {
+      const saved = state.savedAns.fbd || { up: 'none', down: 'none', left: 'none', right: 'none', ax: '' };
+      const opts = `
+        <option value="none">None (no force)</option>
+        <option value="fs">Static Friction (fₛ,ₘₐₓ)</option>
+        <option value="N">Normal Force (N)</option>
+        <option value="mg">Weight / Gravity (mg)</option>
+        <option value="fc">Centripetal Force (Fc)</option>
+        <option value="fcent">Centrifugal Force</option>
+      `;
+
+      panel.innerHTML = `
+        ${buildNavHeaderHtml('Part (a) • 5 pts (1 pt per component)', 'Free Body Diagram & Centripetal Acceleration')}
+        <h2 class="q-title">Identify All Forces &amp; Acceleration Direction</h2>
+        <p class="q-prompt">The vertical wall is on the <strong>RIGHT</strong> and the center of the circle is to the <strong>LEFT</strong>. Select the correct force acting in each direction when the bicyclist is sideways on the wall at the slip threshold, plus the direction of horizontal acceleration <span class="math">a</span><sub>x</sub>.</p>
+
+        <div class="fbd-builder">
+          <div class="fbd-canvas-box">
+            <div class="pinned-fbd-title">Live Free Body Diagram Preview</div>
+            <div id="fbd-live-svg">${buildRearViewFBDSvg(saved, false)}</div>
+          </div>
+          <div class="fbd-slot-grid">
+            <div class="fbd-slot"><label for="fbd-up">Force pointing UP (+y):</label><select id="fbd-up">${opts}</select></div>
+            <div class="fbd-slot"><label for="fbd-down">Force pointing DOWN (−y):</label><select id="fbd-down">${opts}</select></div>
+            <div class="fbd-slot"><label for="fbd-left">Force pointing INWARD / LEFT (+x):</label><select id="fbd-left">${opts}</select></div>
+            <div class="fbd-slot"><label for="fbd-right">Force pointing OUTWARD / RIGHT (−x):</label><select id="fbd-right">${opts}</select></div>
+            <div class="fbd-slot">
+              <label for="fbd-ax">Direction of acceleration <span class="math">a</span><sub>x</sub>:</label>
+              <select id="fbd-ax">
+                <option value="">-- Choose direction --</option>
+                <option value="left">Inward / Left (toward center)</option>
+                <option value="right">Outward / Right (toward wall)</option>
+                <option value="up">Upward (+y)</option>
+                <option value="zero">Zero (aₓ = 0)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="step-actions">
+          <button id="check-a" class="btn btn-primary" type="button">Check Free Body Diagram <span class="kbd">Enter ↵</span></button>
+        </div>
+        <div id="fb-a" class="hidden"></div>
+        <div id="fb-box" class="hidden"></div>
+      `;
+
+      ['up', 'down', 'left', 'right', 'ax'].forEach(k => {
+        const el = document.getElementById(`fbd-${k}`);
+        if (saved[k]) el.value = saved[k];
+        el.onchange = () => {
+          const cur = {
+            up: document.getElementById('fbd-up').value,
+            down: document.getElementById('fbd-down').value,
+            left: document.getElementById('fbd-left').value,
+            right: document.getElementById('fbd-right').value,
+            ax: document.getElementById('fbd-ax').value
+          };
+          state.savedAns.fbd = cur;
+          document.getElementById('fbd-live-svg').innerHTML = buildRearViewFBDSvg(cur, false);
+        };
+      });
+
+      document.getElementById('check-a').onclick = () => gradeA();
+    }
+
+    function gradeA() {
+      const cur = {
+        up: document.getElementById('fbd-up').value,
+        down: document.getElementById('fbd-down').value,
+        left: document.getElementById('fbd-left').value,
+        right: document.getElementById('fbd-right').value,
+        ax: document.getElementById('fbd-ax').value
+      };
+      if (!cur.ax) {
+        showStepFeedback('fb-a', false, 'Please select a direction for horizontal acceleration <span class="math">a</span><sub>x</sub> before checking.');
+        return;
+      }
+      state.savedAns.fbd = cur;
+      state.att.a++;
+
+      const checks = [
+        {
+          ok: cur.up === 'fs',
+          okTxt: '✓ UP (+y): Static friction fₛ,ₘₐₓ opposes sliding down the vertical wall.',
+          errTxt: cur.up === 'N'
+            ? '✗ UP (+y): Normal force N is perpendicular to the wall (horizontal!), not upward. What surface force acts parallel to the vertical wall to prevent slipping down?'
+            : '✗ UP (+y): Something must balance downward gravity mg along the vertical wall—choose Static Friction (fₛ,ₘₐₓ).'
+        },
+        {
+          ok: cur.down === 'mg',
+          okTxt: '✓ DOWN (−y): Weight mg pulls straight downward.',
+          errTxt: '✗ DOWN (−y): Gravity always pulls straight downward toward Earth’s center—choose Weight (mg).'
+        },
+        {
+          ok: cur.left === 'N',
+          okTxt: '✓ INWARD / LEFT (+x): The vertical wall pushes inward with Normal force N.',
+          errTxt: cur.left === 'fc'
+            ? '✗ INWARD / LEFT (+x): Avoid drawing "Centripetal Force (Fc)" as a separate force! A real physical contact force provides the inward push—here, the vertical wall’s Normal Force (N).'
+            : '✗ INWARD / LEFT (+x): The vertical wall pushes perpendicular to its surface (inward toward the center)—choose Normal Force (N).'
+        },
+        {
+          ok: cur.right === 'none',
+          okTxt: '✓ OUTWARD / RIGHT (−x): No real outward force acts on the rider.',
+          errTxt: cur.right === 'fcent'
+            ? '✗ OUTWARD / RIGHT (−x): Centrifugal force is a fictitious (inertial) effect, NOT a real force on an FBD! The rider’s inertia tries to keep them moving straight while the wall pushes them inward. Choose None.'
+            : '✗ OUTWARD / RIGHT (−x): Nothing pulls the rider outward through the wall—choose None (no force).'
+        },
+        {
+          ok: cur.ax === 'left',
+          okTxt: '✓ Acceleration aₓ: Points INWARD (left) toward the center of the circular path.',
+          errTxt: cur.ax === 'zero'
+            ? '✗ Acceleration aₓ: Even at constant speed, turning in a circle constantly changes velocity direction, so centripetal acceleration aₓ = v²/r points inward toward the center!'
+            : '✗ Acceleration aₓ: Centripetal acceleration always points radially INWARD toward the center of the circle (left).'
+        }
+      ];
+
+      const numRight = checks.filter(c => c.ok).length;
+      if (state.att.a === 1) state.pts.a = numRight;
+
+      const listHtml = `<ul>${checks.map(c => `<li>${c.ok ? c.okTxt : c.errTxt}</li>`).join('')}</ul>`;
+      const finishA = () => {
+        ['up', 'down', 'left', 'right', 'ax'].forEach(k => { document.getElementById(`fbd-${k}`).disabled = true; });
+        document.getElementById('check-a').classList.add('hidden');
+        document.getElementById('fbd-live-svg').innerHTML = buildRearViewFBDSvg({ up: 'fs', down: 'mg', left: 'N', right: 'none', ax: 'left' }, false);
+        state.done.a = true;
+        const fbdNames = {
+          none: 'None',
+          fs: '<span class="math">f</span><sub>s,max</sub>',
+          N: '<span class="math">N</span>',
+          mg: '<span class="math">mg</span>',
+          fc: '<span class="math">F</span><sub>c</sub>',
+          fcent: '<span class="math">F</span><sub>centrifugal</sub>'
+        };
+        const axNames = { left: 'Inward (left)', right: 'Outward (right)', up: 'Upward', zero: 'Zero' };
+        logReview(
+          'a',
+          'Part (a) — Free Body Diagram &amp; Centripetal Acceleration',
+          'Identify all real forces acting on the sideways cyclist and the direction of <span class="math">a</span><sub>x</sub>.',
+          `UP: ${fbdNames[cur.up]}, DOWN: ${fbdNames[cur.down]}, INWARD: ${fbdNames[cur.left]}, OUTWARD: ${fbdNames[cur.right]}, <span class="math">a</span><sub>x</sub>: ${axNames[cur.ax]}`,
+          'UP: <span class="math">f</span><sub>s,max</sub> | DOWN: <span class="math">mg</span> | INWARD: <span class="math">N</span> | OUTWARD: None | <span class="math">a</span><sub>x</sub>: Inward (left)',
+          'The vertical wall pushes inward with normal force <span class="math">N</span> (providing centripetal acceleration <span class="math">a</span><sub>x</sub> = <span class="math">v</span><sup>2</sup>/<span class="math">r</span>), static friction <span class="math">f</span><sub>s,max</sub> acts upward parallel to the wall to balance downward weight <span class="math">mg</span>, and there is no outward force.',
+          state.pts.a,
+          5
+        );
+        updateTopBars();
+        showPartContinue('Continue to Part (b)');
+      };
+
+      if (numRight === 5) {
+        showStepFeedback('fb-a', true, `<strong>Excellent FBD! (${state.pts.a}/5 pts on 1st try)</strong> Live force vectors are now unlocked on the simulator!${listHtml}`);
+        finishA();
+      } else if (state.att.a >= 2) {
+        showStepFeedback('fb-a', false, `<strong>${numRight}/5 correct on attempt 2.</strong> Here is the diagnostic breakdown and the verified FBD is now displayed above (and unlocked on the simulator):${listHtml}`);
+        finishA();
+      } else {
+        showStepFeedback('fb-a', false, `<strong>${numRight}/5 correct — fix the items marked ✗ and check again:</strong>${listHtml}`);
+      }
+    }
+
+    // --- PART (b): 3 VISUAL STEPS (3 PTS: 1 pt each) ---
+    function renderB(panel) {
+      const b1OptsHtml = getOrderedOptions('by1', [
+        { val: 'ok', html: `<span class="math">f</span><sub>s,max</sub> − <span class="math">mg</span> = 0` },
+        { val: 'swap', html: `<span class="math">N</span> − <span class="math">mg</span> = 0` },
+        { val: 'add', html: `<span class="math">f</span><sub>s,max</sub> + <span class="math">mg</span> = 0` },
+        { val: 'fn', html: `<span class="math">f</span><sub>s,max</sub> − <span class="math">N</span> = 0` }
+      ]).map(o => `<button class="opt-btn" data-group="by1" data-val="${o.val}">${o.html}</button>`).join('');
+
+      const b2OptsHtml = getOrderedOptions('by2', [
+        { val: 'ok', html: `μ<span class="math">N</span> − <span class="math">mg</span> = 0` },
+        { val: 'div', html: `<span class="frac"><span class="num"><span class="math">N</span></span><span class="den">μ</span></span> − <span class="math">mg</span> = 0` },
+        { val: 'add', html: `μ<span class="math">N</span> + <span class="math">mg</span> = 0` },
+        { val: 'flat', html: `μ<span class="math">mg</span> − <span class="math">N</span> = 0` }
+      ]).map(o => `<button class="opt-btn" data-group="by2" data-val="${o.val}">${o.html}</button>`).join('');
+
+      const b3OptsHtml = getOrderedOptions('by3', [
+        { val: 'ok', html: `<span class="math">N</span> = <span class="frac"><span class="num"><span class="math">mg</span></span><span class="den">μ</span></span>` },
+        { val: 'mul', html: `<span class="math">N</span> = μ<span class="math">mg</span>` },
+        { val: 'swap', html: `<span class="math">N</span> = <span class="math">mg</span>` },
+        { val: 'inv', html: `<span class="math">N</span> = <span class="frac"><span class="num">μ</span><span class="den"><span class="math">mg</span></span></span>` }
+      ]).map(o => `<button class="opt-btn" data-group="by3" data-val="${o.val}">${o.html}</button>`).join('');
+
+      panel.innerHTML = `
+        ${buildNavHeaderHtml('Part (b) • 3 pts (1 pt each)', 'Vertical Equilibrium (<span class="math">F</span><sub>net,y</sub> = 0)')}
+        <h2 class="q-title">Vertical Force Equation, Substitution &amp; Solving for <span class="math">N</span></h2>
+        <p class="q-prompt">Refer to your completed Free Body Diagram on the left. Taking <strong>+y UP</strong>, check each step in order so you see the exact equation before solving it with algebra.</p>
+        <div class="q-with-fbd">
+          ${buildPinnedFBDHtml()}
+          <div>
+            <div class="sub-box" id="box-b1">
+              <div class="sub-label">1. What is the correct <span class="math">F</span><sub>net,y</sub> = 0 equation?</div>
+              <div class="opt-grid two-col">${b1OptsHtml}</div>
+              <div class="step-actions">
+                <button id="check-b1" class="btn btn-primary" type="button">Check Step 1 <span class="kbd">Enter ↵</span></button>
+              </div>
+              <div id="fb-b1" class="hidden"></div>
+            </div>
+
+            <div class="sub-box hidden" id="box-b2">
+              <div class="eq-banner">
+                <span class="eq-banner-label">Equation from Step 1</span>
+                <span class="eq-banner-formula"><span class="math">f</span><sub>s,max</sub> − <span class="math">mg</span> = 0</span>
+              </div>
+              <div class="sub-label">2. Substitute <span class="math">f</span><sub>s,max</sub> = μ<span class="math">N</span> into your Step 1 equation:</div>
+              <div class="opt-grid two-col">${b2OptsHtml}</div>
+              <div class="step-actions">
+                <button id="check-b2" class="btn btn-primary" type="button">Check Step 2 <span class="kbd">Enter ↵</span></button>
+              </div>
+              <div id="fb-b2" class="hidden"></div>
+            </div>
+
+            <div class="sub-box hidden" id="box-b3">
+              <div class="eq-banner">
+                <span class="eq-banner-label">Equation to Solve</span>
+                <span class="eq-banner-formula">μ<span class="math">N</span> − <span class="math">mg</span> = 0</span>
+              </div>
+              <div class="sub-label">3. Now use algebra to solve μ<span class="math">N</span> − <span class="math">mg</span> = 0 for <span class="math">N</span>:</div>
+              <div class="opt-grid two-col">${b3OptsHtml}</div>
+              <div class="step-actions">
+                <button id="check-b3" class="btn btn-primary" type="button">Check Step 3 <span class="kbd">Enter ↵</span></button>
+              </div>
+              <div id="fb-b3" class="hidden"></div>
+            </div>
+
+            <div id="fb-box" class="hidden"></div>
+          </div>
+        </div>
+      `;
+      wireNavButtons(panel);
+      wireOpts(panel);
+      document.getElementById('check-b1').onclick = () => gradeB1(panel);
+      document.getElementById('check-b2').onclick = () => gradeB2(panel);
+      document.getElementById('check-b3').onclick = () => gradeB3(panel);
+
+      // Restore partial sub-step progress if student navigated Back mid-part
+      if (state.subDone.b1) {
+        lockGroup(panel, 'by1');
+        panel.querySelector('.opt-btn[data-group="by1"][data-val="ok"]').classList.add('selected');
+        document.getElementById('check-b1').classList.add('hidden');
+        document.getElementById('box-b1').classList.add('locked');
+        showStepFeedback('fb-b1', true, `<strong>Verified Step 1:</strong> <span class="math">f</span><sub>s,max</sub> − <span class="math">mg</span> = 0.`);
+        document.getElementById('box-b2').classList.remove('hidden');
+      }
+      if (state.subDone.b2) {
+        lockGroup(panel, 'by2');
+        panel.querySelector('.opt-btn[data-group="by2"][data-val="ok"]').classList.add('selected');
+        document.getElementById('check-b2').classList.add('hidden');
+        document.getElementById('box-b2').classList.add('locked');
+        showStepFeedback('fb-b2', true, `<strong>Verified Step 2:</strong> μ<span class="math">N</span> − <span class="math">mg</span> = 0.`);
+        document.getElementById('box-b3').classList.remove('hidden');
+      }
+      if (state.subDone.b3) {
+        lockGroup(panel, 'by3');
+        panel.querySelector('.opt-btn[data-group="by3"][data-val="ok"]').classList.add('selected');
+        document.getElementById('check-b3').classList.add('hidden');
+        document.getElementById('box-b3').classList.add('locked');
+        showStepFeedback('fb-b3', true, `<strong>Verified Step 3:</strong> <span class="math">N</span> = <span class="math">mg</span> / μ.`);
+        showPartContinue('Continue to Part (c)');
+      }
+    }
+
+    function gradeB1(panel) {
+      const by1 = state.sel.by1;
+      if (!by1) { showStepFeedback('fb-b1', false, 'Select an equation for Step 1 first.'); return; }
+      state.att.b1++;
+      const unlock = () => {
+        state.subDone.b1 = true;
+        lockGroup(panel, 'by1');
+        document.getElementById('check-b1').classList.add('hidden');
+        document.getElementById('box-b1').classList.add('locked');
+        document.getElementById('box-b2').classList.remove('hidden');
+      };
+      if (by1 === 'ok') {
+        state.pts.b1 = state.att.b1 === 1 ? 1 : 0;
+        showStepFeedback('fb-b1', true, `<strong>Correct! ${state.pts.b1 ? '(+1 pt)' : '(Corrected)'}</strong> Along +y UP, static friction <span class="math">f</span><sub>s,max</sub> points UP and weight <span class="math">mg</span> points DOWN, giving <strong><span class="math">f</span><sub>s,max</sub> − <span class="math">mg</span> = 0</strong>.`);
+        unlock();
+      } else {
+        const msg = by1 === 'swap'
+          ? `<strong>Flat-floor habit detected!</strong> On a flat floor <span class="math">N</span> balances <span class="math">mg</span>, but on a vertical wall <span class="math">N</span> is horizontal! Look at your FBD on the left: <span class="math">f</span><sub>s,max</sub> points UP to balance <span class="math">mg</span>.`
+          : by1 === 'add'
+            ? `<strong>Check your signs!</strong> With +y UP, <span class="math">f</span><sub>s,max</sub> is positive (+) and downward <span class="math">mg</span> is negative (−). Subtract <span class="math">mg</span>.`
+            : `<strong>Mixed axes!</strong> <span class="math">f</span><sub>s,max</sub> is vertical (y-axis) while <span class="math">N</span> is horizontal (x-axis). Only include vertical forces in <span class="math">F</span><sub>net,y</sub> = 0.`;
+        if (state.att.b1 >= 2) {
+          showStepFeedback('fb-b1', false, `${msg}<br><strong>Verified Step 1:</strong> <span class="math">f</span><sub>s,max</sub> − <span class="math">mg</span> = 0. Now substitute <span class="math">f</span><sub>s,max</sub> = μ<span class="math">N</span> in Step 2!`);
+          unlock();
+        } else {
+          showStepFeedback('fb-b1', false, `${msg} Try Step 1 again!`);
+        }
+      }
+    }
+
+    function gradeB2(panel) {
+      const by2 = state.sel.by2;
+      if (!by2) { showStepFeedback('fb-b2', false, 'Select the substituted equation for Step 2 first.'); return; }
+      state.att.b2++;
+      const unlock = () => {
+        state.subDone.b2 = true;
+        lockGroup(panel, 'by2');
+        document.getElementById('check-b2').classList.add('hidden');
+        document.getElementById('box-b2').classList.add('locked');
+        document.getElementById('box-b3').classList.remove('hidden');
+      };
+      if (by2 === 'ok') {
+        state.pts.b2 = state.att.b2 === 1 ? 1 : 0;
+        showStepFeedback('fb-b2', true, `<strong>Correct! ${state.pts.b2 ? '(+1 pt)' : '(Corrected)'}</strong> Substituting <span class="math">f</span><sub>s,max</sub> = μ<span class="math">N</span> gives <strong>μ<span class="math">N</span> − <span class="math">mg</span> = 0</strong>. Now solve for <span class="math">N</span> in Step 3!`);
+        unlock();
+      } else {
+        const msg = by2 === 'div'
+          ? `<strong>Check the friction law!</strong> Maximum static friction is <span class="math">f</span><sub>s,max</sub> = μ<span class="math">N</span> (multiply μ by <span class="math">N</span>, do not divide).`
+          : by2 === 'add'
+            ? `<strong>Keep the minus sign!</strong> Replacing <span class="math">f</span><sub>s,max</sub> with μ<span class="math">N</span> does not flip the downward direction of −<span class="math">mg</span>.`
+            : `<strong>Don't swap <span class="math">N</span> and <span class="math">mg</span>!</strong> Replace <span class="math">f</span><sub>s,max</sub> directly with μ<span class="math">N</span> (remember on a vertical wall <span class="math">N</span> ≠ <span class="math">mg</span>).`;
+        if (state.att.b2 >= 2) {
+          showStepFeedback('fb-b2', false, `${msg}<br><strong>Verified Step 2:</strong> μ<span class="math">N</span> − <span class="math">mg</span> = 0. Now solve for <span class="math">N</span> in Step 3!`);
+          unlock();
+        } else {
+          showStepFeedback('fb-b2', false, `${msg} Try Step 2 again!`);
+        }
+      }
+    }
+
+    function gradeB3(panel) {
+      const by3 = state.sel.by3;
+      if (!by3) { showStepFeedback('fb-b3', false, 'Select an expression for <span class="math">N</span> first.'); return; }
+      state.att.b3++;
+      const exp = `Because the bicyclist does not slip vertically at the threshold, upward static friction <span class="math">f</span><sub>s,max</sub> balances downward weight <span class="math">mg</span>. Substituting <span class="math">f</span><sub>s,max</sub> = μ<span class="math">N</span>, adding <span class="math">mg</span>, and dividing both sides by μ isolates <span class="math">N</span>.`;
+      const finish = () => {
+        state.subDone.b3 = true;
+        lockGroup(panel, 'by3');
+        document.getElementById('check-b3').classList.add('hidden');
+        document.getElementById('box-b3').classList.add('locked');
+        state.done.b = true;
+        logReview(
+          'b',
+          'Part (b) — Vertical Equilibrium (<span class="math">F</span><sub>net,y</sub> = 0)',
+          'Write <span class="math">F</span><sub>net,y</sub> = 0, substitute <span class="math">f</span><sub>s,max</sub> = μ<span class="math">N</span>, and solve for <span class="math">N</span>.',
+          `${partScore('b')} / 3 checks on 1st try`,
+          buildPartBStackHtml(),
+          exp,
+          partScore('b'),
+          3
+        );
+        updateTopBars();
+        showPartContinue('Continue to Part (c)');
+      };
+
+      if (by3 === 'ok') {
+        state.pts.b3 = state.att.b3 === 1 ? 1 : 0;
+        showStepFeedback('fb-b3', true, `<strong>Excellent! ${state.pts.b3 ? '(+1 pt)' : '(Corrected)'}</strong>${buildPartBStackHtml()}<div style="margin-top:6px;">We’ll keep <span class="math">N</span> = <span class="math">mg</span> / μ pinned for the rest of the lab!</div>`);
+        finish();
+      } else {
+        const msg = by3 === 'mul'
+          ? `<strong>Algebra &amp; physics check:</strong> From μ<span class="math">N</span> = <span class="math">mg</span>, divide both sides by μ. Physically, a slicker wall (smaller μ) needs a <em>larger</em> push <span class="math">N</span>, so μ belongs in the denominator!`
+          : by3 === 'inv'
+            ? `<strong>Inverted fraction!</strong> Dividing μ<span class="math">N</span> = <span class="math">mg</span> by μ keeps <span class="math">mg</span> in the numerator (so <span class="math">N</span> has units of Newtons).`
+            : `<strong>Missing μ!</strong> Setting <span class="math">N</span> = <span class="math">mg</span> forgets the coefficient μ in front of <span class="math">N</span>. Divide both sides by μ.`;
+        if (state.att.b3 >= 2) {
+          showStepFeedback('fb-b3', false, `${msg}<div style="margin-top:6px;"><strong>Verified Step 3 Derivation:</strong></div>${buildPartBStackHtml()}`);
+          finish();
+        } else {
+          showStepFeedback('fb-b3', false, `${msg} Try Step 3 again!`);
+        }
+      }
+    }
+
+    // --- PART (c): RADIAL EQUATION, SUBSTITUTION & SOLVING (3 PTS: 1 pt each) ---
+    function renderC(panel) {
+      const sc = state.sc;
+      const target = sc.target;
+      const targetLabel = sc.targetMeta.name;
+
+      const c1OptsHtml = getOrderedOptions('cx1', [
+        { val: 'ok', html: `<span class="math">N</span> = <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span>` },
+        { val: 'fs', html: `<span class="math">f</span><sub>s,max</sub> = <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span>` },
+        { val: 'zero', html: `<span class="math">N</span> − <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span> = <span class="math">mg</span>` },
+        { val: 'nosq', html: `<span class="math">N</span> = <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span></span><span class="den"><span class="math">r</span></span></span>` }
+      ]).map(o => `<button class="opt-btn" data-group="cx1" data-val="${o.val}">${o.html}</button>`).join('');
+
+      const c2OptsHtml = getOrderedOptions('cx2', [
+        { val: 'ok', html: `<span class="frac"><span class="num"><span class="math">mg</span></span><span class="den">μ</span></span> = <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span>` },
+        { val: 'mul', html: `μ<span class="math">mg</span> = <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span>` },
+        { val: 'nomu', html: `<span class="math">mg</span> = <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span>` },
+        { val: 'inv', html: `<span class="frac"><span class="num">μ</span><span class="den"><span class="math">mg</span></span></span> = <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span>` }
+      ]).map(o => `<button class="opt-btn" data-group="cx2" data-val="${o.val}">${o.html}</button>`).join('');
+
+      // Tailored Step 3 options for exact target (r, mu, or v)
+      let c3Items;
+      if (target === 'r') {
+        c3Items = [
+          { val: 'ok', html: `<span class="math">r</span> = <span class="frac"><span class="num">μ<span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">g</span></span></span>` },
+          { val: 'inv', html: `<span class="math">r</span> = <span class="frac"><span class="num"><span class="math">g</span></span><span class="den">μ<span class="math">v</span><sup>2</sup></span></span>` },
+          { val: 'mu_den', html: `<span class="math">r</span> = <span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den">μ<span class="math">g</span></span></span>` },
+          { val: 'nosq', html: `<span class="math">r</span> = <span class="frac"><span class="num">μ<span class="math">v</span></span><span class="den"><span class="math">g</span></span></span>` }
+        ];
+      } else if (target === 'mu') {
+        c3Items = [
+          { val: 'ok', html: `μ = <span class="frac"><span class="num"><span class="math">gr</span></span><span class="den"><span class="math">v</span><sup>2</sup></span></span>` },
+          { val: 'inv', html: `μ = <span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">gr</span></span></span>` },
+          { val: 'nosq', html: `μ = <span class="frac"><span class="num"><span class="math">gr</span></span><span class="den"><span class="math">v</span></span></span>` },
+          { val: 'mass', html: `μ = <span class="frac"><span class="num"><span class="math">mgr</span></span><span class="den"><span class="math">v</span><sup>2</sup></span></span>` }
+        ];
+      } else {
+        c3Items = [
+          { val: 'ok', html: `<span class="math">v</span> = <span class="sqrt">√<span class="sqrt-rad"><span class="frac"><span class="num"><span class="math">gr</span></span><span class="den">μ</span></span></span></span>` },
+          { val: 'nosqrt', html: `<span class="math">v</span> = <span class="frac"><span class="num"><span class="math">gr</span></span><span class="den">μ</span></span>` },
+          { val: 'mu_num', html: `<span class="math">v</span> = <span class="sqrt">√<span class="sqrt-rad">μ<span class="math">gr</span></span></span>` },
+          { val: 'inv', html: `<span class="math">v</span> = <span class="sqrt">√<span class="sqrt-rad"><span class="frac"><span class="num">μ</span><span class="den"><span class="math">gr</span></span></span></span></span>` }
+        ];
+      }
+      const c3Opts = getOrderedOptions('cx3', c3Items)
+        .map(o => `<button class="opt-btn" data-group="cx3" data-val="${o.val}">${o.html}</button>`).join('');
+
+      panel.innerHTML = `
+        ${buildNavHeaderHtml('Part (c) • 3 pts (1 pt each)', 'Radial Equation (<span class="math">F</span><sub>net,x</sub> = <span class="math">ma</span><sub>x</sub>)')}
+        <h2 class="q-title">Centripetal Equation &amp; Solving for Hidden ${targetLabel}</h2>
+        <p class="q-prompt">Taking <strong>+x INWARD</strong> (toward the center of the circle), write Newton’s 2nd Law in the radial direction, substitute <span class="math">N</span> = <span class="math">mg</span> / μ from Part (b), and solve algebraically for your hidden unknown.</p>
+        <div class="q-with-fbd">
+          ${buildPinnedFBDHtml()}
+          <div>
+            <div class="sub-box" id="box-c1">
+              <div class="sub-label">1. What is the correct <span class="math">F</span><sub>net,x</sub> = <span class="math">ma</span><sub>x</sub> equation (using <span class="math">a</span><sub>x</sub> = <span class="math">v</span><sup>2</sup>/<span class="math">r</span>)?</div>
+              <div class="opt-grid two-col">${c1OptsHtml}</div>
+              <div class="step-actions">
+                <button id="check-c1" class="btn btn-primary" type="button">Check Step 1 <span class="kbd">Enter ↵</span></button>
+              </div>
+              <div id="fb-c1" class="hidden"></div>
+            </div>
+
+            <div class="sub-box hidden" id="box-c2">
+              <div class="eq-banner">
+                <span class="eq-banner-label">Combine Part (b) &amp; Step 1</span>
+                <span class="eq-banner-formula"><span class="math">N</span> = <span class="frac"><span class="num"><span class="math">mg</span></span><span class="den">μ</span></span> &nbsp;into&nbsp; <span class="math">N</span> = <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span></span>
+              </div>
+              <div class="sub-label">2. Substitute <span class="math">N</span> = <span class="math">mg</span> / μ from Part (b) into your Step 1 equation:</div>
+              <div class="opt-grid two-col">${c2OptsHtml}</div>
+              <div class="step-actions">
+                <button id="check-c2" class="btn btn-primary" type="button">Check Step 2 <span class="kbd">Enter ↵</span></button>
+              </div>
+              <div id="fb-c2" class="hidden"></div>
+            </div>
+
+            <div class="sub-box hidden" id="box-c3">
+              <div class="eq-banner">
+                <span class="eq-banner-label">Equation to Solve</span>
+                <span class="eq-banner-formula"><span class="frac"><span class="num"><span class="math">mg</span></span><span class="den">μ</span></span> = <span class="math">m</span><span class="frac"><span class="num"><span class="math">v</span><sup>2</sup></span><span class="den"><span class="math">r</span></span></span></span>
+              </div>
+              <div class="sub-label">3. Cancel mass <span class="math">m</span> and solve algebraically for ${targetLabel}:</div>
+              <div class="opt-grid two-col">${c3Opts}</div>
+              <div class="step-actions">
+                <button id="check-c3" class="btn btn-primary" type="button">Check Step 3 <span class="kbd">Enter ↵</span></button>
+              </div>
+              <div id="fb-c3" class="hidden"></div>
+            </div>
+
+            <div id="fb-box" class="hidden"></div>
+          </div>
+        </div>
+      `;
+      wireNavButtons(panel);
+      wireOpts(panel);
+      document.getElementById('check-c1').onclick = () => gradeC1(panel);
+      document.getElementById('check-c2').onclick = () => gradeC2(panel);
+      document.getElementById('check-c3').onclick = () => gradeC3(panel);
+
+      // Restore partial sub-steps if navigated Back mid-part
+      if (state.subDone.c1) {
+        lockGroup(panel, 'cx1');
+        panel.querySelector('.opt-btn[data-group="cx1"][data-val="ok"]').classList.add('selected');
+        document.getElementById('check-c1').classList.add('hidden');
+        document.getElementById('box-c1').classList.add('locked');
+        showStepFeedback('fb-c1', true, `<strong>Verified Step 1:</strong> <span class="math">N</span> = <span class="math">mv</span><sup>2</sup> / <span class="math">r</span>.`);
+        document.getElementById('box-c2').classList.remove('hidden');
+      }
+      if (state.subDone.c2) {
+        lockGroup(panel, 'cx2');
+        panel.querySelector('.opt-btn[data-group="cx2"][data-val="ok"]').classList.add('selected');
+        document.getElementById('check-c2').classList.add('hidden');
+        document.getElementById('box-c2').classList.add('locked');
+        showStepFeedback('fb-c2', true, `<strong>Verified Step 2:</strong> <span class="math">mg</span> / μ = <span class="math">mv</span><sup>2</sup> / <span class="math">r</span>.`);
+        document.getElementById('box-c3').classList.remove('hidden');
+      }
+      if (state.subDone.c3) {
+        lockGroup(panel, 'cx3');
+        panel.querySelector('.opt-btn[data-group="cx3"][data-val="ok"]').classList.add('selected');
+        document.getElementById('check-c3').classList.add('hidden');
+        document.getElementById('box-c3').classList.add('locked');
+        showStepFeedback('fb-c3', true, `<strong>Verified Step 3:</strong> ${getSolvedUnknownHtml(sc, true)}.`);
+        showPartContinue('Continue to Part (d)');
+      }
+    }
+
+    function gradeC1(panel) {
+      const v = state.sel.cx1;
+      if (!v) { showStepFeedback('fb-c1', false, 'Select a radial equation for Step 1 first.'); return; }
+      state.att.c1++;
+      const unlock = () => {
+        state.subDone.c1 = true;
+        lockGroup(panel, 'cx1');
+        document.getElementById('check-c1').classList.add('hidden');
+        document.getElementById('box-c1').classList.add('locked');
+        document.getElementById('box-c2').classList.remove('hidden');
+      };
+      if (v === 'ok') {
+        state.pts.c1 = state.att.c1 === 1 ? 1 : 0;
+        showStepFeedback('fb-c1', true, `<strong>Correct! ${state.pts.c1 ? '(+1 pt)' : '(Corrected)'}</strong> Normal force <span class="math">N</span> is the only horizontal inward force, providing <span class="math">ma</span><sub>x</sub> = <span class="math">mv</span><sup>2</sup> / <span class="math">r</span>.`);
+        unlock();
+      } else {
+        const msg = v === 'fs'
+          ? `<strong>Check your FBD axes!</strong> Static friction <span class="math">f</span><sub>s,max</sub> points vertically UP—not horizontally inward! The wall’s Normal force <span class="math">N</span> points inward.`
+          : v === 'nosq'
+            ? `<strong>Check the centripetal acceleration formula!</strong> Centripetal acceleration is <span class="math">a</span><sub>x</sub> = <span class="math">v</span><sup>2</sup> / <span class="math">r</span> (speed must be squared).`
+            : `<strong>Keep x and y separate!</strong> Weight <span class="math">mg</span> acts vertically and does not appear in the horizontal equation <span class="math">F</span><sub>net,x</sub> = <span class="math">ma</span><sub>x</sub>.`;
+        if (state.att.c1 >= 2) {
+          showStepFeedback('fb-c1', false, `${msg}<br><strong>Verified Step 1:</strong> <span class="math">N</span> = <span class="math">mv</span><sup>2</sup> / <span class="math">r</span>.`);
+          unlock();
+        } else {
+          showStepFeedback('fb-c1', false, `${msg} Try Step 1 again!`);
+        }
+      }
+    }
+
+    function gradeC2(panel) {
+      const v = state.sel.cx2;
+      if (!v) { showStepFeedback('fb-c2', false, 'Select the substituted equation for Step 2 first.'); return; }
+      state.att.c2++;
+      const unlock = () => {
+        state.subDone.c2 = true;
+        lockGroup(panel, 'cx2');
+        document.getElementById('check-c2').classList.add('hidden');
+        document.getElementById('box-c2').classList.add('locked');
+        document.getElementById('box-c3').classList.remove('hidden');
+      };
+      if (v === 'ok') {
+        state.pts.c2 = state.att.c2 === 1 ? 1 : 0;
+        showStepFeedback('fb-c2', true, `<strong>Correct! ${state.pts.c2 ? '(+1 pt)' : '(Corrected)'}</strong> Substituting <span class="math">N</span> = <span class="math">mg</span> / μ yields <strong><span class="math">mg</span> / μ = <span class="math">mv</span><sup>2</sup> / <span class="math">r</span></strong>. Notice mass <span class="math">m</span> appears on both sides!`);
+        unlock();
+      } else {
+        const msg = v === 'mul'
+          ? `<strong>Check Part (b)!</strong> In Part (b) we solved <span class="math">N</span> = <span class="math">mg</span> / μ (divided by μ, not multiplied by μ).`
+          : v === 'nomu'
+            ? `<strong>Missing μ!</strong> Substituting <span class="math">N</span> = <span class="math">mg</span> drops μ from Part (b). Use <span class="math">N</span> = <span class="math">mg</span> / μ.`
+            : `<strong>Fraction flipped!</strong> Replace <span class="math">N</span> with <span class="math">mg</span> / μ (not μ / <span class="math">mg</span>).`;
+        if (state.att.c2 >= 2) {
+          showStepFeedback('fb-c2', false, `${msg}<br><strong>Verified Step 2:</strong> <span class="math">mg</span> / μ = <span class="math">mv</span><sup>2</sup> / <span class="math">r</span>.`);
+          unlock();
+        } else {
+          showStepFeedback('fb-c2', false, `${msg} Try Step 2 again!`);
+        }
+      }
+    }
+
+    function gradeC3(panel) {
+      const sc = state.sc;
+      const v = state.sel.cx3;
+      if (!v) { showStepFeedback('fb-c3', false, 'Select your solved formula first.'); return; }
+      state.att.c3++;
+
+      const exp = `Cancel mass <span class="math">m</span> from both sides to get <span class="math">g</span>/μ = <span class="math">v</span><sup>2</sup>/<span class="math">r</span>, then isolate ${sc.targetMeta.symHtml} to obtain ${getSolvedUnknownHtml(sc, true)}.`;
+      const finish = () => {
+        state.subDone.c3 = true;
+        lockGroup(panel, 'cx3');
+        document.getElementById('check-c3').classList.add('hidden');
+        document.getElementById('box-c3').classList.add('locked');
+        state.done.c = true;
+        logReview(
+          'c',
+          'Part (c) — Radial Equation &amp; Algebraic Solution',
+          `Write <span class="math">F</span><sub>net,x</sub> = <span class="math">ma</span><sub>x</sub>, substitute <span class="math">N</span> = <span class="math">mg</span>/μ, and solve for ${sc.targetMeta.name}.`,
+          `${partScore('c')} / 3 checks on 1st try`,
+          buildPartCStackHtml(sc),
+          exp,
+          partScore('c'),
+          3
+        );
+        updateTopBars();
+        showPartContinue('Continue to Part (d)');
+      };
+
+      if (v === 'ok') {
+        state.pts.c3 = state.att.c3 === 1 ? 1 : 0;
+        showStepFeedback('fb-c3', true, `<strong>Nailed the algebra! ${state.pts.c3 ? '(+1 pt)' : '(Corrected)'}</strong>${buildPartCStackHtml(sc)}<div style="margin-top:6px;">We’ll keep this equation pinned for your experiment!</div>`);
+        finish();
+      } else {
+        let msg = '';
+        if (sc.target === 'r') {
+          msg = v === 'inv' ? '<strong>Fraction inverted!</strong> Cross-multiplying <span class="math">g</span>/μ = <span class="math">v</span><sup>2</sup>/<span class="math">r</span> gives <span class="math">gr</span> = μ<span class="math">v</span><sup>2</sup>, then divide by <span class="math">g</span>.'
+            : v === 'mu_den' ? '<strong>Track μ carefully!</strong> Multiply both sides of <span class="math">g</span>/μ = <span class="math">v</span><sup>2</sup>/<span class="math">r</span> by μ so μ moves into the numerator beside <span class="math">v</span><sup>2</sup>.'
+            : '<strong>Keep the square on <span class="math">v</span>!</strong> Centripetal acceleration has <span class="math">v</span><sup>2</sup>, not <span class="math">v</span>.';
+        } else if (sc.target === 'mu') {
+          msg = v === 'inv' ? '<strong>Fraction inverted!</strong> From <span class="math">g</span>/μ = <span class="math">v</span><sup>2</sup>/<span class="math">r</span>, cross-multiply to get <span class="math">gr</span> = μ<span class="math">v</span><sup>2</sup>, then divide both sides by <span class="math">v</span><sup>2</sup>.'
+            : v === 'nosq' ? '<strong>Don’t drop the square on <span class="math">v</span>!</strong> You need <span class="math">v</span><sup>2</sup> in the denominator so μ is unitless.'
+            : '<strong>Cancel mass <span class="math">m</span>!</strong> Since <span class="math">m</span> appears on both sides of <span class="math">mg</span>/μ = <span class="math">mv</span><sup>2</sup>/<span class="math">r</span>, divide both sides by <span class="math">m</span>.';
+        } else {
+          msg = v === 'nosqrt' ? '<strong>Almost there—take the square root!</strong> <span class="math">v</span><sup>2</sup> = <span class="math">gr</span>/μ, so take √ to isolate <span class="math">v</span>.'
+            : v === 'mu_num' ? '<strong>Check where μ goes!</strong> Starting from <span class="math">g</span>/μ = <span class="math">v</span><sup>2</sup>/<span class="math">r</span>, multiply by <span class="math">r</span>—μ stays in the denominator!'
+            : '<strong>Fraction inverted inside the root!</strong> Multiplying <span class="math">g</span>/μ = <span class="math">v</span><sup>2</sup>/<span class="math">r</span> by <span class="math">r</span> puts <span class="math">gr</span> in the numerator and μ in the denominator.';
+        }
+        if (state.att.c3 >= 2) {
+          showStepFeedback('fb-c3', false, `${msg}<div style="margin-top:6px;"><strong>Verified Step 3 Derivation:</strong></div>${buildPartCStackHtml(sc)}`);
+          finish();
+        } else {
+          showStepFeedback('fb-c3', false, `${msg} Try Step 3 again!`);
+        }
+      }
+    }
+
+    // --- PART (d): VIRTUAL EXPERIMENT (1 pt) & CALCULATION (1 pt) = 2 PTS ---
+    function renderD(panel) {
+      const sc = state.sc;
+      const cfg = sc.sliderCfg;
+      const tm = sc.targetMeta;
+
+      const knownChips = [
+        `<span class="chip"><span class="math">m</span> = ${sc.m} kg</span>`,
+        `<span class="chip"><span class="math">g</span> = ${G_EARTH} m/s²</span>`,
+        sc.mode !== 'r' && sc.target !== 'r' ? `<span class="chip"><span class="math">r</span> = ${sc.r.toFixed(1)} m</span>` : '',
+        sc.mode !== 'mu' && sc.target !== 'mu' ? `<span class="chip">μ = ${sc.mu.toFixed(2)}</span>` : '',
+        sc.mode !== 'v' && sc.target !== 'v' ? `<span class="chip"><span class="math">v</span> = ${sc.v.toFixed(1)} m/s</span>` : ''
+      ].filter(Boolean).join('');
+
+      panel.innerHTML = `
+        ${buildNavHeaderHtml('Part (d) • 2 pts (1 pt each)', 'Virtual Experiment & Calculation')}
+        <h2 class="q-title">Measure Threshold &amp; Determine Hidden ${tm.name}</h2>
+        <p class="q-prompt"><strong>Step 1 (Experiment — 1 pt):</strong> Vary the simulator slider for <strong>${cfg.varName}</strong> until the bicyclist <strong>just barely stays sideways on the wall</strong> (right on the boundary before dropping around the curved corner to ride upright on the floor). Enter that threshold value (${cfg.threshName}) and check it first.<br><strong>Step 2 (Calculate — 1 pt):</strong> Plug your verified reading into your solved equation from Part (c) to calculate the hidden ${tm.name}.</p>
+        <div class="q-with-fbd">
+          ${buildPinnedFBDHtml()}
+          <div>
+            <div class="eq-banner">
+              <span class="eq-banner-label">Your Solved Equation (Part c)</span>
+              <span class="eq-banner-formula">${getSolvedUnknownHtml(sc, true)}</span>
+            </div>
+            <div class="chips" style="margin-bottom:14px;">${knownChips}</div>
+
+            <div class="sub-box" id="box-d1">
+              <div class="sub-label">1. Experimental Threshold from Simulator (${cfg.threshName}) — 1 pt</div>
+              <div class="input-row">
+                <input id="exp-ans" type="number" step="${cfg.step}" value="${state.savedAns.d1Val}" placeholder="Measured ${cfg.threshName}" style="flex:1;min-width:150px;" />
+                <span style="font-weight:700;color:var(--muted);">${cfg.unit || '(unitless)'}</span>
+                <button id="check-d1" class="btn btn-primary" type="button">Check Reading <span class="kbd">Enter ↵</span></button>
+              </div>
+              <div id="fb-d1" class="hidden"></div>
+            </div>
+
+            <div class="sub-box hidden" id="box-d2">
+              <div class="eq-banner" style="margin-bottom:10px;">
+                <span class="eq-banner-label">Plug Your Reading Into</span>
+                <span class="eq-banner-formula">${getSolvedUnknownHtml(sc, true)}</span>
+              </div>
+              <div class="sub-label">2. Calculated Hidden ${tm.name} — 1 pt</div>
+              <div class="input-row">
+                <input id="calc-ans" type="number" step="0.01" value="${state.savedAns.d2Val}" placeholder="Calculated ${tm.key}" style="flex:1;min-width:150px;" />
+                <span style="font-weight:700;color:var(--muted);">${tm.unit || '(unitless)'}</span>
+                <button id="check-d2" class="btn btn-primary" type="button">Check Calculation <span class="kbd">Enter ↵</span></button>
+              </div>
+              <div id="fb-d2" class="hidden"></div>
+            </div>
+
+            <div id="fb-box" class="hidden"></div>
+          </div>
+        </div>
+      `;
+      wireNavButtons(panel);
+      document.getElementById('check-d1').onclick = () => gradeD1();
+      document.getElementById('check-d2').onclick = () => gradeD2();
+      document.getElementById('exp-ans').onkeydown = (e) => { if (e.key === 'Enter') gradeD1(); };
+      document.getElementById('calc-ans').onkeydown = (e) => { if (e.key === 'Enter') gradeD2(); };
+
+      // Restore partial Step 1 progress if student navigated Back mid-part
+      if (state.subDone.d1) {
+        document.getElementById('exp-ans').disabled = true;
+        document.getElementById('check-d1').classList.add('hidden');
+        document.getElementById('box-d1').classList.add('locked');
+        showStepFeedback('fb-d1', true, `<strong>Verified Step 1:</strong> ${cfg.threshName} ≈ ${cfg.threshVal.toFixed(cfg.dec)} ${cfg.unit}.`);
+        document.getElementById('box-d2').classList.remove('hidden');
+      }
+      if (state.subDone.d2) {
+        document.getElementById('calc-ans').disabled = true;
+        document.getElementById('check-d2').classList.add('hidden');
+        document.getElementById('box-d2').classList.add('locked');
+        showStepFeedback('fb-d2', true, `<strong>Verified Step 2:</strong> ${tm.name} = ${tm.val.toFixed(2)} ${tm.unit}.`);
+        showPartContinue('Continue to Part (e)');
+      }
+    }
+
+    function approxEq(a, b, relTol = 0.045, absTol = 0.06) {
+      return Math.abs(a - b) <= Math.max(absTol, Math.abs(b) * relTol);
+    }
+
+    function gradeD1() {
+      const sc = state.sc;
+      const cfg = sc.sliderCfg;
+      const inp = document.getElementById('exp-ans');
+      const val = parseFloat(inp.value);
+      if (isNaN(val)) { showStepFeedback('fb-d1', false, `Enter your measured ${cfg.threshName} from the simulator slider first.`); return; }
+      state.savedAns.d1Val = inp.value;
+      state.att.d1++;
+
+      const ok = approxEq(val, cfg.threshVal, 0.045, cfg.step * 1.6);
+      const unlockD2 = () => {
+        state.subDone.d1 = true;
+        inp.disabled = true;
+        document.getElementById('check-d1').classList.add('hidden');
+        document.getElementById('box-d1').classList.add('locked');
+        document.getElementById('box-d2').classList.remove('hidden');
+        document.getElementById('calc-ans').focus();
+      };
+
+      if (ok) {
+        state.pts.d1 = state.att.d1 === 1 ? 1 : 0;
+        showStepFeedback('fb-d1', true, `<strong>Great measurement! ${state.pts.d1 ? '(+1 pt)' : '(Corrected)'}</strong> The slip/grip boundary is right at <strong>${cfg.threshName} = ${cfg.threshVal.toFixed(cfg.dec)} ${cfg.unit}</strong>. Now plug that reading into your Part (c) equation in Step 2!`);
+        unlockD2();
+      } else {
+        let diag = '';
+        if (!state.sim.sliderTouched) {
+          diag = `<strong>Move the simulator slider first!</strong> Sweep the ${cfg.varName} slider slowly until the cyclist transitions between staying sideways on the wall and dropping upright onto the floor.`;
+        } else if (approxEq(val, sc.targetMeta.val, 0.05, 0.05)) {
+          diag = `<strong>Hold on—you entered the hidden unknown (${sc.targetMeta.name}) instead of the slider reading!</strong> Step 1 asks for the simulator threshold <strong>${cfg.threshName}</strong> first.`;
+        } else if (approxEq(val, sc.m, 0.03, 0.5) || approxEq(val, G_EARTH, 0.03, 0.1)) {
+          diag = `<strong>That looks like a given constant (<span class="math">m</span> or <span class="math">g</span>).</strong> Read the threshold value directly off the simulator’s ${cfg.varName} slider!`;
+        } else if (val < cfg.threshVal) {
+          diag = cfg.varKey === 'r'
+            ? `<strong>Too small!</strong> At <span class="math">r</span> = ${val.toFixed(cfg.dec)} m the cyclist still has extra grip—keep increasing the radius slider until they are <em>just about</em> to drop onto the floor.`
+            : `<strong>Too low!</strong> At ${val.toFixed(cfg.dec)} ${cfg.unit} the cyclist drops upright onto the floor. Increase the slider using the +${cfg.step} button until they just climb onto the vertical wall.`;
+        } else {
+          diag = cfg.varKey === 'r'
+            ? `<strong>Too large!</strong> At <span class="math">r</span> = ${val.toFixed(cfg.dec)} m the cyclist drops to the floor. Decrease the radius slider using −${cfg.step} until they just stay sideways on the wall.`
+            : `<strong>Too high!</strong> At ${val.toFixed(cfg.dec)} ${cfg.unit} the cyclist has more than enough friction—decrease the slider slowly until they are <em>just barely</em> staying sideways on the wall.`;
+        }
+
+        if (state.att.d1 >= 2) {
+          state.savedAns.d1Val = cfg.threshVal.toFixed(cfg.dec);
+          inp.value = state.savedAns.d1Val;
+          showStepFeedback('fb-d1', false, `${diag}<br><strong>Verified Threshold:</strong> ${cfg.threshName} = ${cfg.threshVal.toFixed(cfg.dec)} ${cfg.unit}. Use this value in Step 2 below!`);
+          unlockD2();
+        } else {
+          showStepFeedback('fb-d1', false, `${diag} Try Step 1 again!`);
+        }
+      }
+    }
+
+    function gradeD2() {
+      const sc = state.sc;
+      const cfg = sc.sliderCfg;
+      const tm = sc.targetMeta;
+      const numEl = document.getElementById('calc-ans');
+      const calcVal = parseFloat(numEl.value);
+      if (isNaN(calcVal)) { showStepFeedback('fb-d2', false, `Enter your calculated value for ${tm.name}.`); return; }
+      state.savedAns.d2Val = numEl.value;
+      state.att.d2++;
+
+      // Accept exact answer OR answer computed from student's verified Step 1 reading
+      const d1Num = parseFloat(state.savedAns.d1Val) || cfg.threshVal;
+      let fromStudent = tm.val;
+      if (sc.target === 'r') fromStudent = (sc.mode === 'v' ? (sc.mu * d1Num * d1Num) / G_EARTH : (d1Num * sc.v * sc.v) / G_EARTH);
+      if (sc.target === 'mu') fromStudent = (sc.mode === 'v' ? (G_EARTH * sc.r) / (d1Num * d1Num) : (G_EARTH * d1Num) / (sc.v * sc.v));
+      if (sc.target === 'v') fromStudent = (sc.mode === 'r' ? Math.sqrt((G_EARTH * d1Num) / sc.mu) : Math.sqrt((G_EARTH * sc.r) / d1Num));
+
+      const ok = approxEq(calcVal, tm.val, 0.045, 0.04) || approxEq(calcVal, fromStudent, 0.035, 0.03);
+      const explain = `Using ${getSolvedUnknownHtml(sc, false)} with ${cfg.threshName} = ${cfg.threshVal.toFixed(cfg.dec)} ${cfg.unit} gives <strong>${tm.key} = ${tm.val.toFixed(2)} ${tm.unit}</strong>.`;
+
+      const finishD = () => {
+        state.subDone.d2 = true;
+        numEl.disabled = true;
+        document.getElementById('check-d2').classList.add('hidden');
+        document.getElementById('box-d2').classList.add('locked');
+        state.done.d = true;
+        logReview('d', 'Part (d) — Virtual Experiment & Calculation', `Vary the slider until the cyclist barely stays on the wall (${cfg.threshName}), then calculate ${tm.name}.`, `Reading: ${state.savedAns.d1Val} ${cfg.unit} | Calc: ${calcVal.toFixed(2)} ${tm.unit}`, `${cfg.threshVal.toFixed(cfg.dec)} ${cfg.unit} / ${tm.val.toFixed(2)} ${tm.unit}`, explain, partScore('d'), 2);
+        updateTopBars();
+        showPartContinue('Continue to Part (e)');
+      };
+
+      if (ok) {
+        state.pts.d2 = state.att.d2 === 1 ? 1 : 0;
+        showStepFeedback('fb-d2', true, `<strong>Spot-on calculation! ${state.pts.d2 ? '(+1 pt)' : '(Corrected)'}</strong> ${explain}`);
+        finishD();
+      } else {
+        // Smart mistake detection!
+        const vUse = sc.mode === 'v' ? d1Num : sc.v;
+        const rUse = sc.mode === 'r' ? d1Num : sc.r;
+        const muUse = sc.mode === 'mu' ? d1Num : sc.mu;
+        let diag = '';
+
+        if (approxEq(calcVal, d1Num, 0.03, 0.05)) {
+          diag = `<strong>You re-entered your Step 1 slider reading (${d1Num})!</strong> Plug that number into <strong>${getSolvedUnknownHtml(sc, false)}</strong> to solve for the hidden ${tm.name}.`;
+        } else if (sc.target === 'v' && approxEq(calcVal, tm.val * tm.val, 0.06, 0.2)) {
+          diag = `<strong>Don’t forget the square root!</strong> You calculated <span class="math">v</span><sup>2</sup> = ${(tm.val * tm.val).toFixed(2)}. Take √ of that number to get <span class="math">v</span>!`;
+        } else if (sc.target === 'r' && approxEq(calcVal, (muUse * vUse) / G_EARTH, 0.06, 0.05)) {
+          diag = `<strong>Did you forget to square <span class="math">v</span>?</strong> In <span class="math">r</span> = μ<span class="math">v</span><sup>2</sup> / <span class="math">g</span>, make sure you square <span class="math">v</span> = ${vUse.toFixed(1)} m/s!`;
+        } else if (sc.target === 'mu' && approxEq(calcVal, (G_EARTH * rUse) / vUse, 0.06, 0.05)) {
+          diag = `<strong>Did you forget to square <span class="math">v</span>?</strong> In μ = <span class="math">gr</span> / <span class="math">v</span><sup>2</sup>, divide by <span class="math">v</span><sup>2</sup> (not <span class="math">v</span>).`;
+        } else if (approxEq(calcVal, 1 / tm.val, 0.06, 0.05)) {
+          diag = `<strong>Your fraction is inverted (1 / answer)!</strong> Double-check the numerator and denominator of <strong>${getSolvedUnknownHtml(sc, false)}</strong>.`;
+        } else if (approxEq(calcVal, tm.val * sc.m, 0.06, 0.5) || approxEq(calcVal, sc.m * G_EARTH, 0.06, 2)) {
+          diag = `<strong>Mass <span class="math">m</span> cancels out!</strong> It looks like you multiplied by <span class="math">m</span> = ${sc.m} kg (or calculated weight <span class="math">mg</span> in Newtons). Use <strong>${getSolvedUnknownHtml(sc, false)}</strong> without <span class="math">m</span>.`;
+        } else if (approxEq(calcVal, tm.val * G_EARTH, 0.06, 0.2) || approxEq(calcVal, tm.val / G_EARTH, 0.06, 0.04)) {
+          diag = `<strong>Check gravity <span class="math">g</span> = 9.8 m/s²!</strong> Make sure <span class="math">g</span> is included in the right place in <strong>${getSolvedUnknownHtml(sc, false)}</strong>.`;
+        } else {
+          diag = `<strong>Not quite!</strong> Double-check your arithmetic using <strong>${getSolvedUnknownHtml(sc, false)}</strong> with <span class="math">g</span> = 9.8 m/s² and your verified reading ${cfg.threshName} = ${d1Num}.`;
+        }
+
+        if (state.att.d2 >= 2) {
+          showStepFeedback('fb-d2', false, `${diag}<br><strong>Verified Answer:</strong> ${explain}`);
+          finishD();
+        } else {
+          showStepFeedback('fb-d2', false, `${diag} Try Step 2 again!`);
+        }
+      }
+    }
+
+    // --- PART (e): 2-PART CLAIM–EVIDENCE (CER, 2 PTS — GRADED TOGETHER!) ---
+    function renderE(panel) {
+      const sc = state.sc;
+      const pe = sc.partE;
+      panel.innerHTML = `
+        ${buildNavHeaderHtml('Part (e) • 2 pts (Graded Together)', 'Conceptual Claim–Evidence Reasoning')}
+        <h2 class="q-title">Predict &amp; Justify with Physics</h2>
+        <p class="q-prompt">${pe.prompt}</p>
+        <div class="q-with-fbd">
+          ${buildPinnedFBDHtml()}
+          <div>
+            <div class="eq-banner">
+              <span class="eq-banner-label">Key Relationships</span>
+              <span class="eq-banner-formula"><span class="math">N</span> = <span class="frac"><span class="num"><span class="math">mg</span></span><span class="den">μ</span></span> &nbsp;•&nbsp; <span class="math">v</span><sub>min</sub> = <span class="sqrt">√<span class="sqrt-rad"><span class="frac"><span class="num"><span class="math">gr</span></span><span class="den">μ</span></span></span></span></span>
+            </div>
+            <div class="sub-box">
+              <div class="sub-label">1. Claim — What happens?</div>
+              <div class="opt-grid">
+                ${pe.claims.map(c => `<button class="opt-btn" data-group="ec_claim" data-val="${c.id}">${c.text}</button>`).join('')}
+              </div>
+            </div>
+            <div class="sub-box">
+              <div class="sub-label">2. Evidence / Reasoning — Why?</div>
+              <div class="opt-grid">
+                ${pe.evids.map(e => `<button class="opt-btn" data-group="ec_evid" data-val="${e.id}">${e.text}</button>`).join('')}
+              </div>
+            </div>
+            <div class="step-actions">
+              <button id="check-e" class="btn btn-primary" type="button">Check Claim &amp; Evidence <span class="kbd">Enter ↵</span></button>
+            </div>
+            <div id="fb-e" class="hidden"></div>
+            <div id="fb-box" class="hidden"></div>
+          </div>
+        </div>
+      `;
+      wireNavButtons(panel);
+      wireOpts(panel);
+      document.getElementById('check-e').onclick = () => gradeE(panel);
+    }
+
+    function gradeE(panel) {
+      const pe = state.sc.partE;
+      const cid = state.sel.ec_claim;
+      const eid = state.sel.ec_evid;
+      if (!cid || !eid) {
+        showStepFeedback('fb-e', false, 'Select BOTH a Claim and an Evidence statement before checking.');
+        return;
+      }
+      state.att.e++;
+      const cObj = pe.claims.find(x => x.id === cid);
+      const eObj = pe.evids.find(x => x.id === eid);
+      const cRight = pe.claims.find(x => x.ok);
+      const eRight = pe.evids.find(x => x.ok);
+
+      const finishE = () => {
+        lockGroup(panel, 'ec_claim');
+        lockGroup(panel, 'ec_evid');
+        document.getElementById('check-e').classList.add('hidden');
+        state.done.e = true;
+        logReview('e', 'Part (e) — Conceptual Claim–Evidence Reasoning', pe.prompt, `Claim: "${cObj.text}" | Evidence: "${eObj.text}"`, `Claim: "${cRight.text}" | Evidence: "${eRight.text}"`, `${eRight.text}`, state.pts.e, 2);
+        updateTopBars();
+        showPartContinue('Continue');
+      };
+
+      if (cObj.ok && eObj.ok) {
+        state.pts.e = state.att.e === 1 ? 2 : 1;
+        showStepFeedback('fb-e', true, `<strong>Outstanding Claim &amp; Evidence! (+${state.pts.e} pts)</strong> ${eRight.text}`);
+        finishE();
+      } else {
+        const msgs = [];
+        if (cObj.ok) msgs.push('✓ <strong>Claim is correct!</strong> Now refine your Evidence to match the exact mathematical relationship.');
+        else msgs.push(`✗ <strong>Claim misconception:</strong> ${cObj.why}`);
+        if (eObj.ok) msgs.push('✓ <strong>Evidence is spot-on!</strong> Make sure your Claim agrees with that reasoning.');
+        else msgs.push(`✗ <strong>Evidence misconception:</strong> ${eObj.why}`);
+
+        if (state.att.e >= 2) {
+          state.pts.e = (cObj.ok || eObj.ok) ? 1 : 0;
+          showStepFeedback('fb-e', false, `${msgs.join('<br>')}<br><strong>Verified Solution:</strong> <em>${cRight.text}</em> — ${eRight.text}`);
+          finishE();
+        } else {
+          showStepFeedback('fb-e', false, `${msgs.join('<br>')}<br>Revise your Claim–Evidence pair and check again!`);
+        }
+      }
+    }
+
+    // --- EXTRA CREDIT OFFER SCREEN ---
+    function renderECOffer(panel) {
+      const titles = {
+        ec1: 'Mystery Exoplanet Gravity',
+        ec2: '3D Barrel Laser Stopwatch',
+        ec3: 'Mystery Rainstorm Wall Friction'
+      };
+      panel.innerHTML = `
+        ${buildNavHeaderHtml('Core Lab Complete!', 'Optional Bonus Challenge (+3 pts)')}
+        <div style="max-width:650px;margin:8px auto;text-align:center;">
+          <h2 class="q-title">Want to Try a Hands-On Simulator Extra Credit?</h2>
+          <p class="q-prompt">You’ve finished all 5 core parts of the lab! Up next is your randomized bonus mission: <strong>${titles[state.sc.ec.type]}</strong>. You can earn up to <strong>+3 bonus points</strong> (added on top of your 15-pt score!) with zero penalty if you miss.</p>
+          <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:18px;">
+            <button id="go-ec" class="btn btn-purple" type="button">Accept Extra Credit (+3 pts) →</button>
+            <button id="skip-ec" class="btn btn-secondary" type="button">Skip &amp; View Final Score</button>
+          </div>
+        </div>
+      `;
+      wireNavButtons(panel);
+      document.getElementById('go-ec').onclick = () => {
+        state.step = 'ec';
+        state.viewStep = 'ec';
+        configureSimForEC();
+        renderStep();
+      };
+      document.getElementById('skip-ec').onclick = () => {
+        state.step = 'results';
+        state.viewStep = 'results';
+        renderStep();
+      };
+    }
+
+    // --- EXTRA CREDIT RENDERER (3 AI-PROOF SIMULATOR CHALLENGES, +3 PTS) ---
+    function renderEC(panel) {
+      const sc = state.sc;
+      const ec = sc.ec;
+      let title = '', prompt = '', eqHint = '', unit = '', placeholder = '';
+
+      if (ec.type === 'ec1') {
+        title = 'EC1: Mystery Exoplanet Gravity (<span class="math">g</span><sub>planet</sub>)';
+        prompt = `We’ve teleported the Wall of Doom barrel (<span class="math">r</span> = <strong>${ec.ec1R.toFixed(1)} m</strong>, μ = <strong>${ec.ec1Mu.toFixed(2)}</strong>) to an unknown exoplanet! Gravity inside the simulator has secretly changed. Sweep the <strong>Speed (<span class="math">v</span>)</strong> slider to measure the new minimum speed <span class="math">v</span><sub>min</sub> where the cyclist just barely stays sideways on the wall, then calculate the exoplanet’s gravitational field strength <span class="math">g</span><sub>planet</sub>.`;
+        eqHint = `Rearrange <span class="math">v</span><sub>min</sub> = √(<span class="math">gr</span>/μ) → <strong><span class="math">g</span><sub>planet</sub> = μ<span class="math">v</span><sub>min</sub><sup>2</sup> / <span class="math">r</span></strong>`;
+        unit = 'm/s²';
+        placeholder = 'Calculated g on exoplanet';
+      } else if (ec.type === 'ec2') {
+        title = 'EC2: 3D Barrel Laser Stopwatch Challenge (<span class="math">v</span>)';
+        prompt = `The speedometer broke! The cyclist is orbiting a barrel of radius <span class="math">r</span> = <strong>${ec.ec2R.toFixed(1)} m</strong> at an unknown constant speed <span class="math">v</span>. Use the <strong>Lab Stopwatch</strong> above to time several full laps across the glowing green <strong>Laser Timing Gate</strong> on the 3D barrel, find the orbital period <span class="math">T</span> (time for 1 full lap), and compute the cyclist’s speed <span class="math">v</span>.`;
+        eqHint = `Circumference divided by 1-lap period → <strong><span class="math">v</span> = 2π<span class="math">r</span> / <span class="math">T</span></strong>`;
+        unit = 'm/s';
+        placeholder = 'Calculated speed v';
+      } else {
+        title = 'EC3: Mystery Rainstorm Wall Friction (μ<sub>wet</sub>)';
+        prompt = `A sudden rainstorm soaked the barrel (<span class="math">r</span> = <strong>${ec.ec3R.toFixed(1)} m</strong>, <span class="math">g</span> = <strong>9.8 m/s²</strong>), dropping the wall’s static friction from its dry value (${ec.ec3DryMu.toFixed(2)}) down to an unknown wet value μ<sub>wet</sub>! Sweep the <strong>Speed (<span class="math">v</span>)</strong> slider to find the new minimum speed <span class="math">v</span><sub>min</sub> where the rider barely stays sideways on the wall, then calculate μ<sub>wet</sub>.`;
+        eqHint = `Use your Part (c) relationship → <strong>μ<sub>wet</sub> = <span class="math">gr</span> / <span class="math">v</span><sub>min</sub><sup>2</sup></strong>`;
+        unit = '(unitless)';
+        placeholder = 'Calculated wet μ';
+      }
+
+      panel.innerHTML = `
+        ${buildNavHeaderHtml('Extra Credit • +3 pts (1st try) / +2 pts (2nd try)', 'Hands-On Simulator Challenge')}
+        <h2 class="q-title">${title}</h2>
+        <p class="q-prompt">${prompt}</p>
+        <div class="eq-banner">
+          <span class="eq-banner-label">Physics Tool</span>
+          <span class="eq-banner-formula">${eqHint}</span>
+        </div>
+        <div class="sub-box">
+          <div class="input-row">
+            <input id="ec-ans" type="number" step="0.01" value="${state.savedAns.ecVal}" placeholder="${placeholder}" style="flex:1;min-width:180px;" />
+            <span style="font-weight:700;color:var(--muted);">${unit}</span>
+            <button id="check-ec" class="btn btn-purple" type="button">Check Extra Credit <span class="kbd">Enter ↵</span></button>
+            <button id="skip-ec-now" class="btn btn-secondary btn-sm" type="button">Finish Without EC</button>
+          </div>
+          <div id="fb-ec" class="hidden"></div>
+        </div>
+        <div id="fb-box" class="hidden"></div>
+      `;
+      wireNavButtons(panel);
+      document.getElementById('check-ec').onclick = () => gradeEC();
+      document.getElementById('ec-ans').onkeydown = (e) => { if (e.key === 'Enter') gradeEC(); };
+      document.getElementById('skip-ec-now').onclick = () => {
+        state.step = 'results';
+        state.viewStep = 'results';
+        renderStep();
+      };
+    }
+
+    function gradeEC() {
+      const sc = state.sc;
+      const ec = sc.ec;
+      const inp = document.getElementById('ec-ans');
+      const val = parseFloat(inp.value);
+      if (isNaN(val)) { showStepFeedback('fb-ec', false, 'Enter your calculated Extra Credit answer first.'); return; }
+      state.savedAns.ecVal = inp.value;
+      state.att.ec++;
+
+      let exact = 0, tolRel = 0.055, tolAbs = 0.05, diag = '', explain = '', unit = '';
+      if (ec.type === 'ec1') {
+        exact = ec.gPlanet;
+        unit = 'm/s²';
+        const vMin = Math.sqrt((ec.gPlanet * ec.ec1R) / ec.ec1Mu);
+        explain = `At <span class="math">v</span><sub>min</sub> = ${vMin.toFixed(1)} m/s, <span class="math">g</span><sub>planet</sub> = μ<span class="math">v</span><sub>min</sub><sup>2</sup> / <span class="math">r</span> = (${ec.ec1Mu})(${vMin.toFixed(1)})² / ${ec.ec1R} = <strong>${exact.toFixed(2)} m/s²</strong>.`;
+        if (approxEq(val, vMin, 0.06, 0.25)) {
+          diag = `<strong>Great slider reading—you entered the minimum speed <span class="math">v</span><sub>min</sub> (≈ ${vMin.toFixed(1)} m/s)!</strong> Now plug that speed into <span class="math">g</span><sub>planet</sub> = μ<span class="math">v</span><sub>min</sub><sup>2</sup> / <span class="math">r</span> to calculate the exoplanet’s gravity.`;
+        } else if (approxEq(val, G_EARTH, 0.04, 0.15)) {
+          diag = `<strong>9.8 m/s² is Earth’s gravity!</strong> On this mystery exoplanet, gravity is different—use the speed slider to measure the new <span class="math">v</span><sub>min</sub> and compute <span class="math">g</span><sub>planet</sub> = μ<span class="math">v</span><sub>min</sub><sup>2</sup> / <span class="math">r</span>.`;
+        } else if (approxEq(val, (ec.ec1Mu * vMin) / ec.ec1R, 0.07, 0.1)) {
+          diag = `<strong>Forgot to square <span class="math">v</span><sub>min</sub>!</strong> Use μ<span class="math">v</span><sub>min</sub><sup>2</sup> / <span class="math">r</span> (square the speed).`;
+        } else if (approxEq(val, (vMin * vMin) / ec.ec1R, 0.07, 0.2)) {
+          diag = `<strong>Don’t forget μ = ${ec.ec1Mu}!</strong> You computed <span class="math">v</span><sub>min</sub><sup>2</sup> / <span class="math">r</span>—multiply by μ to get <span class="math">g</span><sub>planet</sub>.`;
+        } else if (approxEq(val, (vMin * vMin) / (ec.ec1Mu * ec.ec1R), 0.07, 0.2)) {
+          diag = `<strong>Check μ’s position!</strong> Multiply by μ (don’t divide by μ): <span class="math">g</span><sub>planet</sub> = μ<span class="math">v</span><sub>min</sub><sup>2</sup> / <span class="math">r</span>.`;
+        } else {
+          diag = `<strong>Not quite!</strong> Sweep the speed slider down until the cyclist just drops onto the floor to read <span class="math">v</span><sub>min</sub>, then compute <span class="math">g</span><sub>planet</sub> = (${ec.ec1Mu})<span class="math">v</span><sub>min</sub><sup>2</sup> / ${ec.ec1R}.`;
+        }
+      } else if (ec.type === 'ec2') {
+        exact = ec.ec2V;
+        tolRel = 0.07; // Slightly wider tolerance for human stopwatch reaction time
+        unit = 'm/s';
+        const T = (2 * Math.PI * ec.ec2R) / ec.ec2V;
+        explain = `With 1-lap period <span class="math">T</span> ≈ ${T.toFixed(2)} s and <span class="math">r</span> = ${ec.ec2R} m, <span class="math">v</span> = 2π<span class="math">r</span> / <span class="math">T</span> = <strong>${exact.toFixed(2)} m/s</strong>.`;
+        if (approxEq(val, T, 0.09, 0.18)) {
+          diag = `<strong>You entered the orbital period <span class="math">T</span> (≈ ${T.toFixed(2)} s)!</strong> Now calculate speed using <span class="math">v</span> = 2π<span class="math">r</span> / <span class="math">T</span> with <span class="math">r</span> = ${ec.ec2R} m.`;
+        } else if ([2, 3, 4, 5].some(n => approxEq(val, n * T, 0.08, 0.25))) {
+          diag = `<strong>That looks like your multi-lap total stopwatch time!</strong> Divide total time by the number of laps to get 1-lap period <span class="math">T</span>, then compute <span class="math">v</span> = 2π<span class="math">r</span> / <span class="math">T</span>.`;
+        } else if (approxEq(val, (Math.PI * ec.ec2R) / T, 0.08, 0.2)) {
+          diag = `<strong>Missing the factor of 2!</strong> Circumference is 2π<span class="math">r</span> (not π<span class="math">r</span>). Multiply your value by 2.`;
+        } else if (approxEq(val, (Math.PI * ec.ec2R * ec.ec2R) / T, 0.08, 0.4)) {
+          diag = `<strong>Area vs. circumference!</strong> Distance for 1 lap is circumference 2π<span class="math">r</span>, not area π<span class="math">r</span><sup>2</sup>.`;
+        } else if (approxEq(val, T / (2 * Math.PI * ec.ec2R), 0.1, 0.02)) {
+          diag = `<strong>Fraction inverted!</strong> Speed is distance divided by time (<span class="math">v</span> = 2π<span class="math">r</span> / <span class="math">T</span>), not time divided by distance.`;
+        } else {
+          diag = `<strong>Not quite!</strong> Time 3–5 full passes across the green Laser Timing Gate, divide by the lap count to get <span class="math">T</span>, and plug into <span class="math">v</span> = 2π(${ec.ec2R}) / <span class="math">T</span>.`;
+        }
+      } else {
+        // EC3: Mystery Rainstorm Wall Friction (mu_wet)
+        exact = ec.ec3WetMu;
+        tolRel = 0.06;
+        tolAbs = 0.025;
+        unit = '';
+        const vMin = Math.sqrt((G_EARTH * ec.ec3R) / ec.ec3WetMu);
+        explain = `At <span class="math">v</span><sub>min</sub> = ${vMin.toFixed(1)} m/s, μ<sub>wet</sub> = <span class="math">gr</span> / <span class="math">v</span><sub>min</sub><sup>2</sup> = (9.8)(${ec.ec3R}) / (${vMin.toFixed(1)})² = <strong>${exact.toFixed(2)}</strong>.`;
+        if (approxEq(val, vMin, 0.06, 0.25)) {
+          diag = `<strong>You entered the correct minimum velocity <span class="math">v</span><sub>min</sub> (≈ ${vMin.toFixed(1)} m/s), but you still need to calculate μ<sub>wet</sub>!</strong> Plug <span class="math">v</span><sub>min</sub> into μ<sub>wet</sub> = <span class="math">gr</span> / <span class="math">v</span><sub>min</sub><sup>2</sup>.`;
+        } else if (approxEq(val, ec.ec3DryMu, 0.05, 0.02)) {
+          diag = `<strong>${ec.ec3DryMu.toFixed(2)} is the dry-wall friction!</strong> The rainstorm lowered μ—sweep the speed slider to find the new higher <span class="math">v</span><sub>min</sub>, then compute μ<sub>wet</sub> = <span class="math">gr</span> / <span class="math">v</span><sub>min</sub><sup>2</sup>.`;
+        } else if (approxEq(val, (G_EARTH * ec.ec3R) / vMin, 0.07, 0.08)) {
+          diag = `<strong>Forgot to square <span class="math">v</span><sub>min</sub>!</strong> In μ<sub>wet</sub> = <span class="math">gr</span> / <span class="math">v</span><sub>min</sub><sup>2</sup>, divide by <span class="math">v</span><sub>min</sub><sup>2</sup>.`;
+        } else if (approxEq(val, 1 / exact, 0.07, 0.1)) {
+          diag = `<strong>Fraction inverted!</strong> μ<sub>wet</sub> must be less than 1 here—check μ<sub>wet</sub> = (9.8 × ${ec.ec3R}) / <span class="math">v</span><sub>min</sub><sup>2</sup>.`;
+        } else if (approxEq(val, ec.ec3R / (vMin * vMin), 0.08, 0.02)) {
+          diag = `<strong>Don’t forget <span class="math">g</span> = 9.8 m/s²!</strong> Multiply by <span class="math">g</span> in the numerator: μ<sub>wet</sub> = <span class="math">gr</span> / <span class="math">v</span><sub>min</sub><sup>2</sup>.`;
+        } else {
+          diag = `<strong>Not quite!</strong> Sweep the speed slider slowly to find where the cyclist barely stays on the wet wall (<span class="math">v</span><sub>min</sub>), then plug into μ<sub>wet</sub> = (9.8 × ${ec.ec3R}) / <span class="math">v</span><sub>min</sub><sup>2</sup>.`;
+        }
+      }
+
+      const ok = approxEq(val, exact, tolRel, tolAbs);
+      const finishEC = () => {
+        inp.disabled = true;
+        document.getElementById('check-ec').classList.add('hidden');
+        document.getElementById('skip-ec-now').classList.add('hidden');
+        state.done.ec = true;
+        logReview('ec', `Extra Credit (${ec.type.toUpperCase()})`, 'Hands-on simulator deduction challenge.', `${val.toFixed(2)} ${unit}`, `${exact.toFixed(2)} ${unit}`, explain, state.pts.ec, EC_MAX_PTS);
+        updateTopBars();
+        showPartContinue('View Final Results');
+      };
+
+      if (ok) {
+        state.pts.ec = state.att.ec === 1 ? 3 : 2;
+        showStepFeedback('fb-ec', true, `<strong>Brilliant experimental physics! (+${state.pts.ec} bonus pts)</strong> ${explain}`);
+        finishEC();
+      } else if (state.att.ec >= 2) {
+        state.pts.ec = 0;
+        showStepFeedback('fb-ec', false, `${diag}<br><strong>Verified Solution:</strong> ${explain}`);
+        finishEC();
+      } else {
+        showStepFeedback('fb-ec', false, `${diag} Give it one more try!`);
+      }
+    }
+
+    /*************************************************************************
+     * SECTION 8: VERIFICATION CODE, BALLISTIC CONFETTI, RESULTS & STUDY GUIDE
+     *************************************************************************/
+    function generateVerificationCode(name) {
+      const letters = (name.toUpperCase().replace(/[^A-Z]/g, '') + 'XYZ').slice(0, 3);
+      const pool = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+      const rand = () => pool[Math.floor(Math.random() * pool.length)];
+      // 12-char code with first 3 letters embedded in order at non-adjacent indices 1, 5, 9
+      const arr = Array.from({ length: 12 }, rand);
+      arr[1] = letters[0];
+      arr[5] = letters[1];
+      arr[9] = letters[2];
+      return arr.join('');
+    }
+
+    function launchConfetti(bursts = 1) {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const ctx = canvas.getContext('2d');
+      const colors = ['#2563eb', '#16a34a', '#f59e0b', '#ec4899', '#8b5cf6', '#06b6d4'];
+      const particles = [];
+
+      const spawnBurst = () => {
+        const ox = canvas.width * (0.25 + Math.random() * 0.5);
+        const oy = canvas.height * 0.65;
+        for (let i = 0; i < 85; i++) {
+          const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
+          const spd = 7 + Math.random() * 11;
+          particles.push({
+            x: ox,
+            y: oy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 5 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vr: (Math.random() - 0.5) * 0.25,
+            col: colors[Math.floor(Math.random() * colors.length)],
+            life: 1
+          });
+        }
+      };
+
+      for (let b = 0; b < bursts; b++) {
+        setTimeout(spawnBurst, b * 480);
+      }
+
+      const tick = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.vy += 0.28; // gravity
+          p.vx *= 0.99;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vr;
+          p.life -= 0.009;
+          if (p.life <= 0 || p.y > canvas.height + 20) {
+            particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, p.life * 1.4);
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.col;
+          ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+          ctx.restore();
+        }
+        if (particles.length > 0) requestAnimationFrame(tick);
+      };
+      setTimeout(() => requestAnimationFrame(tick), 30);
+    }
+
+    function renderResults(panel) {
+      if (!state.verifyCode) state.verifyCode = generateVerificationCode(state.name);
+      const total = finalTotalPoints();
+      const coreFinal = finalCorePoints();
+      const pct = Math.round((total / CORE_MAX_PTS) * 100);
+
+      let headline = '';
+      let showRetry = true;
+      let retryLabel = 'Try Again (New Scenario)';
+
+      if (total > CORE_MAX_PTS) {
+        headline = `Legendary work, ${state.name}! You aced the lab AND conquered the hands-on Extra Credit!`;
+        showRetry = false;
+        launchConfetti(3);
+      } else if (total === CORE_MAX_PTS) {
+        headline = `Phenomenal job, ${state.name}! A perfect 15 / 15 mastery score!`;
+        showRetry = false;
+        launchConfetti(1);
+      } else if (total >= 12) {
+        headline = `Strong work, ${state.name}! You demonstrated solid command of circular motion and friction.`;
+        retryLabel = 'Try Again for 15 / 15';
+      } else {
+        headline = `Good effort, ${state.name}! Review the study guide below and try another run to boost your score.`;
+      }
+
+      const rows = [
+        ['Part (a) Free Body Diagram + aₓ', partScore('a'), 5],
+        ['Part (b) Vertical Equilibrium', partScore('b'), 3],
+        ['Part (c) Radial Equation & Algebra', partScore('c'), 3],
+        ['Part (d) Virtual Experiment & Calc', partScore('d'), 2],
+        ['Part (e) Conceptual Claim–Evidence', partScore('e'), 2]
+      ];
+      if (state.done.ec) rows.push(['Extra Credit Simulator Mission', state.pts.ec, EC_MAX_PTS]);
+
+      panel.innerHTML = `
+        ${buildNavHeaderHtml('Lab Complete', 'Final Score & Verification')}
+        <div class="score-hero">
+          <div style="font-size:0.86rem;font-weight:700;color:var(--muted);margin-bottom:4px;">FINAL LAB SCORE</div>
+          <div class="score-big">${total} / ${CORE_MAX_PTS} pts <span style="font-size:1.15rem;color:var(--muted);">(${pct}%)</span></div>
+          <div style="font-size:0.72rem;color:#94a3b8;font-family:'JetBrains Mono',monospace;margin-top:4px;letter-spacing:0.06em;">${state.verifyCode}</div>
+          <p style="margin:10px 0 4px;font-weight:600;color:var(--text);">${headline}</p>
+        </div>
+
+        <table class="score-table">
+          <thead><tr><th>Section</th><th>1st-Try Checks</th><th>Max</th></tr></thead>
+          <tbody>
+            ${rows.map(([lbl, got, mx]) => `<tr><td>${lbl}</td><td><strong>${got}</strong></td><td>${mx} pts</td></tr>`).join('')}
+            <tr style="background:#f0fdf4;"><td><strong>Final Adjusted Score (incl. mastery credit${state.pts.ec ? ' + EC' : ''})</strong></td><td colspan="2"><strong>${total} / ${CORE_MAX_PTS} pts</strong></td></tr>
+          </tbody>
+        </table>
+
+        <div class="step-actions" style="justify-content:center;">
+          <button id="dl-guide-btn" class="btn btn-primary" type="button">Download Study Guide (.html)</button>
+          ${showRetry ? `<button id="retry-btn" class="btn btn-secondary" type="button">${retryLabel}</button>` : ''}
+        </div>
+      `;
+
+      wireNavButtons(panel);
+      document.getElementById('dl-guide-btn').onclick = () => downloadStudyGuide();
+      const retry = document.getElementById('retry-btn');
+      if (retry) retry.onclick = () => resetAttempt();
+    }
+
+    function downloadStudyGuide() {
+      const sc = state.sc;
+      const total = finalTotalPoints();
+      const svgFbd = buildRearViewFBDSvg({ up: 'fs', down: 'mg', left: 'N', right: 'none', ax: 'left' }, false);
+      const partBStack = buildPartBStackHtml();
+      const partCStack = buildPartCStackHtml(sc);
+
+      const logHtml = Object.values(state.reviewLog).map(item => `
+        <div class="card">
+          <h3>${item.title}</h3>
+          <p><strong>Prompt:</strong> ${item.prompt}</p>
+          <p><strong>Your Submission:</strong> ${item.studentAns}</p>
+          <div style="margin:6px 0;"><strong>Verified Solution:</strong>${item.verifiedAns.includes('eq-stack') ? item.verifiedAns : ' ' + item.verifiedAns}</div>
+          <p><strong>Explanation:</strong> ${item.explanation}</p>
+        </div>
+      `).join('');
+
+      const lines = [
+        '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Wall of Doom Study Guide</title>',
+        '<style>',
+        'body{font-family:Inter,system-ui,sans-serif;max-width:860px;margin:28px auto;padding:0 18px;color:#0f172a;line-height:1.55;}',
+        '.hero{background:#eff6ff;border:1.5px solid #93c5fd;border-radius:12px;padding:18px;margin-bottom:20px;}',
+        '.card{background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:14px 16px;margin-bottom:14px;}',
+        '.math{font-family:Georgia,serif;font-style:italic;font-weight:600;}',
+        '.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px;font-size:0.92em;}',
+        '.frac .num{border-bottom:1.5px solid currentColor;padding:0 3px;}',
+        '.frac .den{padding:2px 3px 0;}',
+        '.sqrt{display:inline-flex;align-items:center;}',
+        '.sqrt-rad{border-top:1.5px solid currentColor;padding-top:1px;margin-left:1px;}',
+        '.eq-stack{display:flex;flex-direction:column;gap:8px;background:#ffffff;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;margin:8px 0;}',
+        '.eq-row{display:grid;grid-template-columns:minmax(175px,max-content) 1fr;align-items:center;gap:14px;padding:6px 8px;border-radius:7px;border-bottom:1px dashed #e2e8f0;}',
+        '.eq-row:last-child{border-bottom:none;}',
+        '.eq-math{font-size:1.05rem;font-weight:700;color:#0f172a;line-height:1.45;white-space:nowrap;}',
+        '.eq-note{font-size:0.82rem;color:#475569;}',
+        '.eq-row.eq-final{background:#f0fdf4;border:1.5px solid #86efac;color:#14532d;}',
+        '.eq-row.eq-final .eq-math{color:#14532d;}',
+        '@media (max-width:560px){.eq-row{grid-template-columns:1fr;gap:2px;}.eq-math{white-space:normal;}}',
+        '<\/style><\/head><body>',
+        '<div class="hero">',
+        '  <h1 style="margin:0 0 6px;">Wall of Doom — Physics Study Guide</h1>',
+        `  <p style="margin:0;"><strong>Student:</strong> ${state.name} &nbsp;|&nbsp; <strong>Final Score:</strong> ${total} / ${CORE_MAX_PTS} pts</p>`,
+        `  <div style="font-size:0.72rem;color:#94a3b8;font-family:monospace;margin-top:4px;letter-spacing:0.06em;">${state.verifyCode}</div>`,
+        '</div>',
+        '<div class="card">',
+        '  <h2>Key Derivation Summary</h2>',
+        `  <div style="margin:10px 0;">${svgFbd}</div>`,
+        '  <h3 style="margin:14px 0 4px;">Part (b) — Vertical Equilibrium</h3>',
+        partBStack,
+        '  <h3 style="margin:16px 0 4px;">Part (c) — Radial Equation &amp; Algebra</h3>',
+        partCStack,
+        '</div>',
+        '<h2>Complete Lab Review</h2>',
+        logHtml,
+        '<\/body><\/html>'
+      ];
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Wall_of_Doom_Study_Guide_${state.name.replace(/\s+/g, '_')}.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    /*************************************************************************
+     * SECTION 9: NAVIGATION, RESET & INITIALIZATION
+     *************************************************************************/
+    function nextStep() {
+      const flow = { a: 'b', b: 'c', c: 'd', d: 'e', e: 'ec-offer', ec: 'results' };
+      const nxt = flow[state.step];
+      if (!nxt) return;
+      state.step = nxt;
+      state.viewStep = nxt;
+      state.sel = {};
+      renderStep();
+    }
+
+    function renderStep() {
+      const panel = document.getElementById('main-panel');
+      if (!panel) return;
+      updateTopBars();
+      renderSimControls();
+
+      // If student is viewing an earlier completed step, show Read-Only Review View
+      if (state.viewStep !== state.step && state.done[state.viewStep]) {
+        renderReviewView(panel, state.viewStep);
+        return;
+      }
+
+      if (state.viewStep === 'welcome') renderWelcome(panel);
+      else if (state.viewStep === 'a') renderA(panel);
+      else if (state.viewStep === 'b') renderB(panel);
+      else if (state.viewStep === 'c') renderC(panel);
+      else if (state.viewStep === 'd') renderD(panel);
+      else if (state.viewStep === 'e') renderE(panel);
+      else if (state.viewStep === 'ec-offer') renderECOffer(panel);
+      else if (state.viewStep === 'ec') renderEC(panel);
+      else if (state.viewStep === 'results') renderResults(panel);
+    }
+
+    function resetAttempt(forcedMode = null, forcedTarget = null, jumpToEC = null) {
+      state.sc = createScenario(forcedMode, forcedTarget, jumpToEC);
+      state.pts = { a: 0, b1: 0, b2: 0, b3: 0, c1: 0, c2: 0, c3: 0, d1: 0, d2: 0, e: 0, ec: 0 };
+      state.att = { a: 0, b1: 0, b2: 0, b3: 0, c1: 0, c2: 0, c3: 0, d1: 0, d2: 0, e: 0, ec: 0 };
+      state.done = { a: false, b: false, c: false, d: false, e: false, ec: false };
+      state.subDone = { b1: false, b2: false, b3: false, c1: false, c2: false, c3: false, d1: false, d2: false };
+      state.sel = {};
+      state.savedAns = { fbd: null, d1Val: '', d2Val: '', ecVal: '', eClaim: '', eEvid: '' };
+      state.reviewLog = {};
+      state.verifyCode = '';
+      syncSimStartValues();
+
+      if (jumpToEC) {
+        // Teacher Debug jump straight to EC with Part a-c equations unlocked
+        state.done.a = true;
+        state.done.b = true;
+        state.done.c = true;
+        state.step = 'ec';
+        state.viewStep = 'ec';
+        configureSimForEC();
+      } else if (forcedMode && forcedTarget) {
+        state.step = 'a';
+        state.viewStep = 'a';
+      } else {
+        state.step = state.name ? 'a' : 'welcome';
+        state.viewStep = state.step;
+      }
+      renderStep();
+    }
+
+    function initApp() {
+      if (window.__wodInitialized) return;
+      window.__wodInitialized = true;
+
+      // View direction toggle (Rear ⊗ vs Front ⊙)
+      const viewBtn = document.getElementById('view-toggle-btn');
+      const crossLbl = document.getElementById('cross-label');
+      if (viewBtn) {
+        viewBtn.onclick = () => {
+          state.viewDir = state.viewDir === 'rear' ? 'front' : 'rear';
+          viewBtn.textContent = state.viewDir === 'rear'
+            ? 'View: Rear (Into Screen ⊗)'
+            : 'View: Front (Out of Screen ⊙)';
+          if (crossLbl) {
+            crossLbl.textContent = state.viewDir === 'rear'
+              ? 'Cross-Section • Rear View (⊗ Into Screen)'
+              : 'Cross-Section • Front View (⊙ Out of Screen)';
+          }
+        };
+      }
+
+      // Global Enter shortcut for active check/continue buttons
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+        const nextBtn = document.getElementById('next-part-btn');
+        if (nextBtn && !nextBtn.classList.contains('hidden')) { nextBtn.click(); return; }
+        const checkIds = ['check-a', 'check-b3', 'check-b2', 'check-b1', 'check-c3', 'check-c2', 'check-c1', 'check-d2', 'check-d1', 'check-e', 'check-ec'];
+        for (const id of checkIds) {
+          const btn = document.getElementById(id);
+          if (btn && !btn.classList.contains('hidden') && btn.offsetParent !== null) {
+            btn.click();
+            return;
+          }
+        }
+      });
+
+      resetAttempt();
+      requestAnimationFrame(animationLoop);
+    }
+
+    window.addEventListener('load', initApp);
+    if (document.readyState === 'complete') initApp();
+  </script>
+</body>
+</html>
