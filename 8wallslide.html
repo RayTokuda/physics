@@ -355,13 +355,51 @@
 
   <script>
     /* =========================================================================
-       1. PURE HTML MATH HELPERS (ZERO LATEX)
+       1. PURE HTML MATH HELPERS (ZERO LATEX) & DESMOS COPY HELPERS
        ========================================================================= */
     const M = {
       w: (s) => `<span class="math">${s}</span>`,
       frac: (n, d) => `<span class="frac"><span class="frac-num">${n}</span><span class="frac-den">${d}</span></span>`,
       sqrt: (x) => `<span class="sqrt"><span class="sqrt-sign">√</span><span class="radicand">${x}</span></span>`
     };
+
+    // Desmos-ready LaTeX strings (no $ signs, uses R instead of r, u instead of \mu, \left\{...\right\} for domain)
+    const DESMOS_EQ = {
+      v0: 'v_{0}=\\sqrt{gR}',
+      nwall: 'N\\left(v\\right)=\\frac{mv^{2}}{R}',
+      at: 'a_{t}\\left(v\\right)=-\\frac{uv^{2}}{R}',
+      vt: 'v\\left(t\\right)=\\frac{1}{\\frac{1}{\\sqrt{gR}}+\\frac{ut}{R}}\\left\\{t\\ge0\\right\\}'
+    };
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch (err) {
+        console.error('Copy failed:', err);
+      }
+      document.body.removeChild(ta);
+      if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+    }
+
+    function desmosBtnHtml(expr, label = 'Copy for Desmos', note = '') {
+      return `
+        <div class="mt-3 pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center gap-2.5">
+          <button type="button" data-desmos="${expr}" class="desmos-copy-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-300 text-indigo-700 font-bold text-xs shadow-sm transition">📈 ${label}</button>
+          ${note ? `<span class="text-xs text-slate-600">${note}</span>` : ''}
+        </div>
+      `;
+    }
 
     /* =========================================================================
        2. 100 UNIQUE SUPERLATIVE CONGRATULATORY MESSAGES (SCORE >= 15 / 15)
@@ -1352,7 +1390,15 @@
       // Feedback Box
       const fb = document.getElementById('q-feedback');
       if (sub) {
-        fb.innerHTML = sub.feedback;
+        let fbHtml = sub.feedback;
+        if (q.id === 'q7' || q.id === 'q8') {
+          fbHtml += desmosBtnHtml(
+            DESMOS_EQ.vt,
+            'Copy v(t) for Desmos',
+            'Paste directly into Desmos (uses R for r and u for μ) to graph v(t) and test sliders!'
+          );
+        }
+        fb.innerHTML = fbHtml;
         fb.className = sub.isCorrect
           ? 'p-4 rounded-xl border text-sm leading-relaxed animate-fade-slide bg-emerald-50 border-emerald-200 text-emerald-950'
           : 'p-4 rounded-xl border text-sm leading-relaxed animate-fade-slide bg-rose-50 border-rose-200 text-rose-950';
@@ -1442,10 +1488,19 @@
             <p class="text-sm text-slate-800 mb-3">
               Using your locked simulation friction coefficient ${M.w(`<i>μ</i><sub>sim</sub> = ${lab.lockedMu.toFixed(2)}`)}, calculate the block's speed ${M.w('<i>v</i>(<i>t</i><sub>2</sub>)')} at ${M.w('<i>t</i><sub>2</sub> = 6.0 s')} (in m/s, to 2 decimal places):
             </p>
-            <div class="flex items-center gap-2 max-w-xs">
-              <input id="ec-answer-input" type="number" step="0.01" placeholder="e.g., 1.85" value="${val}" ${sub ? 'disabled' : ''} class="w-full px-3.5 py-2.5 rounded-xl border-2 border-indigo-300 bg-white text-slate-900 font-mono font-bold text-base focus:border-indigo-600 outline-none" />
-              <span class="text-sm font-bold text-slate-700">m/s</span>
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-2 max-w-xs">
+                <input id="ec-answer-input" type="number" step="0.01" placeholder="e.g., 1.85" value="${val}" ${sub ? 'disabled' : ''} class="w-full px-3.5 py-2.5 rounded-xl border-2 border-indigo-300 bg-white text-slate-900 font-mono font-bold text-base focus:border-indigo-600 outline-none" />
+                <span class="text-sm font-bold text-slate-700">m/s</span>
+              </div>
+              <button type="button" data-desmos="${DESMOS_EQ.vt}" class="desmos-copy-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-700 font-bold text-xs shadow-sm transition">
+                <span>📈</span>
+                <span>Copy v(t) for Desmos</span>
+              </button>
             </div>
+            <p class="text-[11px] text-slate-500 mt-2">
+              Tip: Paste into Desmos, set sliders <strong>g = 9.8</strong>, <strong>R = ${lab.r.toFixed(1)}</strong>, <strong>u = ${lab.lockedMu.toFixed(2)}</strong>, then type <strong>v(6)</strong> on the next line.
+            </p>
           ` : `
             <p class="text-sm text-slate-500">Lock your target speed in Stage 1 to reveal your personalized lab readout and unlock the calculation input.</p>
           `}
@@ -1890,11 +1945,13 @@
     table.deriv tr:last-child td { border-bottom: none; }
     table.deriv td.eq { width: 52%; font-weight: 600; }
     table.deriv td.why { width: 48%; font-size: 13px; color: #475569; background: #f8fafc; }
-    .callout { margin-top: 10px; padding: 11px 15px; background: #eef2ff; border-left: 4px solid #4f46e5; border-radius: 6px; font-weight: 700; color: #1e1b4b; }
+    .callout { margin-top: 10px; padding: 11px 15px; background: #eef2ff; border-left: 4px solid #4f46e5; border-radius: 6px; font-weight: 700; color: #1e1b4b; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .desmos-copy-btn { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 12px; font-weight: 700; color: #3730a3; background: #fff; border: 1px solid #a5b4fc; border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+    .desmos-copy-btn:hover { background: #e0e7ff; }
     .svg-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 16px 0; }
     .svg-box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; background: #fff; }
     .svg-box p { font-size: 12px; font-weight: 700; color: #475569; margin: 6px 0 0; }
-    @media print { body { background: #fff; padding: 0; } .sheet { border: none; } }
+    @media print { body { background: #fff; padding: 0; } .sheet { border: none; } .desmos-copy-btn { display: none; } }
   </style>
 </head>
 <body>
@@ -1956,14 +2013,20 @@
         <tr><td class="eq">${M.w(`${M.frac('1','2')}<i>mv</i><sub>0</sub><sup>2</sup> = <i>mgh</i>`)}</td><td class="why">Conservation of mechanical energy</td></tr>
         <tr><td class="eq">${M.w(`${M.frac('1','2')}<i>v</i><sub>0</sub><sup>2</sup> = <i>g</i>(${M.frac('<i>r</i>','2')})`)}</td><td class="why">Cancel mass ${M.w('<i>m</i>')} and substitute ${M.w(`<i>h</i> = ${M.frac('<i>r</i>','2')}`)}</td></tr>
       </table>
-      <div class="callout">${M.w(`<i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')}`)}</div>
+      <div class="callout">
+        <span>${M.w(`<i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')}`)}</span>
+        <button type="button" class="desmos-copy-btn" data-desmos="${DESMOS_EQ.v0}">📈 Copy for Desmos</button>
+      </div>
 
       <h2>Q2 &amp; Q3. FBD, F<sub>net,x</sub> = ma<sub>x</sub>, and Wall Normal Force</h2>
       <table class="deriv">
         <tr><td class="eq">${M.w('<i>F</i><sub>net,<i>x</i></sub> = <i>ma</i><sub><i>x</i></sub>')}</td><td class="why">Newton's Second Law along horizontal axis (+x toward center)</td></tr>
         <tr><td class="eq">${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}</td><td class="why">Both ${M.w('<i>N</i><sub>wall</sub>')} and centripetal acceleration point inward (+x)</td></tr>
       </table>
-      <div class="callout">${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}</div>
+      <div class="callout">
+        <span>${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}</span>
+        <button type="button" class="desmos-copy-btn" data-desmos="${DESMOS_EQ.nwall}">📈 Copy for Desmos</button>
+      </div>
 
       <h2>Q4 &amp; Q5. Wall Friction and Tangential Acceleration</h2>
       <table class="deriv">
@@ -1972,7 +2035,10 @@
         <tr><td class="eq">${M.w('<i>F</i><sub>net,<i>t</i></sub> = <i>ma</i><sub><i>t</i></sub>')}</td><td class="why">Newton's Second Law in tangential direction (+CCW)</td></tr>
         <tr><td class="eq">${M.w(`−${M.frac('<i>μmv</i><sup>2</sup>','<i>r</i>')} = <i>ma</i><sub><i>t</i></sub>`)}</td><td class="why">Friction opposes counterclockwise motion</td></tr>
       </table>
-      <div class="callout">${M.w(`<i>a</i><sub><i>t</i></sub> = −${M.frac('<i>μv</i><sup>2</sup>','<i>r</i>')}`)}</div>
+      <div class="callout">
+        <span>${M.w(`<i>a</i><sub><i>t</i></sub> = −${M.frac('<i>μv</i><sup>2</sup>','<i>r</i>')}`)}</span>
+        <button type="button" class="desmos-copy-btn" data-desmos="${DESMOS_EQ.at}">📈 Copy for Desmos</button>
+      </div>
 
       <h2>Q6 &amp; Q7. Differential Equation &amp; Solution for v(t)</h2>
       <table class="deriv">
@@ -1981,16 +2047,37 @@
         <tr><td class="eq">${M.w(`${M.frac('1','<i>v</i>')} − ${M.frac('1','<i>v</i><sub>0</sub>')} = ${M.frac('<i>μt</i>','<i>r</i>')}`)}</td><td class="why">Integrate from ${M.w('(0, <i>v</i><sub>0</sub>)')} to ${M.w('(<i>t</i>, <i>v</i>)')}</td></tr>
         <tr><td class="eq">${M.w(`${M.frac('1','<i>v</i>')} = ${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}</td><td class="why">Substitute ${M.w(`<i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')}`)}</td></tr>
       </table>
-      <div class="callout">${M.w(`<i>v</i>(<i>t</i>) = ${M.frac('1', `${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}`)}</div>
+      <div class="callout">
+        <span>${M.w(`<i>v</i>(<i>t</i>) = ${M.frac('1', `${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}`)}</span>
+        <button type="button" class="desmos-copy-btn" data-desmos="${DESMOS_EQ.vt}">📈 Copy v(t) for Desmos</button>
+      </div>
       <h2>Q8 &amp; Extra Credit Sim Lab Solution</h2>
       <table class="deriv">
         <tr><td class="eq">${M.w(`<i>r</i> = ${lab.r.toFixed(1)} m, &nbsp; <i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')} = ${lab.v0.toFixed(2)} m/s`)}</td><td class="why">Personalized Sim Lab parameters (${M.w('<i>g</i> = 9.8 m/s<sup>2</sup>')})</td></tr>
         <tr><td class="eq">${M.w(`<i>μ</i><sub>sim</sub> = ${ecMu.toFixed(2)}, &nbsp; <i>t</i><sub>2</sub> = 6.0 s`)}</td><td class="why">Locked wall friction coefficient from Stage 1 laser gate</td></tr>
         <tr><td class="eq">${M.w(`<i>v</i>(6.0 s) = ${M.frac('1', `${M.frac('1', lab.v0.toFixed(2))} + ${M.frac(`${ecMu.toFixed(2)} · 6.0`, lab.r.toFixed(1))}`)}`)}</td><td class="why">Substitute into ${M.w(`<i>v</i>(<i>t</i>) = ${M.frac('1', `${M.frac('1','<i>v</i><sub>0</sub>')} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}`)}</td></tr>
       </table>
-      <div class="callout">${M.w(`<i>v</i>(6.0 s) = ${ecV2.toFixed(2)} m/s`)}</div>
+      <div class="callout"><span>${M.w(`<i>v</i>(6.0 s) = ${ecV2.toFixed(2)} m/s`)}</span></div>
     </div>
   </div>
+  <script>
+    document.addEventListener('click', function(e) {
+      var btn = e.target.closest('.desmos-copy-btn');
+      if (!btn) return;
+      var expr = btn.getAttribute('data-desmos');
+      var ta = document.createElement('textarea');
+      ta.value = expr;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (err) {}
+      document.body.removeChild(ta);
+      var orig = btn.textContent;
+      btn.textContent = '✓ Copied for Desmos!';
+      setTimeout(function() { btn.textContent = orig; }, 1800);
+    });
+  <\/script>
 </body>
 </html>`;
       const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
@@ -2076,6 +2163,21 @@
       lab.tElapsed = 0;
       lab.finished = false;
       lab.running = true;
+    });
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.desmos-copy-btn');
+      if (!btn) return;
+      const expr = btn.getAttribute('data-desmos');
+      if (!expr) return;
+      copyTextToClipboard(expr);
+      const orig = btn.textContent;
+      btn.textContent = '✓ Copied for Desmos!';
+      btn.classList.add('!bg-emerald-600', '!text-white', '!border-emerald-600');
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.classList.remove('!bg-emerald-600', '!text-white', '!border-emerald-600');
+      }, 1800);
     });
 
     document.addEventListener('keydown', (e) => {
