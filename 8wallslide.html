@@ -208,6 +208,34 @@
           </div>
         </div>
 
+        <!-- SIM LAB MODE HUD (Shown only during Extra Credit) -->
+        <div id="sim-lab-hud" class="hidden px-4 py-3 bg-indigo-950/60 border-b border-indigo-500/30 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 flex items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Stopwatch <span class="math"><i>t</i></span></span>
+              <span id="hud-time" class="font-mono text-base font-extrabold text-sky-400">0.00 s</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 flex items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Speed <span class="math"><i>v</i>(<i>t</i>)</span></span>
+              <span id="hud-speed" class="font-mono text-base font-extrabold text-emerald-400">0.00 m/s</span>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-slate-950 border border-amber-500/40 flex items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Laser Gate (<span class="math"><i>t</i><sub>1</sub> = 2.0 s</span>)</span>
+              <span id="hud-gate-status" class="font-mono text-xs font-bold text-slate-300">Ready</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-200">
+              <span>Wall Friction <span class="math"><i>μ</i></span>:</span>
+              <input id="ec-mu-slider" type="range" min="0.05" max="0.90" step="0.01" value="0.20" class="w-28 sm:w-36 accent-amber-500 cursor-pointer" />
+              <span id="ec-mu-val" class="font-mono text-sm font-extrabold text-amber-400 w-10 text-right">0.20</span>
+            </label>
+            <button id="ec-launch-btn" type="button" class="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-extrabold text-xs shadow-md shadow-amber-500/20 transition">
+              ▶ Launch Test Run
+            </button>
+          </div>
+        </div>
+
         <div class="p-3 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-900">
           <!-- 3/4 Perspective View (~58% -> 7 cols) -->
           <div class="md:col-span-7 bg-slate-950 rounded-xl border border-slate-800 p-2 relative">
@@ -554,38 +582,6 @@
         ]
       },
       {
-        id: 'q3b',
-        pill: '3b',
-        badge: 'Question 3b',
-        points: 1,
-        isExtraCredit: false,
-        hasFriction: false,
-        type: 'mc',
-        prompt: `Solving your ${M.w('<i>F</i><sub>net,<i>x</i></sub> = <i>ma</i><sub><i>x</i></sub>')} equation from the previous step, what is the magnitude of the normal force ${M.w('<i>N</i><sub>wall</sub>')} from the wall in terms of ${M.w('<i>m</i>')}, ${M.w('<i>v</i>')}, and ${M.w('<i>r</i>')}?`,
-        options: [
-          {
-            id: 'a', correct: false,
-            label: M.w(M.frac('<i>mv</i>','<i>r</i>')),
-            feedback: `Check your centripetal acceleration formula! It is ${M.w(M.frac('<i>v</i><sup>2</sup>','<i>r</i>'))}, so ${M.w('<i>v</i>')} must be squared.`
-          },
-          {
-            id: 'b', correct: false,
-            label: M.w('<i>mg</i>'),
-            feedback: `${M.w('<i>mg</i>')} is the magnitude of the normal force from the <strong>horizontal table</strong>, not the vertical circular wall.`
-          },
-          {
-            id: 'c', correct: true,
-            label: M.w(M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')),
-            feedback: `Correct! Canceling the negative signs in ${M.w(`−<i>N</i><sub>wall</sub> = −${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)} gives ${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}.`
-          },
-          {
-            id: 'd', correct: false,
-            label: M.w(`<i>m</i>(${M.frac('<i>v</i><sup>2</sup>','<i>r</i>')} + <i>g</i>)`),
-            feedback: `Gravity acts vertically and is balanced by ${M.w('<i>N</i><sub>table</sub>')}, so ${M.w('<i>g</i>')} does not appear in the horizontal wall normal force.`
-          }
-        ]
-      },
-      {
         id: 'q4',
         pill: '4',
         badge: 'Question 4',
@@ -727,42 +723,48 @@
       {
         id: 'q9',
         pill: 'EC',
-        badge: 'Extra Credit',
+        badge: 'Extra Credit — Sim Lab',
         points: 2,
         isExtraCredit: true,
         hasFriction: true,
-        type: 'mc',
-        prompt: `<strong>Extra Credit (+2 pts):</strong> How much time ${M.w('<i>t</i>')} does it take for the block's speed to decrease to half its initial speed, ${M.w(`<i>v</i> = ${M.frac('1','2')}${M.sqrt('<i>gr</i>')}`)}?`,
-        options: [
-          {
-            id: 'a', correct: false,
-            label: M.w(M.frac('<i>r</i>', `2<i>μ</i>${M.sqrt('<i>gr</i>')}`)),
-            feedback: `Check your algebra! Setting ${M.w(`${M.frac('2', M.sqrt('<i>gr</i>'))} = ${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μt</i>','<i>r</i>')}`)} gives ${M.w(`${M.frac('<i>μt</i>','<i>r</i>')} = ${M.frac('1', M.sqrt('<i>gr</i>'))}`)} (no factor of 2 in the denominator).`
-          },
-          {
-            id: 'b', correct: true,
-            label: M.w(M.frac('<i>r</i>', `<i>μ</i>${M.sqrt('<i>gr</i>')}`)),
-            feedback: `Brilliant! Substituting ${M.w(`<i>v</i> = ${M.frac('<i>v</i><sub>0</sub>','2')}`)} into ${M.w(`${M.frac('1','<i>v</i>')} = ${M.frac('1','<i>v</i><sub>0</sub>')} + ${M.frac('<i>μt</i>','<i>r</i>')}`)} yields ${M.w(`${M.frac('<i>μt</i>','<i>r</i>')} = ${M.frac('1','<i>v</i><sub>0</sub>')}`)}, so ${M.w(`<i>t</i> = ${M.frac('<i>r</i>', `<i>μ</i>${M.sqrt('<i>gr</i>')}`)}`)}.`
-          },
-          {
-            id: 'c', correct: false,
-            label: M.w(M.frac('2<i>r</i>', `<i>μ</i>${M.sqrt('<i>gr</i>')}`)),
-            feedback: `Subtracting ${M.w(M.frac('1','<i>v</i><sub>0</sub>'))} from ${M.w(M.frac('2','<i>v</i><sub>0</sub>'))} leaves ${M.w(M.frac('1','<i>v</i><sub>0</sub>'))}, not ${M.w(M.frac('2','<i>v</i><sub>0</sub>'))}.`
-          },
-          {
-            id: 'd', correct: false,
-            label: M.w(`ln(2) · ${M.frac('<i>r</i>','<i>μ</i>')}`),
-            feedback: `${M.w('ln(2)')} belongs to exponential decay, not inverse-linear decay.`
-          }
-        ]
+        type: 'ec_sim',
+        prompt: '' // Dynamically populated with randomized per-student lab parameters
       }
     ];
 
     /* =========================================================================
-       4. STATE & SCORING (HIDDEN 4-PT LEEWAY -> TOTAL CORE = 15 PTS)
+       4. STATE, RANDOMIZED EXTRA CREDIT LAB & SCORING (HIDDEN 4-PT LEEWAY -> 15 PTS)
        ========================================================================= */
     const HIDDEN_LEEWAY = 4;
     const TOTAL_CORE_DISPLAY = 15;
+    const G_ACCEL = 9.8;
+
+    function createRandomLab() {
+      const radii = [2.0, 2.5, 3.0, 3.5, 4.0];
+      const r = radii[Math.floor(Math.random() * radii.length)];
+      const t1 = 2.0;
+      const t2 = 6.0;
+      const muTarget = Math.round((0.25 + Math.random() * 0.30) * 100) / 100;
+      const v0 = Math.sqrt(G_ACCEL * r);
+      const vTarget = 1 / (1 / v0 + (muTarget * t1) / r);
+      return {
+        r,
+        t1,
+        t2,
+        v0,
+        muTarget,
+        vTarget: Math.round(vTarget * 100) / 100,
+        muSlider: 0.20,
+        running: false,
+        finished: false,
+        tElapsed: 0,
+        measuredV1: null,
+        stage1Locked: false,
+        lockedMu: null,
+        lockedV1: null,
+        lastRunFeedback: ''
+      };
+    }
 
     const state = {
       studentName: '',
@@ -772,7 +774,8 @@
       submissions: {},
       activeFbdSlot: 'left',
       simPlaying: true,
-      simTime: 0
+      simTime: 0,
+      ecLab: createRandomLab()
     };
 
     function computePoints() {
@@ -841,7 +844,24 @@
       }
     }
 
-    function drawPerspective(kin, hasFriction) {
+    function getEcLabKinematics() {
+      const lab = state.ecLab;
+      const mu = lab.muSlider;
+      const tc = lab.tElapsed;
+      const v0 = lab.v0;
+      const r = lab.r;
+      const vNow = 1 / (1 / v0 + (mu * tc) / r);
+      const theta = (1 / mu) * Math.log(1 + (mu * v0 * tc) / r);
+      return {
+        phase: 'circle',
+        u: 1,
+        angle: -Math.PI / 2 + theta,
+        speedFrac: vNow / v0,
+        vNow
+      };
+    }
+
+    function drawPerspective(kin, hasFriction, isEcMode) {
       const dpr = window.devicePixelRatio || 1;
       const w = perspCanvas.width / dpr;
       const h = perspCanvas.height / dpr;
@@ -849,16 +869,15 @@
       pCtx.scale(dpr, dpr);
       pCtx.clearRect(0, 0, w, h);
 
-      // Isometric table projection
-      const cx = w * 0.64;
-      const cy = h * 0.56;
-      const R = Math.min(w * 0.25, 86);
-      const ry = R * 0.48;
-      const wallH = 34;
+      const cx = w * 0.62;
+      const cy = h * 0.54;
+      const R = Math.min(w * 0.25, h * 0.42);
+      const ry = R * 0.44;
+      const wallH = 38;
 
-      // Flat horizontal table
+      // Frictionless table surface
       pCtx.fillStyle = '#1e293b';
-      pCtx.strokeStyle = '#334155';
+      pCtx.strokeStyle = '#475569';
       pCtx.lineWidth = 1.5;
       pCtx.beginPath();
       pCtx.moveTo(w * 0.06, cy + ry + 34);
@@ -975,10 +994,16 @@
       pCtx.fillStyle = '#cbd5e1';
       pCtx.fillText('↺ CCW', cx - 18, cy + 4);
 
+      if (isEcMode) {
+        pCtx.fillStyle = '#38bdf8';
+        pCtx.font = 'bold 11px Inter, sans-serif';
+        pCtx.fillText(`r = ${state.ecLab.r.toFixed(1)} m | μ = ${state.ecLab.muSlider.toFixed(2)}`, 12, 20);
+      }
+
       pCtx.restore();
     }
 
-    function drawPlanView(kin, hasFriction) {
+    function drawPlanView(kin, hasFriction, isEcMode) {
       const dpr = window.devicePixelRatio || 1;
       const w = planCanvas.width / dpr;
       const h = planCanvas.height / dpr;
@@ -1073,19 +1098,98 @@
       tCtx.fill();
       tCtx.stroke();
 
+      // Laser Speed Gate indicator during Extra Credit Sim Lab Mode
+      if (isEcMode) {
+        const lab = state.ecLab;
+        const gateTheta = -Math.PI / 2 + (1 / lab.muSlider) * Math.log(1 + (lab.muSlider * lab.v0 * lab.t1) / lab.r);
+        const gx1 = cx + (R - 18) * Math.cos(gateTheta);
+        const gy1 = cy - (R - 18) * Math.sin(gateTheta);
+        const gx2 = cx + (R + 10) * Math.cos(gateTheta);
+        const gy2 = cy - (R + 10) * Math.sin(gateTheta);
+        tCtx.strokeStyle = lab.finished ? '#10b981' : '#f43f5e';
+        tCtx.lineWidth = 2.5;
+        tCtx.setLineDash([3, 2]);
+        tCtx.beginPath();
+        tCtx.moveTo(gx1, gy1);
+        tCtx.lineTo(gx2, gy2);
+        tCtx.stroke();
+        tCtx.setLineDash([]);
+        tCtx.fillStyle = lab.finished ? '#34d399' : '#fda4af';
+        tCtx.font = 'bold 10px Inter, sans-serif';
+        tCtx.fillText('Laser Gate', 10, 18);
+      }
+
       tCtx.restore();
+    }
+
+    function updateEcHud(vNow) {
+      const lab = state.ecLab;
+      document.getElementById('hud-time').textContent = `${lab.tElapsed.toFixed(2)} s`;
+      document.getElementById('hud-speed').textContent = `${vNow.toFixed(2)} m/s`;
+      const gateEl = document.getElementById('hud-gate-status');
+      if (lab.running) {
+        gateEl.textContent = 'Tracking...';
+        gateEl.className = 'font-mono text-xs font-bold text-amber-300';
+      } else if (lab.stage1Locked) {
+        gateEl.textContent = `LOCKED (${lab.lockedV1.toFixed(2)} m/s)`;
+        gateEl.className = 'font-mono text-xs font-bold text-emerald-400';
+      } else if (lab.finished && lab.measuredV1 !== null) {
+        gateEl.textContent = `Measured: ${lab.measuredV1.toFixed(2)} m/s`;
+        gateEl.className = 'font-mono text-xs font-bold text-rose-400';
+      } else {
+        gateEl.textContent = `Target: ${lab.vTarget.toFixed(2)} m/s`;
+        gateEl.className = 'font-mono text-xs font-bold text-slate-300';
+      }
+    }
+
+    function finishEcTestRun() {
+      const lab = state.ecLab;
+      lab.running = false;
+      lab.finished = true;
+      lab.tElapsed = lab.t1;
+      const v1 = 1 / (1 / lab.v0 + (lab.muSlider * lab.t1) / lab.r);
+      lab.measuredV1 = v1;
+      const diff = v1 - lab.vTarget;
+      if (Math.abs(diff) <= 0.12) {
+        lab.stage1Locked = true;
+        lab.lockedMu = lab.muSlider;
+        lab.lockedV1 = v1;
+        lab.lastRunFeedback = `<strong>TARGET LOCKED!</strong> At ${M.w('<i>t</i><sub>1</sub> = 2.0 s')}, your tuned friction ${M.w(`<i>μ</i><sub>sim</sub> = ${lab.lockedMu.toFixed(2)}`)} gave ${M.w(`<i>v</i>(2.0 s) = ${v1.toFixed(2)} m/s`)} (target: ${M.w(`${lab.vTarget.toFixed(2)} ± 0.12 m/s`)}). Stage 2 is now unlocked below!`;
+      } else if (diff > 0) {
+        lab.lastRunFeedback = `Measured ${M.w(`<i>v</i>(2.0 s) = ${v1.toFixed(2)} m/s`)} — <strong>Too fast!</strong> Increase ${M.w('<i>μ</i>')} and launch another test run.`;
+      } else {
+        lab.lastRunFeedback = `Measured ${M.w(`<i>v</i>(2.0 s) = ${v1.toFixed(2)} m/s`)} — <strong>Too slow!</strong> Decrease ${M.w('<i>μ</i>')} and launch another test run.`;
+      }
+      updateEcHud(v1);
+      if (QUESTIONS[state.idx].type === 'ec_sim') renderQuestion();
     }
 
     function animateSim() {
       if (perspCanvas.width === 0) resizeSimCanvases();
-      if (state.simPlaying) {
-        state.simTime = (state.simTime + 0.016) % 6.2;
-      }
       const q = QUESTIONS[state.idx];
+      const isEcMode = q && q.type === 'ec_sim';
       const hasFriction = q ? q.hasFriction : false;
-      const kin = getBlockKinematics(state.simTime, hasFriction);
-      drawPerspective(kin, hasFriction);
-      drawPlanView(kin, hasFriction);
+
+      let kin;
+      if (isEcMode) {
+        const lab = state.ecLab;
+        if (lab.running) {
+          lab.tElapsed += 0.025;
+          if (lab.tElapsed >= lab.t1) {
+            finishEcTestRun();
+          }
+        }
+        kin = getEcLabKinematics();
+        updateEcHud(kin.vNow);
+      } else {
+        if (state.simPlaying) {
+          state.simTime = (state.simTime + 0.016) % 6.2;
+        }
+        kin = getBlockKinematics(state.simTime, hasFriction);
+      }
+
+      drawPerspective(kin, hasFriction, isEcMode);
+      drawPlanView(kin, hasFriction, isEcMode);
       requestAnimationFrame(animateSim);
     }
 
@@ -1122,23 +1226,35 @@
 
     function renderMiniFBD() {
       return `
-        <div class="text-[11px] font-bold text-slate-500 text-center mb-1">Correct FBD at Point Q</div>
-        <svg viewBox="0 0 190 140" class="w-44 h-auto">
-          <text x="148" y="20" font-size="10" fill="#64748b" font-weight="700">+y ↑</text>
-          <text x="116" y="34" font-size="10" fill="#2563eb" font-weight="700">← +x (center)</text>
-          <circle cx="95" cy="72" r="7" fill="#312e81" />
-          <!-- Up: N_table -->
-          <line x1="95" y1="65" x2="95" y2="24" stroke="#059669" stroke-width="3" />
-          <polygon points="95,18 90,28 100,28" fill="#059669" />
-          <text x="102" y="30" font-size="11" fill="#059669" font-weight="700" font-style="italic">N<tspan dy="3" font-size="8" font-style="normal">table</tspan></text>
-          <!-- Down: mg -->
-          <line x1="95" y1="79" x2="95" y2="120" stroke="#dc2626" stroke-width="3" />
-          <polygon points="95,126 90,116 100,116" fill="#dc2626" />
-          <text x="102" y="122" font-size="12" fill="#dc2626" font-weight="700" font-style="italic">mg</text>
-          <!-- Left: N_wall -->
-          <line x1="88" y1="72" x2="36" y2="72" stroke="#2563eb" stroke-width="3" />
-          <polygon points="30,72 40,67 40,77" fill="#2563eb" />
-          <text x="20" y="61" font-size="11" fill="#2563eb" font-weight="700" font-style="italic">N<tspan dy="3" font-size="8" font-style="normal">wall</tspan></text>
+        <div class="text-[11px] font-bold text-slate-500 text-center mb-1.5">Correct FBD at Point Q</div>
+        <svg viewBox="0 0 380 270" class="w-full max-w-[340px] sm:w-[320px] h-auto select-none">
+          <!-- Dashed Circular Wall on the Right -->
+          <line x1="220" y1="32" x2="220" y2="228" stroke="#94a3b8" stroke-width="2.5" stroke-dasharray="6 4" />
+          <text x="248" y="134" font-size="12" fill="#64748b" font-weight="700" text-anchor="middle" transform="rotate(-90 248 134)">Circular Wall</text>
+
+          <!-- Block Centered at (190, 130), 46x46 -->
+          <rect x="167" y="107" width="46" height="46" rx="6" fill="#eef2ff" stroke="#312e81" stroke-width="2.5" />
+          <circle cx="190" cy="130" r="4.5" fill="#312e81" />
+
+          <!-- Upward Arrow: N_table from (190, 107) to (190, 38) -->
+          <line x1="190" y1="107" x2="190" y2="44" stroke="#059669" stroke-width="3.5" stroke-linecap="round" />
+          <polygon points="190,34 183,48 197,48" fill="#059669" />
+          <text x="204" y="54" font-size="15" fill="#059669" font-weight="700" font-style="italic" text-anchor="start">N<tspan dy="4" font-size="11" font-style="normal">table</tspan></text>
+
+          <!-- Downward Arrow: mg from (190, 153) to (190, 222) -->
+          <line x1="190" y1="153" x2="190" y2="216" stroke="#dc2626" stroke-width="3.5" stroke-linecap="round" />
+          <polygon points="190,226 183,212 197,212" fill="#dc2626" />
+          <text x="204" y="212" font-size="16" fill="#dc2626" font-weight="700" font-style="italic" text-anchor="start">mg</text>
+
+          <!-- Leftward Arrow (toward center): N_wall from (167, 130) to (72, 130) -->
+          <line x1="167" y1="130" x2="78" y2="130" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round" />
+          <polygon points="68,130 82,123 82,137" fill="#2563eb" />
+          <text x="118" y="114" font-size="15" fill="#2563eb" font-weight="700" font-style="italic" text-anchor="middle">N<tspan dy="4" font-size="11" font-style="normal">wall</tspan></text>
+
+          <!-- Dedicated +x (toward center) Axis Indicator at Bottom-Left -->
+          <line x1="145" y1="250" x2="61" y2="250" stroke="#2563eb" stroke-width="2.2" stroke-linecap="round" />
+          <polygon points="53,250 64,245 64,255" fill="#2563eb" />
+          <text x="100" y="238" font-size="12" fill="#2563eb" font-weight="700" text-anchor="middle">+x (toward center)</text>
         </svg>
       `;
     }
@@ -1146,10 +1262,30 @@
     function renderQuestion() {
       const q = QUESTIONS[state.idx];
       const sub = state.submissions[q.id];
+      const isEcMode = q.type === 'ec_sim';
+
+      // Show/Hide Sim Lab HUD & regular Play/Reset buttons
+      const simLabHud = document.getElementById('sim-lab-hud');
+      const playBtn = document.getElementById('sim-play-btn');
+      const resetBtn = document.getElementById('sim-reset-btn');
+      if (isEcMode) {
+        simLabHud.classList.remove('hidden');
+        playBtn.classList.add('hidden');
+        resetBtn.classList.add('hidden');
+        document.getElementById('ec-mu-slider').value = state.ecLab.muSlider;
+        document.getElementById('ec-mu-val').textContent = state.ecLab.muSlider.toFixed(2);
+      } else {
+        simLabHud.classList.add('hidden');
+        playBtn.classList.remove('hidden');
+        resetBtn.classList.remove('hidden');
+      }
 
       // Friction badge on top diagram
       const fBadge = document.getElementById('friction-badge');
-      if (q.hasFriction) {
+      if (isEcMode) {
+        fBadge.textContent = 'Sim Lab Mode (Interactive μ)';
+        fBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      } else if (q.hasFriction) {
         fBadge.textContent = 'Wall Friction: μ';
         fBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
       } else {
@@ -1191,7 +1327,12 @@
       }
 
       // Prompt & Mini FBD
-      document.getElementById('q-prompt').innerHTML = q.prompt;
+      if (isEcMode) {
+        const lab = state.ecLab;
+        document.getElementById('q-prompt').innerHTML = `<strong>Extra Credit Sim Lab (+2 pts):</strong> Your circular wall has radius ${M.w(`<i>r</i> = ${lab.r.toFixed(1)} m`)} (${M.w('<i>g</i> = 9.8 m/s<sup>2</sup>')}). Complete both stages using the live simulation above.`;
+      } else {
+        document.getElementById('q-prompt').innerHTML = q.prompt;
+      }
       const miniFbd = document.getElementById('q-mini-fbd');
       if (q.showMiniFBD) {
         miniFbd.innerHTML = renderMiniFBD();
@@ -1206,12 +1347,12 @@
       if (q.type === 'mc') renderMC(q, sub, area);
       else if (q.type === 'fbd') renderFBDBuilder(q, sub, area);
       else if (q.type === 'graph') renderGraphSelector(q, sub, area);
+      else if (q.type === 'ec_sim') renderEcSimLab(q, sub, area);
 
-      // Feedback
+      // Feedback Box
       const fb = document.getElementById('q-feedback');
       if (sub) {
         fb.innerHTML = sub.feedback;
-        fb.classList.remove('hidden');
         fb.className = sub.isCorrect
           ? 'p-4 rounded-xl border text-sm leading-relaxed animate-fade-slide bg-emerald-50 border-emerald-200 text-emerald-950'
           : 'p-4 rounded-xl border text-sm leading-relaxed animate-fade-slide bg-rose-50 border-rose-200 text-rose-950';
@@ -1247,6 +1388,78 @@
       const btn = document.getElementById('submit-btn');
       if (q.type === 'mc' || q.type === 'graph') btn.disabled = !d;
       else if (q.type === 'fbd') btn.disabled = !d || Object.values(d).every(v => !v);
+      else if (q.type === 'ec_sim') btn.disabled = !state.ecLab.stage1Locked || !d || isNaN(parseFloat(d));
+    }
+
+    /* --- Extra Credit Sim-Driven Lab Challenge (Q9) --- */
+    function renderEcSimLab(q, sub, area) {
+      const lab = state.ecLab;
+      const val = sub ? sub.snapshot : (state.drafts[q.id] || '');
+
+      const box = document.createElement('div');
+      box.className = 'space-y-4';
+      box.innerHTML = `
+        <!-- Stage 1 -->
+        <div class="p-4 rounded-xl border-2 ${lab.stage1Locked ? 'bg-emerald-50 border-emerald-400' : 'bg-amber-50 border-amber-300'}">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs font-extrabold uppercase tracking-wider ${lab.stage1Locked ? 'text-emerald-800' : 'text-amber-900'}">
+              Stage 1: Live Simulation Tuning
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${lab.stage1Locked ? 'bg-emerald-200 text-emerald-900' : 'bg-amber-200 text-amber-900'}">
+              ${lab.stage1Locked ? '✓ Target Locked' : 'In Progress'}
+            </span>
+          </div>
+          <p class="text-sm text-slate-800 leading-relaxed">
+            Use the <strong>Wall Friction (${M.w('<i>μ</i>')})</strong> slider in the simulation panel above and click <strong>Launch Test Run</strong> until the block passes the laser speed gate at ${M.w('<i>t</i><sub>1</sub> = 2.0 s')} with a speed of <strong>${M.w(`${lab.vTarget.toFixed(2)} m/s`)}</strong> (${M.w('±0.12 m/s')}).
+          </p>
+          ${lab.lastRunFeedback ? `<div class="mt-2.5 p-2.5 rounded-lg bg-white/90 border border-slate-200 text-sm text-slate-800">${lab.lastRunFeedback}</div>` : ''}
+        </div>
+
+        <!-- Stage 2 -->
+        <div class="p-4 rounded-xl border-2 ${lab.stage1Locked ? 'bg-indigo-50 border-indigo-300' : 'bg-slate-100 border-slate-200 opacity-65'}">
+          <div class="text-xs font-extrabold uppercase tracking-wider ${lab.stage1Locked ? 'text-indigo-900' : 'text-slate-500'} mb-2">
+            Stage 2: Prediction Calculation ${lab.stage1Locked ? '' : '(Locked — Complete Stage 1 First)'}
+          </div>
+          ${lab.stage1Locked ? `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3 text-xs">
+              <div class="p-2 rounded-lg bg-white border border-indigo-200">
+                <div class="text-slate-500 font-semibold">Radius ${M.w('<i>r</i>')}</div>
+                <div class="font-bold text-slate-900">${lab.r.toFixed(1)} m</div>
+              </div>
+              <div class="p-2 rounded-lg bg-white border border-indigo-200">
+                <div class="text-slate-500 font-semibold">Initial ${M.w('<i>v</i><sub>0</sub>')}</div>
+                <div class="font-bold text-slate-900">${lab.v0.toFixed(2)} m/s</div>
+              </div>
+              <div class="p-2 rounded-lg bg-white border border-indigo-200">
+                <div class="text-slate-500 font-semibold">Locked ${M.w('<i>μ</i><sub>sim</sub>')}</div>
+                <div class="font-bold text-indigo-700">${lab.lockedMu.toFixed(2)}</div>
+              </div>
+              <div class="p-2 rounded-lg bg-white border border-indigo-200">
+                <div class="text-slate-500 font-semibold">Gate ${M.w('<i>v</i>(2.0 s)')}</div>
+                <div class="font-bold text-emerald-700">${lab.lockedV1.toFixed(2)} m/s</div>
+              </div>
+            </div>
+            <p class="text-sm text-slate-800 mb-3">
+              Using your locked simulation friction coefficient ${M.w(`<i>μ</i><sub>sim</sub> = ${lab.lockedMu.toFixed(2)}`)}, calculate the block's speed ${M.w('<i>v</i>(<i>t</i><sub>2</sub>)')} at ${M.w('<i>t</i><sub>2</sub> = 6.0 s')} (in m/s, to 2 decimal places):
+            </p>
+            <div class="flex items-center gap-2 max-w-xs">
+              <input id="ec-answer-input" type="number" step="0.01" placeholder="e.g., 1.85" value="${val}" ${sub ? 'disabled' : ''} class="w-full px-3.5 py-2.5 rounded-xl border-2 border-indigo-300 bg-white text-slate-900 font-mono font-bold text-base focus:border-indigo-600 outline-none" />
+              <span class="text-sm font-bold text-slate-700">m/s</span>
+            </div>
+          ` : `
+            <p class="text-sm text-slate-500">Lock your target speed in Stage 1 to reveal your personalized lab readout and unlock the calculation input.</p>
+          `}
+        </div>
+      `;
+
+      area.appendChild(box);
+      const inp = box.querySelector('#ec-answer-input');
+      if (inp && !sub) {
+        inp.addEventListener('input', (e) => {
+          state.drafts[q.id] = e.target.value;
+          updateSubmitEnabled();
+        });
+      }
     }
 
     /* --- Multiple Choice --- */
@@ -1514,6 +1727,36 @@
         const g = GRAPH_CARDS.find(x => x.id === state.drafts[q.id]);
         if (!g) return;
         state.submissions[q.id] = { isCorrect: g.correct, feedback: g.feedback, snapshot: g.id };
+      } else if (q.type === 'ec_sim') {
+        const lab = state.ecLab;
+        if (!lab.stage1Locked) return;
+        const userVal = parseFloat(state.drafts[q.id]);
+        if (isNaN(userVal)) return;
+
+        const vExact = 1 / (1 / lab.v0 + (lab.lockedMu * lab.t2) / lab.r);
+        const ok = Math.abs(userVal - vExact) <= 0.08;
+        let fb = '';
+
+        if (ok) {
+          fb = `<strong>Excellent lab work!</strong> Using ${M.w(`<i>v</i>(<i>t</i><sub>2</sub>) = ${M.frac('1', `${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μ</i><sub>sim</sub><i>t</i><sub>2</sub>','<i>r</i>')}`)}`)} with ${M.w(`<i>r</i> = ${lab.r.toFixed(1)} m`)}, ${M.w(`<i>μ</i><sub>sim</sub> = ${lab.lockedMu.toFixed(2)}`)}, and ${M.w('<i>t</i><sub>2</sub> = 6.0 s')} gives ${M.w(`<i>v</i>(6.0 s) = ${vExact.toFixed(2)} m/s`)}.`;
+        } else {
+          const recipErr = 1 / vExact;
+          const noDivR = 1 / (1 / lab.v0 + lab.lockedMu * lab.t2);
+          const noSqrt = 1 / (1 / (G_ACCEL * lab.r) + (lab.lockedMu * lab.t2) / lab.r);
+
+          if (Math.abs(userVal - recipErr) <= 0.12) {
+            fb = `Almost! You calculated ${M.w(M.frac('1','<i>v</i>'))} = ${recipErr.toFixed(2)} s/m, but forgot to take the <strong>reciprocal</strong> ${M.w(M.frac('1','(...)'))} at the end. The correct speed is ${M.w(`<i>v</i>(6.0 s) = ${vExact.toFixed(2)} m/s`)}.`;
+          } else if (Math.abs(userVal - lab.lockedV1) <= 0.12) {
+            fb = `Careful! You plugged in ${M.w('<i>t</i><sub>1</sub> = 2.0 s')} instead of ${M.w('<i>t</i><sub>2</sub> = 6.0 s')}. At ${M.w('6.0 s')}, the block has slowed further to ${M.w(`${vExact.toFixed(2)} m/s`)}.`;
+          } else if (Math.abs(userVal - noDivR) <= 0.10) {
+            fb = `Watch your units! You forgot to divide ${M.w('<i>μ</i><sub>sim</sub><i>t</i><sub>2</sub>')} by the radius ${M.w(`<i>r</i> = ${lab.r.toFixed(1)} m`)}. The correct speed is ${M.w(`${vExact.toFixed(2)} m/s`)}.`;
+          } else if (Math.abs(userVal - noSqrt) <= 0.10) {
+            fb = `Check your initial speed! ${M.w(`<i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')} = ${lab.v0.toFixed(2)} m/s`)}, not ${M.w('<i>gr</i>')}. The correct speed is ${M.w(`${vExact.toFixed(2)} m/s`)}.`;
+          } else {
+            fb = `Not quite. Using ${M.w(`<i>v</i>(6.0 s) = ${M.frac('1', `${M.frac('1', lab.v0.toFixed(2))} + ${M.frac(`${lab.lockedMu.toFixed(2)} · 6.0`, lab.r.toFixed(1))}`)}`)} gives ${M.w(`<strong>${vExact.toFixed(2)} m/s</strong>`)}.`;
+          }
+        }
+        state.submissions[q.id] = { isCorrect: ok, feedback: fb, snapshot: state.drafts[q.id] };
       }
       renderQuestion();
     }
@@ -1547,8 +1790,8 @@
           fireConfetti();
         }
       } else if (pts >= 12) {
-        tryAgainBtn.classList.remove('hidden');
-        msgBox.textContent = `Strong work, ${state.studentName}! You're right on the doorstep of a perfect 15 / 15. Review your feedback and try again if you'd like to top it off!`;
+        tryAgainBtn.classList.add('hidden');
+        msgBox.textContent = `Strong work, ${state.studentName}! You're right on the doorstep of a perfect 15 / 15. Review your feedback and download the Study Guide to lock in every detail!`;
         msgBox.className = 'p-5 rounded-2xl border bg-indigo-500/15 border-indigo-500/30 text-indigo-200 text-base font-medium leading-relaxed';
       } else {
         tryAgainBtn.classList.remove('hidden');
@@ -1615,6 +1858,9 @@
        ========================================================================= */
     function downloadStudyGuide() {
       const pts = computePoints();
+      const lab = state.ecLab;
+      const ecMu = lab.stage1Locked ? lab.lockedMu : lab.muTarget;
+      const ecV2 = 1 / (1 / lab.v0 + (ecMu * lab.t2) / lab.r);
       const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
       const html = `<!DOCTYPE html>
 <html lang="en">
@@ -1736,13 +1982,13 @@
         <tr><td class="eq">${M.w(`${M.frac('1','<i>v</i>')} = ${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}</td><td class="why">Substitute ${M.w(`<i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')}`)}</td></tr>
       </table>
       <div class="callout">${M.w(`<i>v</i>(<i>t</i>) = ${M.frac('1', `${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}`)}</div>
-
-      <h2>Q8 &amp; Extra Credit Q9. Graph Behavior &amp; Half-Speed Time</h2>
+      <h2>Q8 &amp; Extra Credit Sim Lab Solution</h2>
       <table class="deriv">
-        <tr><td class="eq">${M.w(`${M.frac('2','<i>v</i><sub>0</sub>')} = ${M.frac('1','<i>v</i><sub>0</sub>')} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}</td><td class="why">Set ${M.w(`<i>v</i> = ${M.frac('<i>v</i><sub>0</sub>','2')}`)}</td></tr>
-        <tr><td class="eq">${M.w(`${M.frac('<i>μt</i>','<i>r</i>')} = ${M.frac('1', M.sqrt('<i>gr</i>'))}`)}</td><td class="why">Subtract ${M.w(M.frac('1','<i>v</i><sub>0</sub>'))} from both sides</td></tr>
+        <tr><td class="eq">${M.w(`<i>r</i> = ${lab.r.toFixed(1)} m, &nbsp; <i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')} = ${lab.v0.toFixed(2)} m/s`)}</td><td class="why">Personalized Sim Lab parameters (${M.w('<i>g</i> = 9.8 m/s<sup>2</sup>')})</td></tr>
+        <tr><td class="eq">${M.w(`<i>μ</i><sub>sim</sub> = ${ecMu.toFixed(2)}, &nbsp; <i>t</i><sub>2</sub> = 6.0 s`)}</td><td class="why">Locked wall friction coefficient from Stage 1 laser gate</td></tr>
+        <tr><td class="eq">${M.w(`<i>v</i>(6.0 s) = ${M.frac('1', `${M.frac('1', lab.v0.toFixed(2))} + ${M.frac(`${ecMu.toFixed(2)} · 6.0`, lab.r.toFixed(1))}`)}`)}</td><td class="why">Substitute into ${M.w(`<i>v</i>(<i>t</i>) = ${M.frac('1', `${M.frac('1','<i>v</i><sub>0</sub>')} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}`)}</td></tr>
       </table>
-      <div class="callout">${M.w(`<i>t</i> = ${M.frac('<i>r</i>', `<i>μ</i>${M.sqrt('<i>gr</i>')}`)}`)}</div>
+      <div class="callout">${M.w(`<i>v</i>(6.0 s) = ${ecV2.toFixed(2)} m/s`)}</div>
     </div>
   </div>
 </body>
@@ -1815,6 +2061,21 @@
     });
     document.getElementById('sim-reset-btn').addEventListener('click', () => {
       state.simTime = 0;
+    });
+
+    document.getElementById('ec-mu-slider').addEventListener('input', (e) => {
+      if (state.ecLab.running) return;
+      state.ecLab.muSlider = parseFloat(e.target.value);
+      state.ecLab.tElapsed = 0;
+      state.ecLab.finished = false;
+      document.getElementById('ec-mu-val').textContent = state.ecLab.muSlider.toFixed(2);
+    });
+
+    document.getElementById('ec-launch-btn').addEventListener('click', () => {
+      const lab = state.ecLab;
+      lab.tElapsed = 0;
+      lab.finished = false;
+      lab.running = true;
     });
 
     document.addEventListener('keydown', (e) => {
