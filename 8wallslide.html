@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cylindrical Wall FRQ — Interactive Masterclass</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #0f172a;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: #f8fafc;
+    }
+
+    /* Pure Semantic HTML Math Styling — ZERO LaTeX */
+    .math {
+      font-family: 'STIX Two Text', 'Times New Roman', Georgia, serif;
+      font-size: 1.12em;
+      letter-spacing: 0.01em;
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.15;
+    }
+    .math i { font-style: italic; }
+    sub, sup {
+      font-size: 0.72em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+    }
+    sup { top: -0.45em; }
+    sub { bottom: -0.25em; }
+
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: stretch;
+      vertical-align: middle;
+      text-align: center;
+      margin: 0 3px;
+      font-size: 0.92em;
+      line-height: 1.2;
+    }
+    .frac-num {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 5px 2px 5px;
+      line-height: 1.1;
+      text-align: center;
+    }
+    .frac-den {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 2px 5px 0 5px;
+      line-height: 1.1;
+      text-align: center;
+    }
+    .sqrt {
+      display: inline-flex;
+      align-items: stretch;
+      vertical-align: middle;
+      margin: 0 2px;
+    }
+    .sqrt-sign {
+      font-size: 1.15em;
+      line-height: 1;
+      margin-right: -1px;
+      transform: translateY(1px);
+    }
+    .radicand {
+      border-top: 1.5px solid currentColor;
+      padding: 1px 3px 0 2px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-slide { animation: fadeSlide 0.25s ease-out forwards; }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Header -->
+  <header class="bg-slate-950/90 backdrop-blur border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-extrabold text-lg text-white shadow-lg shadow-indigo-600/30">
+          C
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">Cylindrical Wall FRQ — Interactive Masterclass</h1>
+          <p class="text-xs text-slate-400">AP Physics C: Mechanics</p>
+        </div>
+      </div>
+      <div id="header-status" class="hidden items-center gap-2.5 text-xs sm:text-sm">
+        <span class="px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-200 font-medium">
+          <span id="header-student-name" class="text-indigo-300 font-bold"></span>
+        </span>
+        <span id="header-progress-badge" class="px-3 py-1 rounded-full bg-indigo-600/90 text-white font-bold shadow-sm">
+          Question 1 of 9
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 sm:py-7">
+
+    <!-- SCREEN 1: START SCREEN -->
+    <section id="welcome-screen" class="max-w-xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-fade-slide mt-6">
+      <div class="bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 px-6 py-8 border-b border-slate-800">
+        <span class="inline-block px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-bold uppercase tracking-wider mb-3">
+          AP Physics C: Mechanics Lab
+        </span>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-2">
+          The Cylindrical Wall FRQ
+        </h2>
+        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+          Analyze a block of mass <span class="math"><i>m</i></span> sliding down a frictionless ramp of height
+          <span class="math"><span class="frac"><span class="frac-num"><i>r</i></span><span class="frac-den">2</span></span></span>
+          tangentially into a circular wall of radius <span class="math"><i>r</i></span> on a frictionless table.
+        </p>
+      </div>
+
+      <div class="p-6 sm:p-8 space-y-6">
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/70">
+            <div class="text-indigo-400 font-extrabold text-lg">9 Core</div>
+            <div class="text-[11px] text-slate-400 font-medium">Guided FRQ Steps</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/70">
+            <div class="text-emerald-400 font-extrabold text-lg">15 pts</div>
+            <div class="text-[11px] text-slate-400 font-medium">+2 pt Extra Credit</div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/70">
+            <div class="text-amber-400 font-extrabold text-lg">Dual View</div>
+            <div class="text-[11px] text-slate-400 font-medium">Live 3D &amp; Plan Sim</div>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label for="student-name-input" class="block text-sm font-semibold text-slate-200">
+            Enter Your Full Name
+          </label>
+          <input
+            id="student-name-input"
+            type="text"
+            placeholder="e.g., Emmy Noether"
+            autocomplete="name"
+            class="w-full px-4 py-3 rounded-xl bg-slate-950 border-2 border-slate-700 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/20 text-white placeholder-slate-500 outline-none text-base font-medium transition"
+          />
+          <p id="name-error" class="text-rose-400 text-xs font-semibold hidden">
+            Please enter your name (at least 2 letters) to begin.
+          </p>
+        </div>
+
+        <button
+          id="start-btn"
+          type="button"
+          class="w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2"
+        >
+          <span>Begin Masterclass</span>
+          <span class="text-indigo-200 text-xs font-normal">(Press Enter ↵)</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: QUIZ WORKSPACE -->
+    <section id="quiz-screen" class="hidden space-y-5">
+
+      <!-- TOP DUAL-VIEW LIVE PHYSICS DIAGRAM PANEL -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-950/70 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Synchronized Apparatus Simulation</span>
+            <span id="friction-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              Frictionless Wall
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="sim-play-btn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+              ⏸ Pause
+            </button>
+            <button id="sim-reset-btn" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+              ↺ Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-900">
+          <!-- 3/4 Perspective View (~58% -> 7 cols) -->
+          <div class="md:col-span-7 bg-slate-950 rounded-xl border border-slate-800 p-2 relative">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 pt-1">
+              3/4 Perspective View (Tangential Ramp Entry)
+            </div>
+            <canvas id="persp-canvas" class="w-full block" style="height: 220px;"></canvas>
+          </div>
+
+          <!-- Top-Down Plan View (~42% -> 5 cols) -->
+          <div class="md:col-span-5 bg-slate-950 rounded-xl border border-slate-800 p-2 relative">
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider px-2 pt-1">
+              Top-Down Plan View (Overhead)
+            </div>
+            <canvas id="plan-canvas" class="w-full block" style="height: 220px;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- NAVIGATION PILLS BAR -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3">
+        <div id="question-pills" class="flex flex-wrap items-center gap-1.5"></div>
+        <div id="progress-label" class="text-xs font-semibold text-slate-400">Question 1 of 9</div>
+      </div>
+
+      <!-- QUESTION CARD -->
+      <div class="bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+        <div class="px-5 sm:px-6 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span id="q-badge" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">Q1</span>
+            <span id="q-pts-badge" class="text-xs font-bold text-slate-500">1 pt</span>
+          </div>
+          <span id="q-status-pill" class="hidden px-3 py-1 rounded-full text-xs font-bold"></span>
+        </div>
+
+        <div class="p-5 sm:p-6 space-y-5">
+          <!-- Optional Condition / Formula Banner -->
+          <div id="q-banner" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-sm leading-relaxed flex flex-wrap items-center justify-between gap-3"></div>
+
+          <!-- Prompt + Optional Mini FBD Preview (for Q3a) -->
+          <div id="q-prompt-wrapper" class="flex flex-col md:flex-row gap-5 items-start">
+            <div class="flex-1">
+              <h3 id="q-prompt" class="text-base sm:text-lg font-bold text-slate-900 leading-snug"></h3>
+            </div>
+            <div id="q-mini-fbd" class="hidden shrink-0 bg-slate-50 border border-slate-200 rounded-xl p-2.5"></div>
+          </div>
+
+          <!-- Interactive Area -->
+          <div id="q-interaction" class="space-y-3"></div>
+
+          <!-- Feedback Box -->
+          <div id="q-feedback" class="hidden p-4 rounded-xl border text-sm leading-relaxed animate-fade-slide"></div>
+        </div>
+
+        <!-- Card Footer -->
+        <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <button id="prev-btn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-sm transition disabled:opacity-40 disabled:cursor-not-allowed">
+            ← Previous
+          </button>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="skip-ec-btn" type="button" class="hidden px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold text-sm transition">
+              Skip Extra Credit &amp; Finish →
+            </button>
+            <button id="submit-btn" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 transition disabled:opacity-40 disabled:cursor-not-allowed">
+              Submit Answer ↵
+            </button>
+            <button id="next-btn" type="button" class="hidden px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition">
+              Continue →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: WIN / RESULTS SCREEN -->
+    <section id="results-screen" class="hidden max-w-2xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden animate-fade-slide mt-4">
+      <div class="p-8 sm:p-10 text-center space-y-6">
+        <div class="inline-flex items-center px-3.5 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-bold uppercase tracking-wider">
+          Assessment Complete
+        </div>
+
+        <div>
+          <h2 class="text-lg sm:text-xl font-bold text-slate-300">
+            Final Score for <span id="result-student-name" class="text-white"></span>
+          </h2>
+          <!-- Large, bright points out of 15 -->
+          <div id="result-score-display" class="text-6xl sm:text-7xl font-extrabold tracking-tight mt-2 bg-gradient-to-r from-indigo-400 via-sky-300 to-emerald-400 bg-clip-text text-transparent">
+            15 / 15 pts
+          </div>
+          <!-- Unlabeled 12-char alphanumeric string in small gray letters -->
+          <div id="result-code" class="mt-2.5 text-xs font-mono tracking-widest select-all" style="color: #94a3b8;"></div>
+        </div>
+
+        <div id="result-message" class="p-5 rounded-2xl border text-base font-medium leading-relaxed"></div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <button id="download-guide-btn" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+            </svg>
+            <span>Download Study Guide (HTML)</span>
+          </button>
+
+          <button id="try-again-btn" type="button" class="hidden w-full sm:w-auto px-6 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 transition">
+            Try Again
+          </button>
+
+          <button id="review-btn" type="button" class="w-full sm:w-auto px-5 py-3.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
+            Review Answers
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. PURE HTML MATH HELPERS (ZERO LATEX)
+       ========================================================================= */
+    const M = {
+      w: (s) => `<span class="math">${s}</span>`,
+      frac: (n, d) => `<span class="frac"><span class="frac-num">${n}</span><span class="frac-den">${d}</span></span>`,
+      sqrt: (x) => `<span class="sqrt"><span class="sqrt-sign">√</span><span class="radicand">${x}</span></span>`
+    };
+
+    /* =========================================================================
+       2. 100 UNIQUE SUPERLATIVE CONGRATULATORY MESSAGES (SCORE >= 15 / 15)
+       ========================================================================= */
+    const SUPERLATIVE_MESSAGES = [
+      "{name}, you have achieved absolute mastery of AP Physics C: Mechanics!",
+      "Unstoppable brilliance, {name}! Newton himself would applaud your precision.",
+      "Phenomenal work, {name}! Your command of calculus-based mechanics is extraordinary.",
+      "Pure perfection, {name}! Every differential equation and force vector bowed to your skill.",
+      "Outstanding achievement, {name}! You crushed the Cylindrical Wall FRQ with style.",
+      "Magnificent, {name}! Your physical intuition and mathematical rigor are second to none.",
+      "Bravo, {name}! That was a tour de force of classical mechanics.",
+      "Spectacular performance, {name}! You solved every part with effortless clarity.",
+      "Genius-level execution, {name}! Your mastery of circular motion and calculus is radiant.",
+      "Remarkable, {name}! Not a single sign error or distractor could slow you down.",
+      "Astounding work, {name}! You handled non-constant friction like a seasoned physicist.",
+      "Dazzling intellect, {name}! Your free body diagrams and integrations are museum-worthy.",
+      "Triumphant finish, {name}! You conquered one of AP Physics C's finest challenges.",
+      "Breathtaking precision, {name}! Every equation lined up like clockwork.",
+      "Legendary performance, {name}! You are officially a master of centripetal dynamics.",
+      "Supreme excellence, {name}! Your analytical sharpness is truly inspiring.",
+      "Flawless victory, {name}! Calculus and mechanics are completely under your command.",
+      "Extraordinary, {name}! You navigated separation of variables without breaking a sweat.",
+      "Peerless problem-solving, {name}! Your understanding of physics is rock-solid.",
+      "Sublime work, {name}! You turned a complex FRQ into a showcase of elegance.",
+      "Electrifying brilliance, {name}! Even with zero friction, nothing is smoother than your logic.",
+      "Majestic performance, {name}! You demonstrated true AP Physics C greatness.",
+      "Staggering mastery, {name}! Every vector, derivative, and asymptote was spot-on.",
+      "Radiant scholarship, {name}! You have the mind of a theoretical physicist.",
+      "Unmatched accuracy, {name}! You aced every single concept from energy to differential equations.",
+      "Sensational, {name}! Your physics toolkit is sharper than a laser.",
+      "Crowning achievement, {name}! You stood tall against the cylindrical wall and won.",
+      "Marvelous work, {name}! Your grasp of tangential acceleration is crystal clear.",
+      "Titanic intellect, {name}! No friction coefficient could dampen your momentum.",
+      "Glorious finish, {name}! You earned every point of that top score.",
+      "Exceptional, {name}! Your solutions are as clean as an idealized frictionless ramp.",
+      "Brilliant beyond measure, {name}! You made calculus-based physics look easy.",
+      "Incomparable mastery, {name}! Your analytical instincts are truly top-tier.",
+      "Virtuoso performance, {name}! You orchestrated forces and integrals in perfect harmony.",
+      "Resplendent work, {name}! You are ready to dominate the AP Physics C exam.",
+      "Epic triumph, {name}! Your understanding of velocity-dependent friction is phenomenal.",
+      "Wondrous precision, {name}! Every physical principle clicked into place seamlessly.",
+      "Heroic scholarship, {name}! You conquered the entire FRQ without a scratch.",
+      "Unrivaled focus, {name}! Your mathematical fluency is something to celebrate.",
+      "Stellar performance, {name}! You shot straight to the top of the physics stratosphere.",
+      "Masterful execution, {name}! Your FBD and graph intuition are 10 out of 10.",
+      "Tremendous work, {name}! You proved that energy conservation and calculus are your superpowers.",
+      "Luminous brilliance, {name}! Your reasoning shines brighter than a supernova.",
+      "Awe-inspiring, {name}! You decoded every subtle nuance of this mechanics problem.",
+      "Grandmaster-level physics, {name}! Checkmate to every distractor on the board.",
+      "Exquisite logic, {name}! Your derivation skills are pure gold.",
+      "Monumental success, {name}! You have earned the highest honors in mechanics.",
+      "Sovereign mastery, {name}! You rule the realm of Newton's Second Law.",
+      "Incredible work, {name}! Your velocity toward AP exam success is strictly increasing.",
+      "Prodigious talent, {name}! You handled inverse-linear decay like a pro.",
+      "Splendid achievement, {name}! Every single question met its match in you.",
+      "Superb craftsmanship, {name}! Your physics reasoning is airtight.",
+      "Unbeatable, {name}! You demonstrated total fluency in rotational and linear dynamics.",
+      "Formidable intellect, {name}! Not even a tricky differential equation could faze you.",
+      "Dignified excellence, {name}! That was a textbook-perfect run from start to finish.",
+      "Transcendent work, {name}! You elevated this FRQ to an art form.",
+      "Blazing brilliance, {name}! You sped through the ramp and nailed the landing.",
+      "Impeccable, {name}! Your attention to signs, units, and limits is extraordinary.",
+      "Jubilant victory, {name}! You have every reason to be proud of this score.",
+      "Kudos to you, {name}! Your mastery of mechanics is truly world-class.",
+      "Limitless potential, {name}! You are destined for greatness in STEM.",
+      "Miraculous clarity, {name}! You saw right through every common physics misconception.",
+      "Noble scholarship, {name}! Your dedication to deep understanding really shows.",
+      "Olympian performance, {name}! Gold medal in AP Physics C: Mechanics!",
+      "Pinnacle of excellence, {name}! You reached the absolute summit of this challenge.",
+      "Quintessential brilliance, {name}! Every step of your reasoning was spot-on.",
+      "Rousing success, {name}! You crushed the cylindrical wall problem completely.",
+      "Sparkling intellect, {name}! Your calculus and physics synergy is unmatched.",
+      "Top-notch mastery, {name}! You left zero doubt about your command of mechanics.",
+      "Ultimate triumph, {name}! You aced the core concepts with flying colors.",
+      "Vibrant genius, {name}! Your problem-solving energy is completely conserved.",
+      "World-class work, {name}! You tackled every part with poise and precision.",
+      "X-factor brilliance, {name}! You have that rare intuition for how the universe moves.",
+      "Year-defining performance, {name}! One of the finest runs imaginable.",
+      "Zenith of mastery, {name}! You hit the highest possible peak of physics excellence.",
+      "First-rate physicist in the making, {name}! Your accuracy is astonishing.",
+      "Championed like a legend, {name}! You mastered every force and integral.",
+      "Dazzlingly sharp, {name}! Your analytical mind is operating at peak efficiency.",
+      "Elated to see such mastery, {name}! You nailed every single detail.",
+      "Fabulous work, {name}! You turned a tough AP FRQ into a victory lap.",
+      "Gifted problem-solver, {name}! Your grasp of dynamics is truly impressive.",
+      "High-caliber excellence, {name}! You passed every test with perfection.",
+      "Illustrious achievement, {name}! Your physics foundation is unshakable.",
+      "Jaw-dropping accuracy, {name}! Every choice you made was dead-on.",
+      "Keenest mind in the lab, {name}! Your intuition for concave-up decay is spot-on.",
+      "Laudable brilliance, {name}! You deserve a standing ovation for that score.",
+      "Magnetic intellect, {name}! You pulled in every single point effortlessly.",
+      "Next-level mastery, {name}! You are operating well beyond expectations.",
+      "Overwhelmingly awesome, {name}! Your physics skills are truly elite.",
+      "Powerhouse performance, {name}! Nothing can stop your momentum now.",
+      "Remarkably crisp, {name}! Your understanding of normal forces is flawless.",
+      "Standout genius, {name}! You made this AP Physics C problem look effortless.",
+      "Terrific mastery, {name}! Your integration skills are razor-sharp.",
+      "Unquestionable excellence, {name}! You earned a place in the physics hall of fame.",
+      "Valiant and victorious, {name}! You conquered every single part of the FRQ.",
+      "Winning brilliance, {name}! Your grasp of mechanics is nothing short of amazing.",
+      "Absolute perfection, {name}! You are a true AP Physics C champion.",
+      "Boundless brilliance, {name}! Your mastery of calculus-based mechanics is inspiring.",
+      "Ceiling-shattering excellence, {name}! You nailed the Cylindrical Wall FRQ!",
+      "Unforgettable mastery, {name}! You are completely ready to ace AP Physics C!"
+    ];
+
+    /* =========================================================================
+       3. QUESTION BANK (9 CORE = 11 EARNED PTS + 4 HIDDEN LEEWAY = 15 PTS;
+          + 1 EXTRA CREDIT = 2 BONUS PTS -> UP TO 17 / 15 PTS)
+       ========================================================================= */
+    const QUESTIONS = [
+      {
+        id: 'q1',
+        pill: '1',
+        badge: 'Question 1',
+        points: 1,
+        isExtraCredit: false,
+        hasFriction: false,
+        type: 'mc',
+        prompt: `A block of mass ${M.w('<i>m</i>')} slides from rest down a frictionless ramp from height ${M.w(M.frac('<i>r</i>','2'))} onto a frictionless horizontal table. What is the speed ${M.w('<i>v</i><sub>0</sub>')} of the block at the base of the ramp in terms of ${M.w('<i>r</i>')} and fundamental constants?`,
+        options: [
+          {
+            id: 'a', correct: false,
+            label: M.w(M.sqrt('2<i>gr</i>')),
+            feedback: `Not quite. You used ${M.w('<i>h</i> = <i>r</i>')} instead of ${M.w(`<i>h</i> = ${M.frac('<i>r</i>','2')}`)} in ${M.w(`<i>v</i> = ${M.sqrt('2<i>gh</i>')}`)}. Substituting ${M.w(`<i>h</i> = ${M.frac('<i>r</i>','2')}`)} cancels the factor of 2.`
+          },
+          {
+            id: 'b', correct: true,
+            label: M.w(M.sqrt('<i>gr</i>')),
+            feedback: `Correct! By conservation of energy, ${M.w(`${M.frac('1','2')}<i>mv</i><sub>0</sub><sup>2</sup> = <i>mgh</i> = <i>mg</i>(${M.frac('<i>r</i>','2')})`)}. Multiplying by 2 and taking the square root gives ${M.w(`<i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')}`)}.`
+          },
+          {
+            id: 'c', correct: false,
+            label: M.w('<i>gr</i>'),
+            feedback: `Almost! You found ${M.w('<i>v</i><sub>0</sub><sup>2</sup> = <i>gr</i>')}, but forgot to take the square root at the end.`
+          },
+          {
+            id: 'd', correct: false,
+            label: M.w(M.sqrt(M.frac('<i>gr</i>','2'))),
+            feedback: `Careful! You dropped the factor of 2 from ${M.w(`${M.frac('1','2')}<i>mv</i><sub>0</sub><sup>2</sup> = <i>mgh</i>`)}. Multiplying by 2 cancels the denominator of ${M.w(M.frac('<i>r</i>','2'))}.`
+          }
+        ]
+      },
+      {
+        id: 'q2',
+        pill: '2',
+        badge: 'Question 2',
+        points: 2,
+        isExtraCredit: false,
+        hasFriction: false,
+        type: 'fbd',
+        prompt: `Build the Free Body Diagram of the block at <strong>Point Q</strong> (before friction is introduced).<br><span class="text-sm font-normal text-slate-600"><strong>Cross-Section View at Point Q:</strong> Looking horizontally at the block as it moves out of the page toward you; the circular wall is on the right, and the center of the circle is to the left.</span>`
+      },
+      {
+        id: 'q3a',
+        pill: '3a',
+        badge: 'Question 3a',
+        points: 1,
+        isExtraCredit: false,
+        hasFriction: false,
+        type: 'mc',
+        showMiniFBD: true,
+        prompt: `Look at your Free Body Diagram at Point Q (with ${M.w('+<i>x</i>')} pointing left, toward the center of the circle). Which equation correctly substitutes your FBD into ${M.w('<i>F</i><sub>net,<i>x</i></sub> = <i>ma</i><sub><i>x</i></sub>')}?`,
+        options: [
+          {
+            id: 'a', correct: false,
+            label: M.w(`−<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`),
+            feedback: `Careful with the sign! Because toward the center of the circle (left) is defined as the positive ${M.w('+<i>x</i>')} direction, both ${M.w('<i>N</i><sub>wall</sub>')} and ${M.w('<i>a</i><sub><i>c</i></sub>')} are positive.`
+          },
+          {
+            id: 'b', correct: false,
+            label: M.w(`<i>N</i><sub>wall</sub> − <i>mg</i> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`),
+            feedback: `Don't mix axes! ${M.w('<i>mg</i>')} is a vertical (${M.w('<i>y</i>')}) force and does not belong in the horizontal ${M.w('<i>F</i><sub>net,<i>x</i></sub> = <i>ma</i><sub><i>x</i></sub>')} equation.`
+          },
+          {
+            id: 'c', correct: true,
+            label: M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`),
+            feedback: `Correct! With ${M.w('+<i>x</i>')} pointing left toward the center of the circle, both ${M.w('<i>N</i><sub>wall</sub>')} and the inward centripetal acceleration ${M.w(`<i>a</i><sub><i>c</i></sub> = ${M.frac('<i>v</i><sup>2</sup>','<i>r</i>')}`)} are positive, giving ${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}.`
+          },
+          {
+            id: 'd', correct: false,
+            label: M.w('<i>N</i><sub>wall</sub> = 0'),
+            feedback: `The block is moving in a circle, so it has an inward centripetal acceleration ${M.w(`<i>a</i><sub><i>x</i></sub> = ${M.frac('<i>v</i><sup>2</sup>','<i>r</i>')}`)}, not zero!`
+          }
+        ]
+      },
+      {
+        id: 'q3b',
+        pill: '3b',
+        badge: 'Question 3b',
+        points: 1,
+        isExtraCredit: false,
+        hasFriction: false,
+        type: 'mc',
+        prompt: `From your ${M.w('<i>F</i><sub>net,<i>x</i></sub> = <i>ma</i><sub><i>x</i></sub>')} equation in the previous step, what is the magnitude of the normal force ${M.w('<i>N</i><sub>wall</sub>')} from the wall in terms of ${M.w('<i>m</i>')}, ${M.w('<i>v</i>')}, and ${M.w('<i>r</i>')}?`,
+        options: [
+          {
+            id: 'a', correct: false,
+            label: M.w(M.frac('<i>mv</i>','<i>r</i>')),
+            feedback: `Check your centripetal acceleration formula! It is ${M.w(M.frac('<i>v</i><sup>2</sup>','<i>r</i>'))}, so ${M.w('<i>v</i>')} must be squared.`
+          },
+          {
+            id: 'b', correct: false,
+            label: M.w('<i>mg</i>'),
+            feedback: `${M.w('<i>mg</i>')} is the magnitude of the normal force from the <strong>horizontal table</strong>, not the vertical circular wall.`
+          },
+          {
+            id: 'c', correct: true,
+            label: M.w(M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')),
+            feedback: `Correct! Since ${M.w('<i>N</i><sub>wall</sub>')} is the only horizontal force and points in the positive inward direction, ${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}.`
+          },
+          {
+            id: 'd', correct: false,
+            label: M.w(`<i>m</i>(${M.frac('<i>v</i><sup>2</sup>','<i>r</i>')} + <i>g</i>)`),
+            feedback: `Gravity (${M.w('<i>mg</i>')}) acts vertically and is balanced by ${M.w('<i>N</i><sub>table</sub>')}, so ${M.w('<i>g</i>')} does not appear in the horizontal wall normal force.`
+          }
+        ]
+      },
+      {
+        id: 'q3b',
+        pill: '3b',
+        badge: 'Question 3b',
+        points: 1,
+        isExtraCredit: false,
+        hasFriction: false,
+        type: 'mc',
+        prompt: `Solving your ${M.w('<i>F</i><sub>net,<i>x</i></sub> = <i>ma</i><sub><i>x</i></sub>')} equation from the previous step, what is the magnitude of the normal force ${M.w('<i>N</i><sub>wall</sub>')} from the wall in terms of ${M.w('<i>m</i>')}, ${M.w('<i>v</i>')}, and ${M.w('<i>r</i>')}?`,
+        options: [
+          {
+            id: 'a', correct: false,
+            label: M.w(M.frac('<i>mv</i>','<i>r</i>')),
+            feedback: `Check your centripetal acceleration formula! It is ${M.w(M.frac('<i>v</i><sup>2</sup>','<i>r</i>'))}, so ${M.w('<i>v</i>')} must be squared.`
+          },
+          {
+            id: 'b', correct: false,
+            label: M.w('<i>mg</i>'),
+            feedback: `${M.w('<i>mg</i>')} is the magnitude of the normal force from the <strong>horizontal table</strong>, not the vertical circular wall.`
+          },
+          {
+            id: 'c', correct: true,
+            label: M.w(M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')),
+            feedback: `Correct! Canceling the negative signs in ${M.w(`−<i>N</i><sub>wall</sub> = −${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)} gives ${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}.`
+          },
+          {
+            id: 'd', correct: false,
+            label: M.w(`<i>m</i>(${M.frac('<i>v</i><sup>2</sup>','<i>r</i>')} + <i>g</i>)`),
+            feedback: `Gravity acts vertically and is balanced by ${M.w('<i>N</i><sub>table</sub>')}, so ${M.w('<i>g</i>')} does not appear in the horizontal wall normal force.`
+          }
+        ]
+      },
+      {
+        id: 'q4',
+        pill: '4',
+        badge: 'Question 4',
+        points: 1,
+        isExtraCredit: false,
+        hasFriction: true,
+        type: 'mc',
+        banner: `<div><strong>New Condition:</strong> The ramp and horizontal table remain frictionless, but the circular wall has a coefficient of kinetic friction ${M.w('<i>μ</i>')}.</div><div class="px-3 py-1.5 rounded-lg bg-amber-100 border border-amber-300 font-bold text-amber-950 shrink-0">Reference: ${M.w('<i>f</i><sub>k</sub> = <i>μN</i>')}</div>`,
+        prompt: `When the block slides along the circular wall at speed ${M.w('<i>v</i>')}, what is the magnitude of the kinetic frictional force ${M.w('<i>f</i><sub>k</sub>')} from the wall in terms of ${M.w('<i>μ</i>')}, ${M.w('<i>m</i>')}, ${M.w('<i>v</i>')}, and ${M.w('<i>r</i>')}?`,
+        options: [
+          {
+            id: 'a', correct: false,
+            label: M.w('<i>μmg</i>'),
+            feedback: `Watch out! Friction is on the <strong>vertical circular wall</strong> (the horizontal table is frictionless), so the normal force pushing the block against the wall is ${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}, NOT ${M.w('<i>mg</i>')}!`
+          },
+          {
+            id: 'b', correct: true,
+            label: M.w(M.frac('<i>μmv</i><sup>2</sup>','<i>r</i>')),
+            feedback: `Correct! Using ${M.w('<i>f</i><sub>k</sub> = <i>μN</i><sub>wall</sub>')} with ${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)} gives ${M.w(`<i>f</i><sub>k</sub> = ${M.frac('<i>μmv</i><sup>2</sup>','<i>r</i>')}`)}.`
+          },
+          {
+            id: 'c', correct: false,
+            label: M.w(M.frac('<i>μmv</i>','<i>r</i>')),
+            feedback: `Remember that ${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}, so ${M.w('<i>v</i>')} must be squared.`
+          },
+          {
+            id: 'd', correct: false,
+            label: M.w(M.frac('<i>mv</i><sup>2</sup>','<i>μr</i>')),
+            feedback: `In ${M.w('<i>f</i><sub>k</sub> = <i>μN</i>')}, multiply by ${M.w('<i>μ</i>')} rather than dividing by it.`
+          }
+        ]
+      },
+      {
+        id: 'q5',
+        pill: '5',
+        badge: 'Question 5',
+        points: 1,
+        isExtraCredit: false,
+        hasFriction: true,
+        type: 'mc',
+        prompt: `Assume counterclockwise is the positive tangential direction. Using ${M.w('<i>F</i><sub>net,<i>t</i></sub> = <i>ma</i><sub><i>t</i></sub>')}, what is the tangential acceleration ${M.w('<i>a</i><sub><i>t</i></sub>')} of the block as it slides along the circular wall?`,
+        options: [
+          {
+            id: 'a', correct: false,
+            label: M.w(`+${M.frac('<i>μv</i><sup>2</sup>','<i>r</i>')}`),
+            feedback: `Sign error! Kinetic friction opposes the counterclockwise (+ direction) motion, slowing the block down, so ${M.w('<i>a</i><sub><i>t</i></sub>')} must be negative.`
+          },
+          {
+            id: 'b', correct: false,
+            label: M.w('−<i>μg</i>'),
+            feedback: `Friction comes from the vertical wall (${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}), not the frictionless table (${M.w('<i>mg</i>')}).`
+          },
+          {
+            id: 'c', correct: true,
+            label: M.w(`−${M.frac('<i>μv</i><sup>2</sup>','<i>r</i>')}`),
+            feedback: `Correct! Setting ${M.w(`<i>F</i><sub>net,<i>t</i></sub> = −<i>f</i><sub>k</sub> = −${M.frac('<i>μmv</i><sup>2</sup>','<i>r</i>')} = <i>ma</i><sub><i>t</i></sub>`)} and dividing by ${M.w('<i>m</i>')} gives ${M.w(`<i>a</i><sub><i>t</i></sub> = −${M.frac('<i>μv</i><sup>2</sup>','<i>r</i>')}`)}.`
+          },
+          {
+            id: 'd', correct: false,
+            label: M.w(`−${M.frac('<i>μmv</i><sup>2</sup>','<i>r</i>')}`),
+            feedback: `You forgot to divide by mass ${M.w('<i>m</i>')} in ${M.w('<i>F</i><sub>net,<i>t</i></sub> = <i>ma</i><sub><i>t</i></sub>')}!`
+          }
+        ]
+      },
+      {
+        id: 'q6',
+        pill: '6',
+        badge: 'Question 6',
+        points: 1,
+        isExtraCredit: false,
+        hasFriction: true,
+        type: 'mc',
+        prompt: `Write the differential equation you can use to solve for the tangential velocity ${M.w('<i>v</i>(<i>t</i>)')} of the block as a function of time.`,
+        options: [
+          {
+            id: 'a', correct: false,
+            label: M.w(`${M.frac('<i>dv</i>','<i>dt</i>')} = −${M.frac('<i>μv</i>','<i>r</i>')}`),
+            feedback: `Check your exponent! Tangential acceleration is proportional to ${M.w('<i>v</i><sup>2</sup>')}, not ${M.w('<i>v</i>')}.`
+          },
+          {
+            id: 'b', correct: true,
+            label: M.w(`${M.frac('<i>dv</i>','<i>dt</i>')} = −${M.frac('<i>μv</i><sup>2</sup>','<i>r</i>')}`),
+            feedback: `Correct! Since ${M.w(`<i>a</i><sub><i>t</i></sub> = ${M.frac('<i>dv</i>','<i>dt</i>')}`)}, substituting from Question 5 gives ${M.w(`${M.frac('<i>dv</i>','<i>dt</i>')} = −${M.frac('<i>μv</i><sup>2</sup>','<i>r</i>')}`)}.`
+          },
+          {
+            id: 'c', correct: false,
+            label: M.w(`${M.frac('<i>dv</i>','<i>dt</i>')} = −<i>μg</i>`),
+            feedback: `Deceleration is not constant because ${M.w('<i>N</i><sub>wall</sub>')} decreases as the block slows down.`
+          },
+          {
+            id: 'd', correct: false,
+            label: M.w(`${M.frac('<i>d</i><sup>2</sup><i>x</i>','<i>dt</i><sup>2</sup>')} = +${M.frac('<i>μv</i><sup>2</sup>','<i>r</i>')}`),
+            feedback: `Two issues: friction slows the block (negative sign), and to solve for ${M.w('<i>v</i>(<i>t</i>)')} directly we write ${M.w(M.frac('<i>dv</i>','<i>dt</i>'))}.`
+          }
+        ]
+      },
+      {
+        id: 'q7',
+        pill: '7',
+        badge: 'Question 7',
+        points: 2,
+        isExtraCredit: false,
+        hasFriction: true,
+        type: 'mc',
+        prompt: `Given that the initial speed as the block enters the circle at ${M.w('<i>t</i> = 0')} is ${M.w(`<i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')}`)} (from Question 1), solve the differential equation to find ${M.w('<i>v</i>(<i>t</i>)')}.`,
+        options: [
+          {
+            id: 'a', correct: false,
+            label: M.w(`<i>v</i>(<i>t</i>) = ${M.sqrt('<i>gr</i>')} · <i>e</i><sup>−<i>μt</i>/<i>r</i></sup>`),
+            feedback: `Common calculus trap! Exponential decay comes from ${M.w('∫<i>v</i><sup>−1</sup> <i>dv</i> = ln(<i>v</i>)')}. Here you must integrate ${M.w(`∫<i>v</i><sup>−2</sup> <i>dv</i> = −${M.frac('1','<i>v</i>')}`)}.`
+          },
+          {
+            id: 'b', correct: false,
+            label: M.w(`<i>v</i>(<i>t</i>) = ${M.sqrt('<i>gr</i>')} − (<i>μg</i>)<i>t</i>`),
+            feedback: `That assumes constant acceleration, which is invalid here because wall friction decreases as ${M.w('<i>v</i>')} drops.`
+          },
+          {
+            id: 'c', correct: true,
+            label: M.w(`<i>v</i>(<i>t</i>) = ${M.frac('1', `${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}`),
+            feedback: `Correct! Separating variables gives ${M.w(`∫ −<i>v</i><sup>−2</sup> <i>dv</i> = ∫ ${M.frac('<i>μ</i>','<i>r</i>')} <i>dt</i>`)}, so ${M.w(`${M.frac('1','<i>v</i>')} − ${M.frac('1', M.sqrt('<i>gr</i>'))} = ${M.frac('<i>μt</i>','<i>r</i>')}`)}. Taking the reciprocal gives ${M.w(`<i>v</i>(<i>t</i>) = ${M.frac('1', `${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}`)} (equivalently ${M.w(M.frac(`<i>r</i>${M.sqrt('<i>gr</i>')}`, `<i>r</i> + <i>μt</i>${M.sqrt('<i>gr</i>')}`))}).`
+          },
+          {
+            id: 'd', correct: false,
+            label: M.w(`<i>v</i>(<i>t</i>) = ${M.frac('1', `${M.frac('1', M.sqrt('<i>gr</i>'))} − ${M.frac('<i>μt</i>','<i>r</i>')}`)}`),
+            feedback: `Sign error when integrating! Since ${M.w(`∫ −<i>v</i><sup>−2</sup> <i>dv</i> = +${M.frac('1','<i>v</i>')}`)}, the denominator has a <strong>plus</strong> sign.`
+          }
+        ]
+      },
+      {
+        id: 'q8',
+        pill: '8',
+        badge: 'Question 8',
+        points: 1,
+        isExtraCredit: false,
+        hasFriction: true,
+        type: 'graph',
+        prompt: `Select the graph that accurately represents ${M.w('<i>v</i>(<i>t</i>)')}, including the initial velocity ${M.w(`<i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')}`)} on the vertical axis.`
+      },
+      {
+        id: 'q9',
+        pill: 'EC',
+        badge: 'Extra Credit',
+        points: 2,
+        isExtraCredit: true,
+        hasFriction: true,
+        type: 'mc',
+        prompt: `<strong>Extra Credit (+2 pts):</strong> How much time ${M.w('<i>t</i>')} does it take for the block's speed to decrease to half its initial speed, ${M.w(`<i>v</i> = ${M.frac('1','2')}${M.sqrt('<i>gr</i>')}`)}?`,
+        options: [
+          {
+            id: 'a', correct: false,
+            label: M.w(M.frac('<i>r</i>', `2<i>μ</i>${M.sqrt('<i>gr</i>')}`)),
+            feedback: `Check your algebra! Setting ${M.w(`${M.frac('2', M.sqrt('<i>gr</i>'))} = ${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μt</i>','<i>r</i>')}`)} gives ${M.w(`${M.frac('<i>μt</i>','<i>r</i>')} = ${M.frac('1', M.sqrt('<i>gr</i>'))}`)} (no factor of 2 in the denominator).`
+          },
+          {
+            id: 'b', correct: true,
+            label: M.w(M.frac('<i>r</i>', `<i>μ</i>${M.sqrt('<i>gr</i>')}`)),
+            feedback: `Brilliant! Substituting ${M.w(`<i>v</i> = ${M.frac('<i>v</i><sub>0</sub>','2')}`)} into ${M.w(`${M.frac('1','<i>v</i>')} = ${M.frac('1','<i>v</i><sub>0</sub>')} + ${M.frac('<i>μt</i>','<i>r</i>')}`)} yields ${M.w(`${M.frac('<i>μt</i>','<i>r</i>')} = ${M.frac('1','<i>v</i><sub>0</sub>')}`)}, so ${M.w(`<i>t</i> = ${M.frac('<i>r</i>', `<i>μ</i>${M.sqrt('<i>gr</i>')}`)}`)}.`
+          },
+          {
+            id: 'c', correct: false,
+            label: M.w(M.frac('2<i>r</i>', `<i>μ</i>${M.sqrt('<i>gr</i>')}`)),
+            feedback: `Subtracting ${M.w(M.frac('1','<i>v</i><sub>0</sub>'))} from ${M.w(M.frac('2','<i>v</i><sub>0</sub>'))} leaves ${M.w(M.frac('1','<i>v</i><sub>0</sub>'))}, not ${M.w(M.frac('2','<i>v</i><sub>0</sub>'))}.`
+          },
+          {
+            id: 'd', correct: false,
+            label: M.w(`ln(2) · ${M.frac('<i>r</i>','<i>μ</i>')}`),
+            feedback: `${M.w('ln(2)')} belongs to exponential decay, not inverse-linear decay.`
+          }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       4. STATE & SCORING (HIDDEN 4-PT LEEWAY -> TOTAL CORE = 15 PTS)
+       ========================================================================= */
+    const HIDDEN_LEEWAY = 4;
+    const TOTAL_CORE_DISPLAY = 15;
+
+    const state = {
+      studentName: '',
+      screen: 'welcome',
+      idx: 0,
+      drafts: {},
+      submissions: {},
+      activeFbdSlot: 'left',
+      simPlaying: true,
+      simTime: 0
+    };
+
+    function computePoints() {
+      let earned = 0;
+      QUESTIONS.forEach(q => {
+        const s = state.submissions[q.id];
+        if (s && s.isCorrect) earned += q.points;
+      });
+      return earned + HIDDEN_LEEWAY;
+    }
+
+    function generateCode(name) {
+      const letters = name.replace(/[^a-zA-Z]/g, '').toUpperCase();
+      const first3 = (letters + 'XXX').slice(0, 3).split('');
+      const pool = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const triples = [];
+      for (let a = 0; a <= 7; a++)
+        for (let b = a + 2; b <= 9; b++)
+          for (let c = b + 2; c <= 11; c++)
+            triples.push([a, b, c]);
+      const [i1, i2, i3] = triples[Math.floor(Math.random() * triples.length)];
+      let out = '';
+      for (let i = 0; i < 12; i++) {
+        if (i === i1) out += first3[0];
+        else if (i === i2) out += first3[1];
+        else if (i === i3) out += first3[2];
+        else out += pool[Math.floor(Math.random() * pool.length)];
+      }
+      return out;
+    }
+
+    /* =========================================================================
+       5. DUAL-VIEW LIVE PHYSICS DIAGRAM (3/4 PERSPECTIVE + TOP-DOWN PLAN)
+       ========================================================================= */
+    const perspCanvas = document.getElementById('persp-canvas');
+    const pCtx = perspCanvas.getContext('2d');
+    const planCanvas = document.getElementById('plan-canvas');
+    const tCtx = planCanvas.getContext('2d');
+
+    function resizeSimCanvases() {
+      [perspCanvas, planCanvas].forEach(c => {
+        const r = c.getBoundingClientRect();
+        if (r.width > 0) {
+          c.width = r.width * window.devicePixelRatio;
+          c.height = r.height * window.devicePixelRatio;
+        }
+      });
+    }
+    window.addEventListener('resize', resizeSimCanvases);
+
+    function getBlockKinematics(t, hasFriction) {
+      // Phase 1: 0 <= t < 1.35 -> sliding down tangential ramp (u from 0 to 1)
+      // Phase 2: t >= 1.35 -> curving CCW around circular wall starting at 6 o'clock (angle = -PI/2 in standard math coords, increasing CCW)
+      if (t < 1.35) {
+        const u = Math.pow(t / 1.35, 1.75);
+        return { phase: 'ramp', u, angle: -Math.PI / 2, speedFrac: u };
+      } else {
+        const tc = t - 1.35;
+        const omega0 = 2.4;
+        const k = hasFriction ? 0.85 : 0;
+        const theta = hasFriction
+          ? (omega0 / k) * Math.log(1 + k * tc)
+          : omega0 * tc;
+        const speedFrac = hasFriction ? 1 / (1 + k * tc) : 1;
+        return { phase: 'circle', u: 1, angle: -Math.PI / 2 + theta, speedFrac };
+      }
+    }
+
+    function drawPerspective(kin, hasFriction) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = perspCanvas.width / dpr;
+      const h = perspCanvas.height / dpr;
+      pCtx.save();
+      pCtx.scale(dpr, dpr);
+      pCtx.clearRect(0, 0, w, h);
+
+      // Isometric table projection
+      const cx = w * 0.64;
+      const cy = h * 0.56;
+      const R = Math.min(w * 0.25, 86);
+      const ry = R * 0.48;
+      const wallH = 34;
+
+      // Flat horizontal table
+      pCtx.fillStyle = '#1e293b';
+      pCtx.strokeStyle = '#334155';
+      pCtx.lineWidth = 1.5;
+      pCtx.beginPath();
+      pCtx.moveTo(w * 0.06, cy + ry + 34);
+      pCtx.lineTo(w * 0.94, cy + ry + 34);
+      pCtx.lineTo(w * 0.86, cy - ry - 26);
+      pCtx.lineTo(w * 0.14, cy - ry - 26);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.stroke();
+
+      // Back half of cylindrical wall (0 to PI in math coords -> top half of ellipse)
+      pCtx.fillStyle = hasFriction ? 'rgba(245, 158, 11, 0.28)' : 'rgba(99, 102, 241, 0.22)';
+      pCtx.strokeStyle = hasFriction ? '#f59e0b' : '#818cf8';
+      pCtx.lineWidth = 2;
+      pCtx.beginPath();
+      pCtx.ellipse(cx, cy, R, ry, 0, Math.PI, Math.PI * 2);
+      pCtx.lineTo(cx + R, cy - wallH);
+      pCtx.ellipse(cx, cy - wallH, R, ry, 0, 0, Math.PI, true);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.stroke();
+
+      // Tangential Ramp entering strictly at 6 o'clock (cx, cy + ry) from the left
+      const entryX = cx;
+      const entryY = cy + ry;
+      const rampStartX = cx - R * 1.95;
+      const rampStartY = entryY;
+      const rampHeight = 58;
+
+      // Ramp side profile
+      pCtx.fillStyle = '#334155';
+      pCtx.strokeStyle = '#94a3b8';
+      pCtx.lineWidth = 1.6;
+      pCtx.beginPath();
+      pCtx.moveTo(rampStartX, rampStartY - rampHeight);
+      pCtx.quadraticCurveTo(rampStartX + R * 0.75, entryY, entryX, entryY);
+      pCtx.lineTo(rampStartX, rampStartY);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.stroke();
+
+      // Height label r/2
+      pCtx.strokeStyle = '#38bdf8';
+      pCtx.lineWidth = 1.3;
+      pCtx.beginPath();
+      pCtx.moveTo(rampStartX - 8, rampStartY - rampHeight);
+      pCtx.lineTo(rampStartX - 8, rampStartY);
+      pCtx.stroke();
+      pCtx.fillStyle = '#38bdf8';
+      pCtx.font = 'bold 11px Inter, sans-serif';
+      pCtx.fillText('h = r/2', rampStartX - 4, rampStartY - rampHeight - 7);
+
+      // Radius r line from center to Point Q (3 o'clock: cx + R, cy)
+      pCtx.strokeStyle = '#94a3b8';
+      pCtx.setLineDash([4, 3]);
+      pCtx.beginPath();
+      pCtx.moveTo(cx, cy);
+      pCtx.lineTo(cx + R, cy);
+      pCtx.stroke();
+      pCtx.setLineDash([]);
+      pCtx.fillStyle = '#cbd5e1';
+      pCtx.font = 'italic bold 13px "STIX Two Text", serif';
+      pCtx.fillText('r', cx + R * 0.45, cy - 6);
+
+      // Point Q marker (3 o'clock)
+      pCtx.fillStyle = '#f43f5e';
+      pCtx.beginPath();
+      pCtx.arc(cx + R, cy, 4.5, 0, Math.PI * 2);
+      pCtx.fill();
+      pCtx.font = 'bold 12px Inter, sans-serif';
+      pCtx.fillText('Q', cx + R + 7, cy + 4);
+
+      // Compute block position
+      let bx, by;
+      if (kin.phase === 'ramp') {
+        const u = kin.u;
+        const p0x = rampStartX, p0y = rampStartY - rampHeight;
+        const p1x = rampStartX + R * 0.75, p1y = entryY;
+        const p2x = entryX, p2y = entryY;
+        bx = (1 - u) * (1 - u) * p0x + 2 * (1 - u) * u * p1x + u * u * p2x;
+        by = (1 - u) * (1 - u) * p0y + 2 * (1 - u) * u * p1y + u * u * p2y - 6;
+      } else {
+        // Math angle -> screen coords: x = cx + (R-7)*cos(a), y = cy - (ry-4)*sin(a)
+        bx = cx + (R - 7) * Math.cos(kin.angle);
+        by = cy - (ry - 4) * Math.sin(kin.angle) - 4;
+      }
+
+      // Draw block
+      pCtx.fillStyle = '#6366f1';
+      pCtx.strokeStyle = '#e0e7ff';
+      pCtx.lineWidth = 1.6;
+      pCtx.beginPath();
+      pCtx.roundRect(bx - 7, by - 7, 14, 14, 3);
+      pCtx.fill();
+      pCtx.stroke();
+
+      // Semi-transparent front wall (from 6 o'clock around right side to 3 o'clock)
+      pCtx.fillStyle = hasFriction ? 'rgba(245, 158, 11, 0.16)' : 'rgba(99, 102, 241, 0.14)';
+      pCtx.strokeStyle = hasFriction ? 'rgba(245, 158, 11, 0.7)' : 'rgba(129, 140, 248, 0.65)';
+      pCtx.lineWidth = 1.6;
+      pCtx.beginPath();
+      pCtx.ellipse(cx, cy, R, ry, 0, 0, Math.PI * 0.5);
+      pCtx.lineTo(cx, cy + ry - wallH);
+      pCtx.ellipse(cx, cy - wallH, R, ry, 0, Math.PI * 0.5, 0, true);
+      pCtx.closePath();
+      pCtx.fill();
+      pCtx.stroke();
+
+      // Labels
+      pCtx.fillStyle = '#94a3b8';
+      pCtx.font = '600 10px Inter, sans-serif';
+      pCtx.fillText('Frictionless Ramp', rampStartX + 4, rampStartY + 14);
+      pCtx.fillText('Frictionless Table', cx - 35, cy + ry + 24);
+      pCtx.fillStyle = '#cbd5e1';
+      pCtx.fillText('↺ CCW', cx - 18, cy + 4);
+
+      pCtx.restore();
+    }
+
+    function drawPlanView(kin, hasFriction) {
+      const dpr = window.devicePixelRatio || 1;
+      const w = planCanvas.width / dpr;
+      const h = planCanvas.height / dpr;
+      tCtx.save();
+      tCtx.scale(dpr, dpr);
+      tCtx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.58;
+      const cy = h * 0.48;
+      const R = Math.min(w * 0.30, h * 0.36);
+
+      // Circular Wall
+      tCtx.strokeStyle = hasFriction ? '#f59e0b' : '#818cf8';
+      tCtx.lineWidth = 5;
+      tCtx.beginPath();
+      tCtx.arc(cx, cy, R, -Math.PI * 1.45, Math.PI * 0.5); // Small opening at 6 o'clock for tangential ramp entry
+      tCtx.stroke();
+
+      // Tangential Ramp entering strictly along bottom edge (6 o'clock: cx, cy + R) heading right
+      const rampLeft = cx - R * 1.65;
+      const rampY = cy + R;
+      tCtx.fillStyle = '#1e293b';
+      tCtx.strokeStyle = '#64748b';
+      tCtx.lineWidth = 1.5;
+      tCtx.fillRect(rampLeft, rampY - 12, R * 1.65, 14);
+      tCtx.strokeRect(rampLeft, rampY - 12, R * 1.65, 14);
+      tCtx.fillStyle = '#94a3b8';
+      tCtx.font = '600 10px Inter, sans-serif';
+      tCtx.fillText('Ramp →', rampLeft + 6, rampY + 14);
+
+      // Center O & dashed radius r to Point Q (3 o'clock)
+      tCtx.fillStyle = '#94a3b8';
+      tCtx.beginPath();
+      tCtx.arc(cx, cy, 3, 0, Math.PI * 2);
+      tCtx.fill();
+      tCtx.font = 'bold 11px Inter, sans-serif';
+      tCtx.fillText('O', cx - 13, cy + 4);
+
+      tCtx.strokeStyle = '#64748b';
+      tCtx.setLineDash([4, 3]);
+      tCtx.beginPath();
+      tCtx.moveTo(cx, cy);
+      tCtx.lineTo(cx + R, cy);
+      tCtx.stroke();
+      tCtx.setLineDash([]);
+      tCtx.fillStyle = '#cbd5e1';
+      tCtx.font = 'italic bold 13px "STIX Two Text", serif';
+      tCtx.fillText('r', cx + R * 0.45, cy - 6);
+
+      // Point Q at 3 o'clock + velocity arrow up + inward normal indicator
+      const qx = cx + R;
+      const qy = cy;
+      tCtx.fillStyle = '#f43f5e';
+      tCtx.beginPath();
+      tCtx.arc(qx, qy, 4.5, 0, Math.PI * 2);
+      tCtx.fill();
+      tCtx.font = 'bold 12px Inter, sans-serif';
+      tCtx.fillText('Q', qx + 7, qy + 4);
+
+      // Velocity arrow v pointing up at Q
+      tCtx.strokeStyle = '#34d399';
+      tCtx.lineWidth = 2;
+      tCtx.beginPath();
+      tCtx.moveTo(qx - 6, qy - 4);
+      tCtx.lineTo(qx - 6, qy - 30);
+      tCtx.stroke();
+      tCtx.fillStyle = '#34d399';
+      tCtx.beginPath();
+      tCtx.moveTo(qx - 6, qy - 35);
+      tCtx.lineTo(qx - 10, qy - 26);
+      tCtx.lineTo(qx - 2, qy - 26);
+      tCtx.closePath();
+      tCtx.fill();
+      tCtx.font = 'italic bold 12px "STIX Two Text", serif';
+      tCtx.fillText('v', qx + 1, qy - 26);
+
+      // Block position
+      let bx, by;
+      if (kin.phase === 'ramp') {
+        bx = rampLeft + kin.u * (R * 1.65);
+        by = rampY - 5;
+      } else {
+        bx = cx + (R - 7) * Math.cos(kin.angle);
+        by = cy - (R - 7) * Math.sin(kin.angle);
+      }
+
+      tCtx.fillStyle = '#6366f1';
+      tCtx.strokeStyle = '#e0e7ff';
+      tCtx.lineWidth = 1.6;
+      tCtx.beginPath();
+      tCtx.roundRect(bx - 6, by - 6, 12, 12, 3);
+      tCtx.fill();
+      tCtx.stroke();
+
+      tCtx.restore();
+    }
+
+    function animateSim() {
+      if (perspCanvas.width === 0) resizeSimCanvases();
+      if (state.simPlaying) {
+        state.simTime = (state.simTime + 0.016) % 6.2;
+      }
+      const q = QUESTIONS[state.idx];
+      const hasFriction = q ? q.hasFriction : false;
+      const kin = getBlockKinematics(state.simTime, hasFriction);
+      drawPerspective(kin, hasFriction);
+      drawPlanView(kin, hasFriction);
+      requestAnimationFrame(animateSim);
+    }
+
+    /* =========================================================================
+       6. UI RENDERING
+       ========================================================================= */
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const quizScreen = document.getElementById('quiz-screen');
+    const resultsScreen = document.getElementById('results-screen');
+    const nameInput = document.getElementById('student-name-input');
+    const nameError = document.getElementById('name-error');
+
+    function renderPills() {
+      const container = document.getElementById('question-pills');
+      container.innerHTML = '';
+      QUESTIONS.forEach((q, i) => {
+        const sub = state.submissions[q.id];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let cls = 'px-2.5 py-1 rounded-lg text-xs font-bold border transition ';
+        if (i === state.idx) cls += 'bg-indigo-600 text-white border-indigo-500 shadow-sm ';
+        else if (sub && sub.isCorrect) cls += 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30 ';
+        else if (sub && !sub.isCorrect) cls += 'bg-rose-500/20 text-rose-300 border-rose-500/40 hover:bg-rose-500/30 ';
+        else cls += 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700 ';
+        btn.className = cls;
+        btn.textContent = q.pill;
+        btn.addEventListener('click', () => {
+          state.idx = i;
+          renderQuestion();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderMiniFBD() {
+      return `
+        <div class="text-[11px] font-bold text-slate-500 text-center mb-1">Correct FBD at Point Q</div>
+        <svg viewBox="0 0 190 140" class="w-44 h-auto">
+          <text x="148" y="20" font-size="10" fill="#64748b" font-weight="700">+y ↑</text>
+          <text x="116" y="34" font-size="10" fill="#2563eb" font-weight="700">← +x (center)</text>
+          <circle cx="95" cy="72" r="7" fill="#312e81" />
+          <!-- Up: N_table -->
+          <line x1="95" y1="65" x2="95" y2="24" stroke="#059669" stroke-width="3" />
+          <polygon points="95,18 90,28 100,28" fill="#059669" />
+          <text x="102" y="30" font-size="11" fill="#059669" font-weight="700" font-style="italic">N<tspan dy="3" font-size="8" font-style="normal">table</tspan></text>
+          <!-- Down: mg -->
+          <line x1="95" y1="79" x2="95" y2="120" stroke="#dc2626" stroke-width="3" />
+          <polygon points="95,126 90,116 100,116" fill="#dc2626" />
+          <text x="102" y="122" font-size="12" fill="#dc2626" font-weight="700" font-style="italic">mg</text>
+          <!-- Left: N_wall -->
+          <line x1="88" y1="72" x2="36" y2="72" stroke="#2563eb" stroke-width="3" />
+          <polygon points="30,72 40,67 40,77" fill="#2563eb" />
+          <text x="20" y="61" font-size="11" fill="#2563eb" font-weight="700" font-style="italic">N<tspan dy="3" font-size="8" font-style="normal">wall</tspan></text>
+        </svg>
+      `;
+    }
+
+    function renderQuestion() {
+      const q = QUESTIONS[state.idx];
+      const sub = state.submissions[q.id];
+
+      // Friction badge on top diagram
+      const fBadge = document.getElementById('friction-badge');
+      if (q.hasFriction) {
+        fBadge.textContent = 'Wall Friction: μ';
+        fBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else {
+        fBadge.textContent = 'Frictionless Wall';
+        fBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30';
+      }
+
+      // Progress text
+      const progText = q.isExtraCredit ? 'Optional Extra Credit' : `Question ${state.idx + 1} of 9`;
+      document.getElementById('header-progress-badge').textContent = progText;
+      document.getElementById('progress-label').textContent = progText;
+
+      // Card header
+      const qBadge = document.getElementById('q-badge');
+      qBadge.textContent = q.badge;
+      qBadge.className = q.isExtraCredit
+        ? 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold'
+        : 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold';
+      document.getElementById('q-pts-badge').textContent = q.isExtraCredit ? `+${q.points} bonus pts` : `${q.points} ${q.points === 1 ? 'pt' : 'pts'}`;
+
+      const statusPill = document.getElementById('q-status-pill');
+      if (sub) {
+        statusPill.classList.remove('hidden');
+        statusPill.textContent = sub.isCorrect ? '✓ Correct' : '✗ Incorrect';
+        statusPill.className = sub.isCorrect
+          ? 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800'
+          : 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+      } else {
+        statusPill.classList.add('hidden');
+      }
+
+      // Banner
+      const banner = document.getElementById('q-banner');
+      if (q.banner) {
+        banner.innerHTML = q.banner;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      // Prompt & Mini FBD
+      document.getElementById('q-prompt').innerHTML = q.prompt;
+      const miniFbd = document.getElementById('q-mini-fbd');
+      if (q.showMiniFBD) {
+        miniFbd.innerHTML = renderMiniFBD();
+        miniFbd.classList.remove('hidden');
+      } else {
+        miniFbd.classList.add('hidden');
+      }
+
+      // Interaction Area
+      const area = document.getElementById('q-interaction');
+      area.innerHTML = '';
+      if (q.type === 'mc') renderMC(q, sub, area);
+      else if (q.type === 'fbd') renderFBDBuilder(q, sub, area);
+      else if (q.type === 'graph') renderGraphSelector(q, sub, area);
+
+      // Feedback
+      const fb = document.getElementById('q-feedback');
+      if (sub) {
+        fb.innerHTML = sub.feedback;
+        fb.classList.remove('hidden');
+        fb.className = sub.isCorrect
+          ? 'p-4 rounded-xl border text-sm leading-relaxed animate-fade-slide bg-emerald-50 border-emerald-200 text-emerald-950'
+          : 'p-4 rounded-xl border text-sm leading-relaxed animate-fade-slide bg-rose-50 border-rose-200 text-rose-950';
+      } else {
+        fb.classList.add('hidden');
+      }
+
+      // Footer buttons
+      document.getElementById('prev-btn').disabled = state.idx === 0;
+      const submitBtn = document.getElementById('submit-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const skipEcBtn = document.getElementById('skip-ec-btn');
+
+      if (q.isExtraCredit && !sub) skipEcBtn.classList.remove('hidden');
+      else skipEcBtn.classList.add('hidden');
+
+      if (sub) {
+        submitBtn.classList.add('hidden');
+        nextBtn.classList.remove('hidden');
+        nextBtn.textContent = state.idx === QUESTIONS.length - 1 ? 'View Final Results →' : 'Continue →';
+      } else {
+        submitBtn.classList.remove('hidden');
+        nextBtn.classList.add('hidden');
+        updateSubmitEnabled();
+      }
+
+      renderPills();
+    }
+
+    function updateSubmitEnabled() {
+      const q = QUESTIONS[state.idx];
+      const d = state.drafts[q.id];
+      const btn = document.getElementById('submit-btn');
+      if (q.type === 'mc' || q.type === 'graph') btn.disabled = !d;
+      else if (q.type === 'fbd') btn.disabled = !d || Object.values(d).every(v => !v);
+    }
+
+    /* --- Multiple Choice --- */
+    function renderMC(q, sub, area) {
+      const selected = sub ? sub.snapshot : state.drafts[q.id];
+      q.options.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = !!sub;
+        const isSel = selected === opt.id;
+        let cls = 'w-full text-left p-4 rounded-xl border-2 transition flex items-center gap-3.5 ';
+        if (sub) {
+          if (opt.correct) cls += 'bg-emerald-50 border-emerald-500 text-emerald-950 ';
+          else if (isSel) cls += 'bg-rose-50 border-rose-500 text-rose-950 ';
+          else cls += 'bg-slate-50 border-slate-200 text-slate-500 opacity-70 ';
+        } else {
+          cls += isSel ? 'bg-indigo-50 border-indigo-600 text-indigo-950 shadow-sm ' : 'bg-white border-slate-200 hover:border-indigo-300 hover:bg-slate-50 text-slate-800 ';
+        }
+        btn.className = cls;
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 ${isSel ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${String.fromCharCode(65 + i)}</span>
+          <span class="text-base font-medium">${opt.label}</span>
+        `;
+        if (!sub) {
+          btn.addEventListener('click', () => {
+            state.drafts[q.id] = opt.id;
+            renderQuestion();
+          });
+        }
+        area.appendChild(btn);
+      });
+    }
+
+    /* --- Interactive FBD Builder (Q2) with Pure SVG <tspan> Labels --- */
+    const FBD_PALETTE = [
+      { id: 'N_table', html: M.w('<i>N</i><sub>table</sub>'), color: '#059669' },
+      { id: 'mg', html: M.w('<i>mg</i>'), color: '#dc2626' },
+      { id: 'N_wall', html: M.w('<i>N</i><sub>wall</sub>'), color: '#2563eb' },
+      { id: 'F_c', html: M.w('<i>F</i><sub>centripetal</sub>'), color: '#d97706' },
+      { id: 'v', html: M.w('<i>v</i>'), color: '#7c3aed' }
+    ];
+
+    function svgForceLabel(id, x, y, anchor = 'start') {
+      const item = FBD_PALETTE.find(p => p.id === id);
+      const col = item ? item.color : '#334155';
+      if (id === 'N_table') return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="13" fill="${col}" font-weight="700" font-style="italic">N<tspan dy="4" font-size="9" font-style="normal">table</tspan><tspan dy="-4"></tspan></text>`;
+      if (id === 'mg') return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="13" fill="${col}" font-weight="700" font-style="italic">mg</text>`;
+      if (id === 'N_wall') return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="13" fill="${col}" font-weight="700" font-style="italic">N<tspan dy="4" font-size="9" font-style="normal">wall</tspan><tspan dy="-4"></tspan></text>`;
+      if (id === 'F_c') return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="12" fill="${col}" font-weight="700" font-style="italic">F<tspan dy="4" font-size="9" font-style="normal">centripetal</tspan><tspan dy="-4"></tspan></text>`;
+      if (id === 'v') return `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="14" fill="${col}" font-weight="700" font-style="italic">v</text>`;
+      return '';
+    }
+
+    function renderFBDBuilder(q, sub, area) {
+      if (!state.drafts[q.id]) state.drafts[q.id] = { up: null, down: null, left: null, right: null };
+      const slots = sub ? sub.snapshot : state.drafts[q.id];
+      const active = state.activeFbdSlot;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'grid grid-cols-1 md:grid-cols-12 gap-4 items-center';
+
+      const colorFor = (dir) => {
+        const p = FBD_PALETTE.find(x => x.id === slots[dir]);
+        return p ? p.color : '#94a3b8';
+      };
+
+      wrap.innerHTML = `
+        <div class="md:col-span-7 bg-slate-50 border border-slate-200 rounded-2xl p-3 flex flex-col items-center">
+          <svg viewBox="0 0 360 240" class="w-full max-w-sm h-auto select-none">
+            <!-- Coordinate Axes (+x toward center / left) -->
+            <g transform="translate(310, 24)">
+              <line x1="0" y1="22" x2="0" y2="0" stroke="#475569" stroke-width="1.8" />
+              <polygon points="0,-4 -3,3 3,3" fill="#475569" />
+              <text x="6" y="4" font-size="11" fill="#475569" font-weight="700">+y</text>
+              <line x1="0" y1="22" x2="-26" y2="22" stroke="#2563eb" stroke-width="1.8" />
+              <polygon points="-31,22 -24,19 -24,25" fill="#2563eb" />
+              <text x="-35" y="26" text-anchor="end" font-size="10" fill="#2563eb" font-weight="700">+x (toward center)</text>
+            </g>
+
+            <!-- Context cues -->
+            <text x="12" y="124" font-size="11" fill="#64748b" font-weight="600">← Center</text>
+            <rect x="262" y="46" width="12" height="148" fill="#cbd5e1" rx="3" />
+            <text x="280" y="124" font-size="11" fill="#64748b" font-weight="700">Wall</text>
+
+            <!-- Center Block Dot -->
+            <circle cx="170" cy="120" r="10" fill="#312e81" />
+
+            <!-- UP SLOT -->
+            <g class="cursor-pointer" data-slot="up">
+              <rect x="148" y="24" width="44" height="82" rx="8" fill="${active === 'up' && !sub ? 'rgba(99,102,241,0.12)' : 'transparent'}" stroke="${active === 'up' && !sub ? '#4f46e5' : '#cbd5e1'}" stroke-dasharray="4 3" />
+              ${slots.up ? `
+                <line x1="170" y1="110" x2="170" y2="38" stroke="${colorFor('up')}" stroke-width="4" stroke-linecap="round" />
+                <polygon points="170,28 163,42 177,42" fill="${colorFor('up')}" />
+                ${svgForceLabel(slots.up, 196, 48, 'start')}
+              ` : `<text x="170" y="68" text-anchor="middle" font-size="10" fill="#94a3b8" font-weight="600">Up</text>`}
+            </g>
+
+            <!-- DOWN SLOT -->
+            <g class="cursor-pointer" data-slot="down">
+              <rect x="148" y="134" width="44" height="82" rx="8" fill="${active === 'down' && !sub ? 'rgba(99,102,241,0.12)' : 'transparent'}" stroke="${active === 'down' && !sub ? '#4f46e5' : '#cbd5e1'}" stroke-dasharray="4 3" />
+              ${slots.down ? `
+                <line x1="170" y1="130" x2="170" y2="202" stroke="${colorFor('down')}" stroke-width="4" stroke-linecap="round" />
+                <polygon points="170,212 163,198 177,198" fill="${colorFor('down')}" />
+                ${svgForceLabel(slots.down, 196, 204, 'start')}
+              ` : `<text x="170" y="178" text-anchor="middle" font-size="10" fill="#94a3b8" font-weight="600">Down</text>`}
+            </g>
+
+            <!-- LEFT SLOT -->
+            <g class="cursor-pointer" data-slot="left">
+              <rect x="74" y="98" width="82" height="44" rx="8" fill="${active === 'left' && !sub ? 'rgba(99,102,241,0.12)' : 'transparent'}" stroke="${active === 'left' && !sub ? '#4f46e5' : '#cbd5e1'}" stroke-dasharray="4 3" />
+              ${slots.left ? `
+                <line x1="160" y1="120" x2="88" y2="120" stroke="${colorFor('left')}" stroke-width="4" stroke-linecap="round" />
+                <polygon points="78,120 92,113 92,127" fill="${colorFor('left')}" />
+                ${svgForceLabel(slots.left, 114, 92, 'middle')}
+              ` : `<text x="115" y="124" text-anchor="middle" font-size="10" fill="#94a3b8" font-weight="600">Left</text>`}
+            </g>
+
+            <!-- RIGHT SLOT -->
+            <g class="cursor-pointer" data-slot="right">
+              <rect x="184" y="98" width="72" height="44" rx="8" fill="${active === 'right' && !sub ? 'rgba(99,102,241,0.12)' : 'transparent'}" stroke="${active === 'right' && !sub ? '#4f46e5' : '#cbd5e1'}" stroke-dasharray="4 3" />
+              ${slots.right ? `
+                <line x1="180" y1="120" x2="244" y2="120" stroke="${colorFor('right')}" stroke-width="4" stroke-linecap="round" />
+                <polygon points="254,120 240,113 240,127" fill="${colorFor('right')}" />
+                ${svgForceLabel(slots.right, 220, 92, 'middle')}
+              ` : `<text x="220" y="124" text-anchor="middle" font-size="10" fill="#94a3b8" font-weight="600">Right</text>`}
+            </g>
+          </svg>
+        </div>
+
+        <div class="md:col-span-5 space-y-3">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500">
+            1. Click a directional slot on the diagram (Selected: <span class="text-indigo-600">${active.toUpperCase()}</span>)
+          </div>
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-500">
+            2. Attach a vector to the ${active.toUpperCase()} slot:
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            ${FBD_PALETTE.map(p => `
+              <button type="button" data-attach="${p.id}" ${sub ? 'disabled' : ''} class="p-2.5 rounded-xl border-2 text-sm font-bold transition ${
+                slots[active] === p.id ? 'bg-indigo-50 border-indigo-600 text-indigo-950' : 'bg-white border-slate-200 hover:border-indigo-300 text-slate-800'
+              }">${p.html}</button>
+            `).join('')}
+            <button type="button" data-attach="none" ${sub ? 'disabled' : ''} class="p-2.5 rounded-xl border-2 border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs font-bold transition">
+              ✕ Clear Slot
+            </button>
+          </div>
+        </div>
+      `;
+
+      if (!sub) {
+        wrap.querySelectorAll('[data-slot]').forEach(el => {
+          el.addEventListener('click', () => {
+            state.activeFbdSlot = el.dataset.slot;
+            renderQuestion();
+          });
+        });
+        wrap.querySelectorAll('[data-attach]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const val = btn.dataset.attach === 'none' ? null : btn.dataset.attach;
+            state.drafts[q.id][state.activeFbdSlot] = val;
+            renderQuestion();
+          });
+        });
+      }
+      area.appendChild(wrap);
+    }
+
+    /* --- Interactive Graph Selector (Q8) --- */
+    const GRAPH_CARDS = [
+      {
+        id: 'linear', correct: false, title: 'Graph A',
+        path: 'M 44 26 L 156 104',
+        feedback: `A straight line implies constant deceleration, which is incorrect because ${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)} decreases as the block slows down.`
+      },
+      {
+        id: 'concave_down', correct: false, title: 'Graph B',
+        path: 'M 44 26 Q 134 32, 156 104',
+        feedback: `Concave down means the deceleration gets stronger as the block slows, which is the opposite of what happens as wall friction drops.`
+      },
+      {
+        id: 'concave_up', correct: true, title: 'Graph C',
+        path: 'M 44 26 Q 68 92, 174 100',
+        feedback: `Correct! Starting at ${M.w(`<i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')}`)}, as ${M.w('<i>v</i>')} decreases, ${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)} decreases, so friction decreases and the slope ${M.w(M.frac('<i>dv</i>','<i>dt</i>'))} becomes flatter—producing a concave-up curve approaching ${M.w('<i>v</i> = 0')} asymptotically.`
+      },
+      {
+        id: 'constant', correct: false, title: 'Graph D',
+        path: 'M 44 36 L 174 36',
+        feedback: `A horizontal line means constant speed (zero friction), but the circular wall has kinetic friction ${M.w('<i>μ</i>')}.`
+      }
+    ];
+
+    function renderGraphSelector(q, sub, area) {
+      const sel = sub ? sub.snapshot : state.drafts[q.id];
+      const grid = document.createElement('div');
+      grid.className = 'grid grid-cols-1 sm:grid-cols-2 gap-3.5';
+
+      GRAPH_CARDS.forEach(g => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = !!sub;
+        const isSel = sel === g.id;
+        let cls = 'p-3 rounded-2xl border-2 text-left transition flex flex-col items-center ';
+        if (sub) {
+          if (g.correct) cls += 'bg-emerald-50 border-emerald-500 ';
+          else if (isSel) cls += 'bg-rose-50 border-rose-500 ';
+          else cls += 'bg-slate-50 border-slate-200 opacity-65 ';
+        } else {
+          cls += isSel ? 'bg-indigo-50 border-indigo-600 shadow-sm ' : 'bg-white border-slate-200 hover:border-indigo-300 ';
+        }
+        btn.className = cls;
+        btn.innerHTML = `
+          <div class="w-full flex items-center justify-between px-1 mb-1">
+            <span class="text-xs font-extrabold text-slate-700">${g.title}</span>
+          </div>
+          <svg viewBox="0 0 200 124" class="w-full h-auto bg-slate-50 rounded-xl border border-slate-200">
+            <line x1="44" y1="14" x2="44" y2="104" stroke="#334155" stroke-width="2" />
+            <line x1="44" y1="104" x2="184" y2="104" stroke="#334155" stroke-width="2" />
+            <text x="16" y="20" font-size="11" fill="#0f172a" font-weight="700" font-style="italic">v(t)</text>
+            <text x="180" y="118" font-size="11" fill="#0f172a" font-weight="700" font-style="italic">t</text>
+            <line x1="39" y1="26" x2="49" y2="26" stroke="#4f46e5" stroke-width="2" />
+            <text x="36" y="30" text-anchor="end" font-size="10" fill="#4f46e5" font-weight="700">√(gr)</text>
+            <path d="${g.path}" fill="none" stroke="#4f46e5" stroke-width="3" stroke-linecap="round" />
+          </svg>
+        `;
+        if (!sub) {
+          btn.addEventListener('click', () => {
+            state.drafts[q.id] = g.id;
+            renderQuestion();
+          });
+        }
+        grid.appendChild(btn);
+      });
+      area.appendChild(grid);
+    }
+
+    /* =========================================================================
+       7. SUBMISSION & MISTAKE DETECTION
+       ========================================================================= */
+    function handleSubmit() {
+      const q = QUESTIONS[state.idx];
+      if (state.submissions[q.id]) return;
+
+      if (q.type === 'mc') {
+        const chosen = q.options.find(o => o.id === state.drafts[q.id]);
+        if (!chosen) return;
+        state.submissions[q.id] = { isCorrect: chosen.correct, feedback: chosen.feedback, snapshot: chosen.id };
+      } else if (q.type === 'fbd') {
+        const s = state.drafts[q.id];
+        const ok = s.up === 'N_table' && s.down === 'mg' && s.left === 'N_wall' && !s.right;
+        let fb = '';
+        if (ok) {
+          fb = `Correct! Vertically, ${M.w('<i>N</i><sub>table</sub>')} points up and ${M.w('<i>mg</i>')} points down. Horizontally, the circular wall is on the right, so it pushes inward (left, in the ${M.w('+<i>x</i>')} direction) with ${M.w('<i>N</i><sub>wall</sub>')} toward the center of the circle.`;
+        } else {
+          const vals = Object.values(s);
+          const errs = [];
+          if (vals.includes('F_c')) errs.push(`<strong>Centripetal force (${M.w('<i>F</i><sub>centripetal</sub>')}) is not a separate force</strong>—it is the net inward force provided by ${M.w('<i>N</i><sub>wall</sub>')}.`);
+          if (vals.includes('v')) errs.push(`<strong>Velocity (${M.w('<i>v</i>')}) is not a force</strong> and never belongs on a Free Body Diagram.`);
+          if (s.right === 'N_wall') errs.push(`The circular wall is on the right side of the block, so it pushes inward to the <strong>left</strong>.`);
+          if (s.left !== 'N_wall') errs.push(`Circular motion requires an inward normal force ${M.w('<i>N</i><sub>wall</sub>')} pointing <strong>left</strong> toward the center.`);
+          if (s.up !== 'N_table' || s.down !== 'mg') errs.push(`Vertically, ${M.w('<i>N</i><sub>table</sub>')} must point <strong>up</strong> and ${M.w('<i>mg</i>')} must point <strong>down</strong>.`);
+          fb = `<strong>Check your FBD:</strong><ul class="list-disc pl-5 mt-1 space-y-1">${errs.map(e => `<li>${e}</li>`).join('')}</ul>`;
+        }
+        state.submissions[q.id] = { isCorrect: ok, feedback: fb, snapshot: { ...s } };
+      } else if (q.type === 'graph') {
+        const g = GRAPH_CARDS.find(x => x.id === state.drafts[q.id]);
+        if (!g) return;
+        state.submissions[q.id] = { isCorrect: g.correct, feedback: g.feedback, snapshot: g.id };
+      }
+      renderQuestion();
+    }
+
+    /* =========================================================================
+       8. WIN SCREEN & BALLISTIC CONFETTI
+       ========================================================================= */
+    function showResults() {
+      state.screen = 'results';
+      quizScreen.classList.add('hidden');
+      resultsScreen.classList.remove('hidden');
+
+      const pts = computePoints();
+      document.getElementById('result-student-name').textContent = state.studentName;
+      document.getElementById('result-score-display').textContent = `${pts} / ${TOTAL_CORE_DISPLAY} pts`;
+      document.getElementById('result-code').textContent = generateCode(state.studentName);
+
+      const msgBox = document.getElementById('result-message');
+      const tryAgainBtn = document.getElementById('try-again-btn');
+
+      if (pts >= 15) {
+        tryAgainBtn.classList.add('hidden');
+        const msg = SUPERLATIVE_MESSAGES[Math.floor(Math.random() * SUPERLATIVE_MESSAGES.length)].replace('{name}', state.studentName);
+        msgBox.textContent = msg;
+        msgBox.className = 'p-5 rounded-2xl border bg-emerald-500/15 border-emerald-500/30 text-emerald-200 text-base font-semibold leading-relaxed';
+        if (pts > 15) {
+          fireConfetti();
+          setTimeout(fireConfetti, 450);
+          setTimeout(fireConfetti, 900);
+        } else {
+          fireConfetti();
+        }
+      } else if (pts >= 12) {
+        tryAgainBtn.classList.remove('hidden');
+        msgBox.textContent = `Strong work, ${state.studentName}! You're right on the doorstep of a perfect 15 / 15. Review your feedback and try again if you'd like to top it off!`;
+        msgBox.className = 'p-5 rounded-2xl border bg-indigo-500/15 border-indigo-500/30 text-indigo-200 text-base font-medium leading-relaxed';
+      } else {
+        tryAgainBtn.classList.remove('hidden');
+        msgBox.textContent = `Good effort, ${state.studentName}! Download the Study Guide to review the derivations, then click Try Again to sharpen your mastery.`;
+        msgBox.className = 'p-5 rounded-2xl border bg-amber-500/15 border-amber-500/30 text-amber-200 text-base font-medium leading-relaxed';
+      }
+    }
+
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let particles = [];
+    let confettiActive = false;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function fireConfetti() {
+      const colors = ['#6366f1', '#10b981', '#f59e0b', '#ec4899', '#38bdf8', '#a855f7'];
+      const ox = confettiCanvas.width * (0.25 + Math.random() * 0.5);
+      const oy = confettiCanvas.height * 0.88;
+      for (let i = 0; i < 95; i++) {
+        const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.1;
+        const spd = 12 + Math.random() * 14;
+        particles.push({
+          x: ox, y: oy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          w: 6 + Math.random() * 5, h: 4 + Math.random() * 4,
+          col: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * 6.28, vRot: (Math.random() - 0.5) * 0.25,
+          life: 1
+        });
+      }
+      if (!confettiActive) {
+        confettiActive = true;
+        requestAnimationFrame(tickConfetti);
+      }
+    }
+
+    function tickConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.vx *= 0.985;
+        p.vy = p.vy * 0.985 + 0.35;
+        p.x += p.vx; p.y += p.vy; p.rot += p.vRot; p.life -= 0.006;
+        if (p.y > confettiCanvas.height + 20 || p.life <= 0) { particles.splice(i, 1); continue; }
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.rot);
+        cCtx.globalAlpha = Math.min(1, p.life * 2);
+        cCtx.fillStyle = p.col;
+        cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        cCtx.restore();
+      }
+      if (particles.length) requestAnimationFrame(tickConfetti);
+      else confettiActive = false;
+    }
+
+    /* =========================================================================
+       9. DOWNLOADABLE PRINT-READY HTML STUDY GUIDE (ZERO LATEX, F_net = ma)
+       ========================================================================= */
+    function downloadStudyGuide() {
+      const pts = computePoints();
+      const dateStr = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+      const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AP Physics C Study Guide — Cylindrical Wall FRQ</title>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, sans-serif; color: #0f172a; background: #f8fafc; margin: 0; padding: 24px; line-height: 1.6; }
+    .sheet { max-width: 860px; margin: 0 auto; background: #fff; border-radius: 14px; border: 1px solid #cbd5e1; overflow: hidden; }
+    header { background: #0f172a; color: #fff; padding: 24px 30px; }
+    header h1 { margin: 0 0 6px; font-size: 22px; }
+    .meta { font-size: 13px; color: #cbd5e1; display: flex; gap: 18px; flex-wrap: wrap; }
+    .body { padding: 26px 30px; }
+    h2 { color: #312e81; font-size: 17px; border-bottom: 2px solid #e2e8f0; padding-bottom: 4px; margin: 24px 0 10px; }
+    .math { font-family: 'Times New Roman', Georgia, serif; font-size: 1.12em; display: inline-flex; align-items: center; vertical-align: middle; }
+    sub, sup { font-size: 0.72em; line-height: 0; position: relative; vertical-align: baseline; }
+    sup { top: -0.45em; }
+    sub { bottom: -0.25em; }
+    .frac { display: inline-flex; flex-direction: column; align-items: stretch; vertical-align: middle; text-align: center; margin: 0 3px; font-size: 0.92em; line-height: 1.2; }
+    .frac-num { display: block; width: 100%; box-sizing: border-box; border-bottom: 1.5px solid currentColor; padding: 0 5px 2px 5px; line-height: 1.1; text-align: center; }
+    .frac-den { display: block; width: 100%; box-sizing: border-box; padding: 2px 5px 0 5px; line-height: 1.1; text-align: center; }
+    .sqrt { display: inline-flex; align-items: stretch; vertical-align: middle; margin: 0 2px; }
+    .sqrt-sign { font-size: 1.15em; line-height: 1; margin-right: -1px; }
+    .radicand { border-top: 1.4px solid currentColor; padding: 1px 3px 0 2px; display: inline-flex; align-items: center; }
+    table.deriv { width: 100%; border-collapse: collapse; margin: 10px 0; border: 1px solid #cbd5e1; }
+    table.deriv td { padding: 9px 13px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+    table.deriv tr:last-child td { border-bottom: none; }
+    table.deriv td.eq { width: 52%; font-weight: 600; }
+    table.deriv td.why { width: 48%; font-size: 13px; color: #475569; background: #f8fafc; }
+    .callout { margin-top: 10px; padding: 11px 15px; background: #eef2ff; border-left: 4px solid #4f46e5; border-radius: 6px; font-weight: 700; color: #1e1b4b; }
+    .svg-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin: 16px 0; }
+    .svg-box { border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; background: #fff; }
+    .svg-box p { font-size: 12px; font-weight: 700; color: #475569; margin: 6px 0 0; }
+    @media print { body { background: #fff; padding: 0; } .sheet { border: none; } }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <header>
+      <h1>AP Physics C: Mechanics — Cylindrical Wall FRQ Study Guide</h1>
+      <div class="meta">
+        <span><strong>Student:</strong> ${state.studentName}</span>
+        <span><strong>Date:</strong> ${dateStr}</span>
+        <span><strong>Score:</strong> ${pts} / 15 pts</span>
+      </div>
+    </header>
+    <div class="body">
+      <div class="svg-row">
+        <div class="svg-box">
+          <svg viewBox="0 0 240 130" width="100%">
+            <circle cx="152" cy="62" r="44" fill="none" stroke="#4f46e5" stroke-width="4" />
+            <rect x="24" y="96" width="128" height="10" fill="#cbd5e1" stroke="#475569" />
+            <text x="36" y="120" font-size="10" fill="#475569" font-weight="700">Tangential Ramp (h = r/2) →</text>
+            <line x1="152" y1="62" x2="196" y2="62" stroke="#64748b" stroke-dasharray="3 3" />
+            <text x="170" y="56" font-size="12" font-style="italic" font-weight="700">r</text>
+            <circle cx="196" cy="62" r="4" fill="#dc2626" />
+            <text x="203" y="66" font-size="11" fill="#dc2626" font-weight="700">Q</text>
+          </svg>
+          <p>1. Overhead Plan View (Tangential Entry)</p>
+        </div>
+        <div class="svg-box">
+          <svg viewBox="0 0 240 130" width="100%">
+            <text x="195" y="18" font-size="10" fill="#64748b" font-weight="700">+y ↑</text>
+            <text x="160" y="30" font-size="9" fill="#2563eb" font-weight="700">← +x (center)</text>
+            <circle cx="115" cy="66" r="6" fill="#312e81" />
+            <line x1="115" y1="60" x2="115" y2="18" stroke="#059669" stroke-width="3" />
+            <polygon points="115,12 110,22 120,22" fill="#059669" />
+            <text x="122" y="24" font-size="11" fill="#059669" font-weight="700" font-style="italic">N<tspan dy="3" font-size="8" font-style="normal">table</tspan></text>
+            <line x1="115" y1="72" x2="115" y2="114" stroke="#dc2626" stroke-width="3" />
+            <polygon points="115,120 110,110 120,110" fill="#dc2626" />
+            <text x="122" y="116" font-size="12" fill="#dc2626" font-weight="700" font-style="italic">mg</text>
+            <line x1="109" y1="66" x2="54" y2="66" stroke="#2563eb" stroke-width="3" />
+            <polygon points="48,66 58,61 58,71" fill="#2563eb" />
+            <text x="58" y="56" font-size="11" fill="#2563eb" font-weight="700" font-style="italic">N<tspan dy="3" font-size="8" font-style="normal">wall</tspan></text>
+          </svg>
+          <p>2. Free Body Diagram at Point Q</p>
+        </div>
+        <div class="svg-box">
+          <svg viewBox="0 0 240 130" width="100%">
+            <line x1="46" y1="14" x2="46" y2="106" stroke="#334155" stroke-width="2" />
+            <line x1="46" y1="106" x2="218" y2="106" stroke="#334155" stroke-width="2" />
+            <text x="18" y="20" font-size="11" font-style="italic" font-weight="700">v(t)</text>
+            <text x="214" y="120" font-size="11" font-style="italic" font-weight="700">t</text>
+            <text x="40" y="32" text-anchor="end" font-size="10" fill="#4f46e5" font-weight="700">√(gr)</text>
+            <path d="M 46 28 Q 76 92, 210 101" fill="none" stroke="#4f46e5" stroke-width="2.5" />
+          </svg>
+          <p>3. Velocity Graph v(t)</p>
+        </div>
+      </div>
+
+      <h2>Q1. Speed at Base of Ramp</h2>
+      <table class="deriv">
+        <tr><td class="eq">${M.w(`${M.frac('1','2')}<i>mv</i><sub>0</sub><sup>2</sup> = <i>mgh</i>`)}</td><td class="why">Conservation of mechanical energy</td></tr>
+        <tr><td class="eq">${M.w(`${M.frac('1','2')}<i>v</i><sub>0</sub><sup>2</sup> = <i>g</i>(${M.frac('<i>r</i>','2')})`)}</td><td class="why">Cancel mass ${M.w('<i>m</i>')} and substitute ${M.w(`<i>h</i> = ${M.frac('<i>r</i>','2')}`)}</td></tr>
+      </table>
+      <div class="callout">${M.w(`<i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')}`)}</div>
+
+      <h2>Q2 &amp; Q3. FBD, F<sub>net,x</sub> = ma<sub>x</sub>, and Wall Normal Force</h2>
+      <table class="deriv">
+        <tr><td class="eq">${M.w('<i>F</i><sub>net,<i>x</i></sub> = <i>ma</i><sub><i>x</i></sub>')}</td><td class="why">Newton's Second Law along horizontal axis (+x toward center)</td></tr>
+        <tr><td class="eq">${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}</td><td class="why">Both ${M.w('<i>N</i><sub>wall</sub>')} and centripetal acceleration point inward (+x)</td></tr>
+      </table>
+      <div class="callout">${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}</div>
+
+      <h2>Q4 &amp; Q5. Wall Friction and Tangential Acceleration</h2>
+      <table class="deriv">
+        <tr><td class="eq">${M.w('<i>f</i><sub>k</sub> = <i>μN</i><sub>wall</sub>')}</td><td class="why">Kinetic friction on vertical circular wall</td></tr>
+        <tr><td class="eq">${M.w(`<i>f</i><sub>k</sub> = ${M.frac('<i>μmv</i><sup>2</sup>','<i>r</i>')}`)}</td><td class="why">Substitute ${M.w(`<i>N</i><sub>wall</sub> = ${M.frac('<i>mv</i><sup>2</sup>','<i>r</i>')}`)}</td></tr>
+        <tr><td class="eq">${M.w('<i>F</i><sub>net,<i>t</i></sub> = <i>ma</i><sub><i>t</i></sub>')}</td><td class="why">Newton's Second Law in tangential direction (+CCW)</td></tr>
+        <tr><td class="eq">${M.w(`−${M.frac('<i>μmv</i><sup>2</sup>','<i>r</i>')} = <i>ma</i><sub><i>t</i></sub>`)}</td><td class="why">Friction opposes counterclockwise motion</td></tr>
+      </table>
+      <div class="callout">${M.w(`<i>a</i><sub><i>t</i></sub> = −${M.frac('<i>μv</i><sup>2</sup>','<i>r</i>')}`)}</div>
+
+      <h2>Q6 &amp; Q7. Differential Equation &amp; Solution for v(t)</h2>
+      <table class="deriv">
+        <tr><td class="eq">${M.w(`${M.frac('<i>dv</i>','<i>dt</i>')} = −${M.frac('<i>μv</i><sup>2</sup>','<i>r</i>')}`)}</td><td class="why">Substitute ${M.w(`<i>a</i><sub><i>t</i></sub> = ${M.frac('<i>dv</i>','<i>dt</i>')}`)}</td></tr>
+        <tr><td class="eq">${M.w(`−<i>v</i><sup>−2</sup> <i>dv</i> = ${M.frac('<i>μ</i>','<i>r</i>')} <i>dt</i>`)}</td><td class="why">Separate variables</td></tr>
+        <tr><td class="eq">${M.w(`${M.frac('1','<i>v</i>')} − ${M.frac('1','<i>v</i><sub>0</sub>')} = ${M.frac('<i>μt</i>','<i>r</i>')}`)}</td><td class="why">Integrate from ${M.w('(0, <i>v</i><sub>0</sub>)')} to ${M.w('(<i>t</i>, <i>v</i>)')}</td></tr>
+        <tr><td class="eq">${M.w(`${M.frac('1','<i>v</i>')} = ${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}</td><td class="why">Substitute ${M.w(`<i>v</i><sub>0</sub> = ${M.sqrt('<i>gr</i>')}`)}</td></tr>
+      </table>
+      <div class="callout">${M.w(`<i>v</i>(<i>t</i>) = ${M.frac('1', `${M.frac('1', M.sqrt('<i>gr</i>'))} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}`)}</div>
+
+      <h2>Q8 &amp; Extra Credit Q9. Graph Behavior &amp; Half-Speed Time</h2>
+      <table class="deriv">
+        <tr><td class="eq">${M.w(`${M.frac('2','<i>v</i><sub>0</sub>')} = ${M.frac('1','<i>v</i><sub>0</sub>')} + ${M.frac('<i>μt</i>','<i>r</i>')}`)}</td><td class="why">Set ${M.w(`<i>v</i> = ${M.frac('<i>v</i><sub>0</sub>','2')}`)}</td></tr>
+        <tr><td class="eq">${M.w(`${M.frac('<i>μt</i>','<i>r</i>')} = ${M.frac('1', M.sqrt('<i>gr</i>'))}`)}</td><td class="why">Subtract ${M.w(M.frac('1','<i>v</i><sub>0</sub>'))} from both sides</td></tr>
+      </table>
+      <div class="callout">${M.w(`<i>t</i> = ${M.frac('<i>r</i>', `<i>μ</i>${M.sqrt('<i>gr</i>')}`)}`)}</div>
+    </div>
+  </div>
+</body>
+</html>`;
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Cylindrical_Wall_FRQ_Study_Guide.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    /* =========================================================================
+       10. EVENTS & KEYBOARD SUPPORT
+       ========================================================================= */
+    function startQuiz() {
+      const val = nameInput.value.trim();
+      if (val.replace(/[^a-zA-Z]/g, '').length < 2) {
+        nameError.classList.remove('hidden');
+        nameInput.focus();
+        return;
+      }
+      nameError.classList.add('hidden');
+      state.studentName = val;
+      state.screen = 'quiz';
+      state.idx = 0;
+      welcomeScreen.classList.add('hidden');
+      resultsScreen.classList.add('hidden');
+      quizScreen.classList.remove('hidden');
+      document.getElementById('header-status').classList.remove('hidden');
+      document.getElementById('header-status').classList.add('flex');
+      document.getElementById('header-student-name').textContent = state.studentName;
+      resizeSimCanvases();
+      renderQuestion();
+    }
+
+    document.getElementById('start-btn').addEventListener('click', startQuiz);
+    document.getElementById('submit-btn').addEventListener('click', handleSubmit);
+    document.getElementById('prev-btn').addEventListener('click', () => {
+      if (state.idx > 0) { state.idx--; renderQuestion(); }
+    });
+    document.getElementById('next-btn').addEventListener('click', () => {
+      if (state.idx < QUESTIONS.length - 1) { state.idx++; renderQuestion(); }
+      else showResults();
+    });
+    document.getElementById('skip-ec-btn').addEventListener('click', showResults);
+    document.getElementById('download-guide-btn').addEventListener('click', downloadStudyGuide);
+    document.getElementById('try-again-btn').addEventListener('click', () => {
+      state.drafts = {};
+      state.submissions = {};
+      state.idx = 0;
+      state.screen = 'quiz';
+      resultsScreen.classList.add('hidden');
+      quizScreen.classList.remove('hidden');
+      renderQuestion();
+    });
+    document.getElementById('review-btn').addEventListener('click', () => {
+      state.screen = 'quiz';
+      resultsScreen.classList.add('hidden');
+      quizScreen.classList.remove('hidden');
+      renderQuestion();
+    });
+
+    document.getElementById('sim-play-btn').addEventListener('click', (e) => {
+      state.simPlaying = !state.simPlaying;
+      e.target.textContent = state.simPlaying ? '⏸ Pause' : '▶ Play';
+    });
+    document.getElementById('sim-reset-btn').addEventListener('click', () => {
+      state.simTime = 0;
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      if (state.screen === 'welcome') { e.preventDefault(); startQuiz(); }
+      else if (state.screen === 'quiz') {
+        const q = QUESTIONS[state.idx];
+        if (state.submissions[q.id]) { e.preventDefault(); document.getElementById('next-btn').click(); }
+        else if (!document.getElementById('submit-btn').disabled) { e.preventDefault(); handleSubmit(); }
+      }
+    });
+
+    window.onload = function () {
+      resizeSimCanvases();
+      animateSim();
+      nameInput.focus();
+    };
+  </script>
+</body>
+</html>
