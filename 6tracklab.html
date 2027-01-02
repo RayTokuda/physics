@@ -806,7 +806,7 @@
             <canvas id="pullCanvas" class="w-full h-[135px] block cursor-grab active:cursor-grabbing"></canvas>
           </div>
           <p class="text-xs text-slate-500">
-            Drag the blue Force Meter handle steadily to the right, or click <strong>Steady Pull Motor</strong> for an automated pull.
+            Slowly increase the pulling force until the car starts sliding and then keep the velocity constant once it slides (drag to the right, or click <strong>Steady Pull Motor</strong> for an automated pull).
           </p>
 
           <!-- Live Force vs Time Graph -->
@@ -2264,7 +2264,8 @@ function drawPullApparatus() {
   ctx.font = 'bold 10px Inter, sans-serif';
   ctx.fillText('SIDEWAYS', carX + 10, carY + 18);
 
-  const meterX = Math.max(carX + 105, 130 + forceSim.handleX * Math.max(80, W - 210));
+  // Force meter stays stationary with the car during static friction and moves with it once sliding begins
+  const meterX = carX + 105;
   const hookY = carY + 15;
 
   ctx.strokeStyle = '#334155';
@@ -3357,73 +3358,195 @@ function renderWinScreen() {
     <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">Procedure: ${state.questions.proc.earned} / 4 pts</span>
   `;
 
+  // Populate Stage 6 Experimental Summary Table
   const p = state.params;
   const s = state.student;
   const vTrue = Math.sqrt(p.mu_s_true * G * s.R);
   const fnTrue = p.m_true * G;
   const fsTrue = p.mu_s_true * fnTrue;
   const fkTrue = p.mu_k_true * fnTrue;
+  const pctDiffStr = s.pctDiff !== null
+    ? `${s.pctDiff.toFixed(2)}%`
+    : (s.mu_s_wipeout !== null && s.mu_s_meter !== null
+      ? `${((Math.abs(s.mu_s_wipeout - s.mu_s_meter) / ((s.mu_s_wipeout + s.mu_s_meter) / 2)) * 100).toFixed(2)}%`
+      : '&mdash;');
 
-  document.getElementById('summaryTableBody').innerHTML = `
-    <tr><td class="p-3 font-medium">Track Radius (R)</td><td class="p-3 mono">${s.R.toFixed(2)} m</td><td class="p-3 mono">${s.R.toFixed(2)} m</td></tr>
-    <tr><td class="p-3 font-medium">Wipeout Velocity (v<sub>wipeout</sub>)</td><td class="p-3 mono">${s.v_wipeout !== null ? s.v_wipeout.toFixed(2) + ' m/s' : '—'}</td><td class="p-3 mono">${vTrue.toFixed(2)} m/s</td></tr>
-    <tr><td class="p-3 font-medium">Circular Track &mu;<sub>s,wipeout</sub></td><td class="p-3 mono">${s.mu_s_wipeout !== null ? s.mu_s_wipeout.toFixed(3) : '—'}</td><td class="p-3 mono">${p.mu_s_true.toFixed(2)}</td></tr>
-    <tr><td class="p-3 font-medium">Peak Static Friction (f<sub>s,max</sub>)</td><td class="p-3 mono">${s.fs_max !== null ? s.fs_max.toFixed(2) + ' N' : '—'}</td><td class="p-3 mono">${fsTrue.toFixed(2)} N</td></tr>
-    <tr><td class="p-3 font-medium">Kinetic Friction (f<sub>k</sub>)</td><td class="p-3 mono">${s.fk !== null ? s.fk.toFixed(2) + ' N' : '—'}</td><td class="p-3 mono">${fkTrue.toFixed(2)} N</td></tr>
-    <tr><td class="p-3 font-medium">RC Car Mass (m) &amp; Normal Force (N)</td><td class="p-3 mono">${p.m_true.toFixed(3)} kg / ${s.FN !== null ? s.FN.toFixed(2) + ' N' : '—'}</td><td class="p-3 mono">${p.m_true.toFixed(3)} kg / ${fnTrue.toFixed(2)} N</td></tr>
-    <tr><td class="p-3 font-medium">Force Meter &mu;<sub>s,meter</sub> &amp; &mu;<sub>k</sub></td><td class="p-3 mono">${s.mu_s_meter !== null ? s.mu_s_meter.toFixed(3) : '—'} / ${s.mu_k_meter !== null ? s.mu_k_meter.toFixed(3) : '—'}</td><td class="p-3 mono">${p.mu_s_true.toFixed(2)} / ${p.mu_k_true.toFixed(2)}</td></tr>
-  `;
+  const summaryRows = [
+    ['Track Radius (R)', `${s.R.toFixed(2)} m`, `${s.R.toFixed(2)} m`],
+    ['Wipeout Velocity (v<sub>wipeout</sub>)', s.v_wipeout !== null ? `${s.v_wipeout.toFixed(2)} m/s` : '&mdash;', `${vTrue.toFixed(2)} m/s`],
+    ['Circular Track &mu;<sub>s,wipeout</sub>', s.mu_s_wipeout !== null ? s.mu_s_wipeout.toFixed(3) : '&mdash;', p.mu_s_true.toFixed(2)],
+    ['Peak Static Friction (f<sub>s,max</sub>)', s.fs_max !== null ? `${s.fs_max.toFixed(2)} N` : '&mdash;', `${fsTrue.toFixed(2)} N`],
+    ['Kinetic Sliding Friction (f<sub>k</sub>)', s.fk !== null ? `${s.fk.toFixed(2)} N` : '&mdash;', `${fkTrue.toFixed(2)} N`],
+    ['RC Car Mass (m) &amp; Normal Force (N)', `${p.m_true.toFixed(3)} kg / ${s.FN !== null ? s.FN.toFixed(2) + ' N' : '&mdash;'}`, `${p.m_true.toFixed(3)} kg / ${fnTrue.toFixed(2)} N`],
+    ['Force Meter &mu;<sub>s,meter</sub> &amp; &mu;<sub>k</sub>', `${s.mu_s_meter !== null ? s.mu_s_meter.toFixed(3) : '&mdash;'} / ${s.mu_k_meter !== null ? s.mu_k_meter.toFixed(3) : '&mdash;'}`, `${p.mu_s_true.toFixed(2)} / ${p.mu_k_true.toFixed(2)}`],
+    ['Percent Difference (&mu;<sub>s,wipeout</sub> vs. &mu;<sub>s,meter</sub>)', pctDiffStr, '0.00% (ideal)']
+  ];
 
-  if (!state.confettiFired) {
-    if (total === 25) {
-      state.confettiFired = true;
-      fireConfettiBurst();
-    } else if (total > 25) {
-      state.confettiFired = true;
-      fireConfettiBurst();
-      setTimeout(fireConfettiBurst, 550);
-      setTimeout(fireConfettiBurst, 1100);
-    }
+  document.getElementById('summaryTableBody').innerHTML = summaryRows.map(([label, yours, truth]) => `
+    <tr>
+      <td class="p-3 font-medium text-slate-800">${label}</td>
+      <td class="p-3 mono font-semibold text-indigo-700">${yours}</td>
+      <td class="p-3 mono text-slate-600">${truth}</td>
+    </tr>
+  `).join('');
+
+  if (total >= 25 && !state.confettiFired) {
+    state.confettiFired = true;
+    fireConfetti();
   }
 }
 
+/* ==========================================================================
+   9. UTILITY HELPERS: CONFETTI, CLIPBOARD, HTML ESCAPING, RESET & REPORT EXPORT
+   ========================================================================== */
+function escapeHtml(str) {
+  return String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function copyForDesmos(latexStr, btnEl) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = latexStr;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+
+    if (btnEl) {
+      const origText = btnEl.dataset.origText || btnEl.textContent;
+      btnEl.dataset.origText = origText;
+      btnEl.textContent = 'Copied!';
+      setTimeout(() => {
+        btnEl.textContent = origText;
+      }, 1500);
+    }
+  } catch (err) {
+    console.error('Copy failed:', err);
+  }
+}
+
+function fireConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  if (!canvas) return;
+  canvas.classList.remove('hidden');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const colors = ['#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#06b6d4', '#8b5cf6'];
+  const particles = Array.from({ length: 140 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -20 - Math.random() * canvas.height * 0.4,
+    w: 7 + Math.random() * 6,
+    h: 4 + Math.random() * 5,
+    vx: (Math.random() - 0.5) * 4.5,
+    vy: 2.5 + Math.random() * 4.5,
+    rot: Math.random() * Math.PI * 2,
+    vrot: (Math.random() - 0.5) * 0.25,
+    color: colors[Math.floor(Math.random() * colors.length)]
+  }));
+
+  const startTime = performance.now();
+  function animateConfetti(now) {
+    const elapsed = now - startTime;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let active = 0;
+    particles.forEach(pt => {
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.vy += 0.05;
+      pt.rot += pt.vrot;
+      if (pt.y < canvas.height + 30) active++;
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(pt.rot);
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(-pt.w / 2, -pt.h / 2, pt.w, pt.h);
+      ctx.restore();
+    });
+    if (elapsed < 4000 && active > 0) {
+      requestAnimationFrame(animateConfetti);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.classList.add('hidden');
+    }
+  }
+  requestAnimationFrame(animateConfetti);
+}
+
 function resetEntireLab() {
-  const name = state.studentName;
-  initSessionState(name);
-  document.querySelectorAll('input[type="number"], textarea').forEach(el => el.value = '');
-  document.querySelectorAll('[id$="Feedback"]').forEach(el => el.classList.add('hidden'));
-  document.querySelectorAll('[id$="Status"]').forEach(el => {
-    el.textContent = 'Unanswered';
-    el.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
+  const prevName = state.studentName || 'Student';
+  initSessionState(prevName);
+
+  // Clear numeric inputs and procedure textarea
+  ['q3Input', 'q10Input', 'q13Input', 'q14Input', 'q15Input', 'q17Input', 'q19Input', 'q21Input', 'procedureTextarea'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
   });
+
+  // Reset question statuses, feedback boxes, and submit buttons
   for (let i = 1; i <= 21; i++) {
+    const st = document.getElementById(`q${i}Status`);
+    if (st) {
+      st.textContent = 'Unanswered';
+      st.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
+    }
+    const fb = document.getElementById(`q${i}Feedback`);
+    if (fb) {
+      fb.classList.add('hidden');
+      fb.innerHTML = '';
+    }
     const btn = document.getElementById(`q${i}SubmitBtn`);
     if (btn) {
       btn.disabled = false;
       btn.classList.remove('opacity-50', 'cursor-not-allowed');
     }
   }
-  document.getElementById('q9DerivationReveal').classList.add('hidden');
-  ['q4','q5','q6','q7','q8','q9'].forEach((k, idx) => {
-    const el = document.getElementById(`deriv-step-${k}`);
+
+  // Reset Stage 2 derivation notebook steps
+  const defaultDeriv = {
+    'deriv-step-q4': '1. Vertical F<sub>net,y</sub>: <em>Pending Q4</em>',
+    'deriv-step-q5': '2. Normal Force N: <em>Pending Q5</em>',
+    'deriv-step-q6': '3. Radial F<sub>net,x</sub>: <em>Pending Q6</em>',
+    'deriv-step-q7': '4. Expand f<sub>s,max</sub>: <em>Pending Q7</em>',
+    'deriv-step-q8': '5. Substitute: <em>Pending Q8</em>',
+    'deriv-step-q9': '6. Solve for &mu;<sub>s</sub>: <em>Pending Q9</em>'
+  };
+  Object.keys(defaultDeriv).forEach(id => {
+    const el = document.getElementById(id);
     if (el) {
       el.className = 'px-3 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-400';
-      el.innerHTML = `${idx + 1}. <em>Pending ${k.toUpperCase()}</em>`;
+      el.innerHTML = defaultDeriv[id];
     }
   });
-  document.getElementById('procFeedbackBox').classList.add('hidden');
-  document.getElementById('btnGradeProc').disabled = false;
-  document.getElementById('btnGradeProc').classList.remove('opacity-50', 'cursor-not-allowed');
-  document.getElementById('procScoreBadge').textContent = '0 / 4 pts';
-  document.getElementById('procWordCount').textContent = '0 words';
-  ['stage1NextBtn', 'stage2NextBtn', 'stage3NextBtn', 'stage4NextBtn', 'btnFinishLab', 'q3RefineBtn'].forEach(id => {
+
+  // Hide progressive unlock buttons & reveals
+  ['stage1NextBtn', 'stage2NextBtn', 'stage3NextBtn', 'stage4NextBtn', 'q3RefineBtn', 'q9DerivationReveal', 'btnFinishLab', 'procFeedbackBox'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   });
+
+  // Reset Stage 5 procedure UI
+  const procBtn = document.getElementById('btnGradeProc');
+  if (procBtn) {
+    procBtn.disabled = false;
+    procBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+  }
+  document.getElementById('procScoreBadge').textContent = '0 / 4 pts';
+  document.getElementById('procRevisionHint').textContent = 'You may revise once after viewing rubric feedback.';
+  document.getElementById('procWordCount').textContent = '0 words';
+
   renderFBDControls();
   renderDynamicFBD();
   renderShuffledMCs();
-  resetTrackSim();
+  setTrackRadius(1.5);
   resetForcePull();
   resetScaleUI();
   updateStage4ValueEchoes();
@@ -3431,172 +3554,89 @@ function resetEntireLab() {
   goToStage(1);
 }
 
-// Ballistic Confetti Engine
-let confettiParticles = [];
-let confettiRunning = false;
-
-function fireConfettiBurst() {
-  const c = document.getElementById('confettiCanvas');
-  c.classList.remove('hidden');
-  c.width = window.innerWidth;
-  c.height = window.innerHeight;
-
-  const colors = ['#4f46e5', '#10b981', '#f59e0b', '#ef4444', '#06b6d4', '#ec4899'];
-  for (let i = 0; i < 90; i++) {
-    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;
-    const speed = 9 + Math.random() * 14;
-    confettiParticles.push({
-      x: c.width * (0.3 + Math.random() * 0.4),
-      y: c.height * 0.72,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 4,
-      w: 7 + Math.random() * 6,
-      h: 4 + Math.random() * 5,
-      color: colors[Math.floor(Math.random() * colors.length)],
-      rot: Math.random() * Math.PI * 2,
-      vrot: (Math.random() - 0.5) * 0.25,
-      alpha: 1
-    });
-  }
-  if (!confettiRunning) {
-    confettiRunning = true;
-    requestAnimationFrame(confettiLoop);
-  }
-}
-
-function confettiLoop() {
-  const c = document.getElementById('confettiCanvas');
-  const ctx = c.getContext('2d');
-  ctx.clearRect(0, 0, c.width, c.height);
-
-  confettiParticles.forEach(p => {
-    p.vy += 0.32;
-    p.vx *= 0.99;
-    p.x += p.vx;
-    p.y += p.vy;
-    p.rot += p.vrot;
-    if (p.y > c.height + 20) p.alpha = 0;
-
-    ctx.save();
-    ctx.translate(p.x, p.y);
-    ctx.rotate(p.rot);
-    ctx.fillStyle = p.color;
-    ctx.globalAlpha = p.alpha;
-    ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-    ctx.restore();
-  });
-
-  confettiParticles = confettiParticles.filter(p => p.alpha > 0);
-  if (confettiParticles.length > 0) {
-    requestAnimationFrame(confettiLoop);
-  } else {
-    confettiRunning = false;
-    c.classList.add('hidden');
-  }
-}
-
-/* ==========================================================================
-   9. COPY FOR DESMOS HELPER
-   ========================================================================== */
-function copyForDesmos(latexStr, btnEl) {
-  const ta = document.createElement('textarea');
-  ta.value = latexStr;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.select();
-  try { document.execCommand('copy'); } catch (e) {}
-  document.body.removeChild(ta);
-
-  const orig = btnEl.textContent;
-  btnEl.textContent = 'Copied!';
-  setTimeout(() => { btnEl.textContent = orig; }, 1400);
-}
-
-/* ==========================================================================
-   10. DOWNLOADABLE FULL ILLUSTRATED LAB REPORT (SELF-CONTAINED HTML)
-   ========================================================================== */
-function escapeHtml(str) {
-  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-}
-
 function downloadIllustratedReport() {
-  const p = state.params;
-  const s = state.student;
   const core = getTotalCoreScore();
   const corrBonus = getEarnedCorrectionBonus();
-  const totalCorr = getTotalCorrections();
   const total = +(core + state.extraCredit + corrBonus).toFixed(1);
+  const displayScore = Number.isInteger(total) ? total : total.toFixed(1);
+
   const bonusParts = [];
   if (corrBonus > 0) bonusParts.push(`+${corrBonus} Accuracy Bonus`);
   if (state.extraCredit > 0) bonusParts.push(`+${state.extraCredit} Extra Credit`);
-  const scoreStr = `${Number.isInteger(total) ? total : total.toFixed(1)} / 25 pts${bonusParts.length ? ` (includes ${bonusParts.join(', ')})` : ''}`;
-  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const scorePillText = `${displayScore} / 25 pts` + (bonusParts.length ? ` (includes ${bonusParts.join(', ')})` : '');
 
+  const today = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+  const initials = state.studentName
+    .trim()
+    .split(/\s+/)
+    .map(w => (w[0] ? w[0].toUpperCase() : ''))
+    .join('') || 'S';
+
+  const p = state.params;
+  const s = state.student;
   const vTrue = Math.sqrt(p.mu_s_true * G * s.R);
   const fnTrue = p.m_true * G;
   const fsTrue = p.mu_s_true * fnTrue;
   const fkTrue = p.mu_k_true * fnTrue;
 
-  const vUsed = s.v_wipeout !== null ? s.v_wipeout : vTrue;
-  const fnUsed = s.FN !== null ? s.FN : fnTrue;
-  const fsPlot = s.fs_max !== null ? s.fs_max : fsTrue;
-  const fkPlot = s.fk !== null ? s.fk : fkTrue;
-  const uWipe = s.mu_s_wipeout !== null ? s.mu_s_wipeout : (vUsed * vUsed) / (G * s.R);
-  const uMeter = s.mu_s_meter !== null ? s.mu_s_meter : fsPlot / fnUsed;
-  const uKVal = s.mu_k_meter !== null ? s.mu_k_meter : fkPlot / fnUsed;
-  const uKCalc = fkPlot / fnUsed;
+  // Use student values when recorded, falling back cleanly for live calculations & plots
+  const vVal = s.v_wipeout !== null ? s.v_wipeout : vTrue;
+  const muWipeVal = s.mu_s_wipeout !== null ? s.mu_s_wipeout : p.mu_s_true;
+  const fsVal = s.fs_max !== null ? s.fs_max : fsTrue;
+  const fkVal = s.fk !== null ? s.fk : fkTrue;
+  const fnVal = s.FN !== null ? s.FN : fnTrue;
+  const muMeterVal = s.mu_s_meter !== null ? s.mu_s_meter : p.mu_s_true;
+  const muKVal = s.mu_k_meter !== null ? s.mu_k_meter : p.mu_k_true;
 
-  const avgU = (uWipe + uMeter) / 2;
-  const diffU = Math.abs(uWipe - uMeter);
-  const pctDiffCalc = (diffU / avgU) * 100;
-  const pctDiffDisplay = s.pctDiff !== null ? s.pctDiff : pctDiffCalc;
+  const absDiff = Math.abs(muWipeVal - muMeterVal);
+  const avgMu = (muWipeVal + muMeterVal) / 2;
+  const calcPctDiff = avgMu > 0 ? (absDiff / avgMu) * 100 : 0;
+  const reportedPctDiffNum = s.pctDiff !== null ? s.pctDiff : calcPctDiff;
+  const reportedPctDiffStr = (s.pctDiff !== null || (s.mu_s_wipeout !== null && s.mu_s_meter !== null))
+    ? `${reportedPctDiffNum.toFixed(2)}%`
+    : '&mdash;';
 
-  const initials = state.studentName.trim().split(/\s+/).map(w => w[0] ? w[0].toUpperCase() : '').join('');
-  const dataQualityNote = pctDiffDisplay <= 3.0
-    ? 'Excellent experimental agreement (&le; 3% difference), confirming high measurement precision on both the circular track and force meter.'
-    : (pctDiffDisplay <= 6.0
-      ? 'Strong experimental agreement (&le; 6% difference), showing consistent friction measurements across both methods.'
-      : (pctDiffDisplay <= 10.0
-        ? 'Good experimental agreement (&le; 10% difference), though slight timing or graph-reading variation introduced minor discrepancy.'
-        : 'Moderate discrepancy (&gt; 10% difference), likely due to placing Mark A/B too early or after wipeout began, or rounding intermediate calculations.'));
+  let qualitySummary = '';
+  if (reportedPctDiffNum <= 3.0) {
+    qualitySummary = 'Excellent experimental agreement (&le; 3% difference), demonstrating high precision across both circular-track kinematics and direct lateral force measurement.';
+  } else if (reportedPctDiffNum <= 6.0) {
+    qualitySummary = 'Strong experimental agreement (&le; 6% difference), showing consistent friction measurements across both methods.';
+  } else if (reportedPctDiffNum <= 10.0) {
+    qualitySummary = 'Reasonable experimental agreement (&le; 10% difference), supporting the physical model while reflecting minor measurement uncertainty.';
+  } else {
+    qualitySummary = 'Notable discrepancy (&gt; 10% difference), indicating measurable timing or graph-reading uncertainty between the two methods.';
+  }
 
-  const yMax = Math.max(8, Math.ceil((Math.max(fsTrue, fsPlot) + 1.2) / 2) * 2);
-  const labelStep = yMax <= 12 ? 1 : 2;
-  const gX = (t) => (58 + (t / 5.0) * 340).toFixed(1);
-  const gY = (F) => (248 - (F / yMax) * 204).toFixed(1);
-  const fPts = `${gX(0)},${gY(0)} ${gX(1.8)},${gY(fsPlot)} ${gX(2.0)},${gY(fkPlot)} ${gX(4.8)},${gY(fkPlot)}`;
+  // Build Figure 3: Lateral Force Meter F vs. t SVG with exact 1 N vertical divisions
+  const gLeft = 58, gRight = 398, gTop = 44, gBottom = 248;
+  const plotW = gRight - gLeft; // 340
+  const plotH = gBottom - gTop; // 204
+  const yMax = Math.max(8, Math.ceil((Math.max(fsVal, fsTrue) + 1.5) / 2) * 2);
+  const yLabelStep = yMax <= 10 ? 1 : 2;
 
-  let svgGridY = '';
-  for (let fVal = 0; fVal <= yMax; fVal += 1) {
-    const y = gY(fVal);
-    const isMajor = (fVal % labelStep === 0);
-    svgGridY += `<line x1="58" y1="${y}" x2="398" y2="${y}" stroke="${isMajor ? '#cbd5e1' : '#e2e8f0'}" stroke-width="${isMajor ? '1.1' : '0.75'}"/>`;
+  let yGridSvg = '';
+  for (let fTick = 0; fTick <= yMax; fTick += 1) {
+    const yPos = gBottom - (fTick / yMax) * plotH;
+    const isMajor = (fTick % yLabelStep === 0);
+    yGridSvg += `<line x1="${gLeft}" y1="${yPos.toFixed(1)}" x2="${gRight}" y2="${yPos.toFixed(1)}" stroke="${isMajor ? '#cbd5e1' : '#e2e8f0'}" stroke-width="${isMajor ? '1.1' : '0.75'}"/>`;
     if (isMajor) {
-      svgGridY += `<text x="50" y="${(parseFloat(y) + 4).toFixed(1)}" font-size="10.5" font-family="monospace" fill="#475569" text-anchor="end">${fVal}</text>`;
+      yGridSvg += `<text x="${gLeft - 8}" y="${(yPos + 4).toFixed(1)}" font-size="10.5" font-family="monospace" fill="#475569" text-anchor="end">${fTick}</text>`;
     }
   }
 
-  let svgGridX = '';
-  for (let tVal = 0; tVal <= 5; tVal += 1) {
-    const x = gX(tVal);
-    svgGridX += `<line x1="${x}" y1="44" x2="${x}" y2="248" stroke="#e2e8f0" stroke-width="1"/>`;
-    svgGridX += `<text x="${x}" y="264" font-size="10.5" font-family="monospace" fill="#475569" text-anchor="middle">${tVal}s</text>`;
+  let xGridSvg = '';
+  for (let tTick = 0; tTick <= 5; tTick += 1) {
+    const xPos = gLeft + (tTick / 5) * plotW;
+    xGridSvg += `<line x1="${xPos.toFixed(1)}" y1="${gTop}" x2="${xPos.toFixed(1)}" y2="${gBottom}" stroke="#e2e8f0" stroke-width="1"/>`;
+    xGridSvg += `<text x="${xPos.toFixed(1)}" y="${gBottom + 16}" font-size="10.5" font-family="monospace" fill="#475569" text-anchor="middle">${tTick}s</text>`;
   }
 
-  const procSafe = s.procedureText && s.procedureText.trim().length > 0
-    ? escapeHtml(s.procedureText).replace(/\n/g, '<br>')
-    : '<em>No written procedure was submitted prior to report export.</em>';
-
-  const rShort = s.R.toFixed(1);
-  const vDisp = s.v_wipeout !== null ? `${s.v_wipeout.toFixed(2)} m/s` : `${vUsed.toFixed(2)} m/s`;
-  const uWipeDisp = uWipe.toFixed(3);
-  const fsDisp = `${fsPlot.toFixed(2)} N`;
-  const fkDisp = `${fkPlot.toFixed(2)} N`;
-  const fnDisp = `${fnUsed.toFixed(2)} N`;
-  const uMeterDisp = uMeter.toFixed(3);
-  const uKDisp = uKVal.toFixed(3);
-  const pctDisp = `${pctDiffDisplay.toFixed(2)}%`;
+  const peakX = gLeft + 0.36 * plotW; // t = 1.8 s -> 180.4
+  const dropX = gLeft + 0.40 * plotW; // t = 2.0 s -> 194.0
+  const endX = gLeft + 0.96 * plotW;  // t = 4.8 s -> 384.4
+  const peakY = gBottom - (fsVal / yMax) * plotH;
+  const platY = gBottom - (fkVal / yMax) * plotH;
+  const polyPts = `${gLeft.toFixed(1)},${gBottom.toFixed(1)} ${peakX.toFixed(1)},${peakY.toFixed(1)} ${dropX.toFixed(1)},${platY.toFixed(1)} ${endX.toFixed(1)},${platY.toFixed(1)}`;
 
   const reportHtml = `<!DOCTYPE html>
 <html lang="en">
@@ -3654,7 +3694,7 @@ function downloadIllustratedReport() {
       <strong>Date:</strong> ${escapeHtml(today)} &nbsp;|&nbsp; <strong>Course:</strong> Physics &mdash; Circular Dynamics &amp; Friction
     </div>
     <div>
-      <div class="score-pill">${escapeHtml(scoreStr)}</div>
+      <div class="score-pill">${escapeHtml(scorePillText)}</div>
       <div class="verif">${escapeHtml(state.verificationCode)}</div>
     </div>
   </div>
@@ -3664,7 +3704,7 @@ function downloadIllustratedReport() {
 
   <h2>Purpose</h2>
   <p>
-    The purpose of this investigation is to experimentally determine the coefficient of static friction (&mu;<sub>s</sub>) between RC car rubber tires and the classroom floor by measuring the critical wipeout velocity on a circular track of radius R = ${rShort} m, and then verify that value directly by measuring the maximum static friction force (f<sub>s,max</sub>) with a lateral force meter and the car&rsquo;s mass (m) on a digital scale.
+    The purpose of this investigation is to experimentally determine the coefficient of static friction (&mu;<sub>s</sub>) between RC car rubber tires and the classroom floor by measuring the critical wipeout velocity on a circular track of radius R = ${s.R.toFixed(1)} m, and then verify that value directly by measuring the maximum static friction force (f<sub>s,max</sub>) with a lateral force meter and the car&rsquo;s mass (m) on a digital scale.
   </p>
 
   <h2>Background</h2>
@@ -3675,7 +3715,7 @@ function downloadIllustratedReport() {
   <h2>Materials</h2>
   <ul>
     <li>Small RC car with rubber tires</li>
-    <li>Painted circular classroom floor track (radius R = ${rShort} m) with 1.0 m floor scale</li>
+    <li>Painted circular classroom floor track (radius R = ${s.R.toFixed(1)} m) with 1.0 m floor scale</li>
     <li>High-speed frame-by-frame optical telemetry (slow-motion playback, Mark A &amp; Mark B distance/time tool)</li>
     <li>Digital Lateral Force Meter with live Force vs. Time (F vs. t) graph logger</li>
     <li>Digital Lab Scale (0.001 kg resolution)</li>
@@ -3684,11 +3724,11 @@ function downloadIllustratedReport() {
 
   <h2>Procedure</h2>
   <p><strong>Student&rsquo;s Written Procedure (${state.questions.proc.earned} / 4 pts):</strong></p>
-  <div class="proc-box">${procSafe}</div>
+  <div class="proc-box">${escapeHtml(s.procedureText || 'No written procedure submitted.')}</div>
 
   <p style="margin-top:14px;"><strong>Model Reference Procedure:</strong></p>
   <ol class="proc-box" style="padding-left: 30px;">
-    <li>Place the RC car on the painted circular track of radius R = ${rShort} m and smoothly accelerate it around the circle until the tires lose traction and the car wipes out.</li>
+    <li>Place the RC car on the painted circular track of radius R = ${s.R.toFixed(1)} m and smoothly accelerate it around the circle until the tires lose traction and the car wipes out.</li>
     <li>Pause the recording and step frame-by-frame (using slow-motion and the timeline scrubber) to place Mark A and Mark B right before wipeout, recording arc distance &Delta;s and elapsed time &Delta;t to calculate v<sub>wipeout</sub> = &Delta;s / &Delta;t.</li>
     <li>Use the circular-track derivation &mu;<sub>s,wipeout</sub> = v<sup>2</sup> / (g R) to compute the static friction coefficient from the wipeout speed.</li>
     <li>Rotate the RC car sideways so the wheels cannot roll, attach the digital Force Meter, and pull laterally at a steady rate to record the Force vs. Time graph.</li>
@@ -3707,7 +3747,7 @@ function downloadIllustratedReport() {
         <circle cx="195" cy="155" r="95" fill="none" stroke="#4f46e5" stroke-width="3" stroke-dasharray="7,5"/>
         <circle cx="195" cy="155" r="6" fill="#f97316"/>
         <line x1="195" y1="155" x2="100" y2="155" stroke="#64748b" stroke-width="2"/>
-        <text x="128" y="143" font-size="13" font-weight="700" fill="#334155">R = ${rShort} m</text>
+        <text x="128" y="143" font-size="13" font-weight="700" fill="#334155">R = ${s.R.toFixed(1)} m</text>
         <rect x="177" y="238" width="36" height="22" rx="5" fill="#4f46e5" stroke="#1e1b4b" stroke-width="2"/>
         <line x1="213" y1="249" x2="318" y2="249" stroke="#2563eb" stroke-width="3" marker-end="url(#rArrV)"/>
         <text x="262" y="232" font-size="14" font-weight="700" fill="#2563eb">v<tspan dy="4" font-size="10">wipeout</tspan></text>
@@ -3716,7 +3756,7 @@ function downloadIllustratedReport() {
         <line x1="195" y1="238" x2="195" y2="178" stroke="#059669" stroke-width="3" marker-end="url(#rArrF)"/>
         <text x="212" y="206" font-size="14" font-weight="700" fill="#059669">f<tspan dy="4" font-size="10">s,max</tspan></text>
       </svg>
-      <div class="fig-cap">Figure 1: Top-down circular track at the instant of wipeout (R = ${rShort} m).</div>
+      <div class="fig-cap">Figure 1: Top-down circular track at the instant of wipeout (R = ${s.R.toFixed(1)} m).</div>
     </div>
 
     <!-- SVG 2: Rear-View Free Body Diagram (using N) -->
@@ -3757,13 +3797,13 @@ function downloadIllustratedReport() {
     </thead>
     <tbody>
       <tr><td>Track Radius (R)</td><td>${s.R.toFixed(2)} m</td><td>${s.R.toFixed(2)} m</td></tr>
-      <tr><td>Wipeout Velocity (v<sub>wipeout</sub>)</td><td>${vDisp}</td><td>${vTrue.toFixed(2)} m/s</td></tr>
-      <tr><td>Circular Track &mu;<sub>s,wipeout</sub></td><td>${uWipeDisp}</td><td>${p.mu_s_true.toFixed(2)}</td></tr>
-      <tr><td>Peak Static Friction (f<sub>s,max</sub>)</td><td>${fsDisp}</td><td>${fsTrue.toFixed(2)} N</td></tr>
-      <tr><td>Kinetic Sliding Friction (f<sub>k</sub>)</td><td>${fkDisp}</td><td>${fkTrue.toFixed(2)} N</td></tr>
-      <tr><td>Mass (m) &amp; Normal Force (N = mg)</td><td>${p.m_true.toFixed(3)} kg / ${fnDisp}</td><td>${p.m_true.toFixed(3)} kg / ${fnTrue.toFixed(2)} N</td></tr>
-      <tr><td>Force Meter &mu;<sub>s,meter</sub> &amp; &mu;<sub>k</sub></td><td>${uMeterDisp} / ${uKDisp}</td><td>${p.mu_s_true.toFixed(2)} / ${p.mu_k_true.toFixed(2)}</td></tr>
-      <tr><td>Percent Difference (&mu;<sub>s,wipeout</sub> vs. &mu;<sub>s,meter</sub>)</td><td>${pctDisp}</td><td>0.00% (ideal)</td></tr>
+      <tr><td>Wipeout Velocity (v<sub>wipeout</sub>)</td><td>${s.v_wipeout !== null ? s.v_wipeout.toFixed(2) + ' m/s' : '&mdash;'}</td><td>${vTrue.toFixed(2)} m/s</td></tr>
+      <tr><td>Circular Track &mu;<sub>s,wipeout</sub></td><td>${s.mu_s_wipeout !== null ? s.mu_s_wipeout.toFixed(3) : '&mdash;'}</td><td>${p.mu_s_true.toFixed(2)}</td></tr>
+      <tr><td>Peak Static Friction (f<sub>s,max</sub>)</td><td>${s.fs_max !== null ? s.fs_max.toFixed(2) + ' N' : '&mdash;'}</td><td>${fsTrue.toFixed(2)} N</td></tr>
+      <tr><td>Kinetic Sliding Friction (f<sub>k</sub>)</td><td>${s.fk !== null ? s.fk.toFixed(2) + ' N' : '&mdash;'}</td><td>${fkTrue.toFixed(2)} N</td></tr>
+      <tr><td>Mass (m) &amp; Normal Force (N = mg)</td><td>${p.m_true.toFixed(3)} kg / ${s.FN !== null ? s.FN.toFixed(2) + ' N' : '&mdash;'}</td><td>${p.m_true.toFixed(3)} kg / ${fnTrue.toFixed(2)} N</td></tr>
+      <tr><td>Force Meter &mu;<sub>s,meter</sub> &amp; &mu;<sub>k</sub></td><td>${s.mu_s_meter !== null ? s.mu_s_meter.toFixed(3) : '&mdash;'} / ${s.mu_k_meter !== null ? s.mu_k_meter.toFixed(3) : '&mdash;'}</td><td>${p.mu_s_true.toFixed(2)} / ${p.mu_k_true.toFixed(2)}</td></tr>
+      <tr><td>Percent Difference (&mu;<sub>s,wipeout</sub> vs. &mu;<sub>s,meter</sub>)</td><td>${reportedPctDiffStr}</td><td>0.00% (ideal)</td></tr>
     </tbody>
   </table>
 
@@ -3772,11 +3812,11 @@ function downloadIllustratedReport() {
     <thead><tr><th>Equation</th><th>Justification</th></tr></thead>
     <tbody>
       <tr><td>F<sub>net,y</sub> = N &minus; mg = 0</td><td>Vertical equilibrium on level classroom floor (Q4)</td></tr>
-      <tr><td>N = mg = (${p.m_true.toFixed(3)} kg)(9.8 m/s<sup>2</sup>) = ${fnDisp}</td><td>Solve vertical equation for normal force N (Q5, Q15)</td></tr>
+      <tr><td>N = mg = (${p.m_true.toFixed(3)} kg)(9.8 m/s<sup>2</sup>) = ${fnVal.toFixed(2)} N</td><td>Solve vertical equation for normal force N (Q5, Q15)</td></tr>
       <tr><td>F<sub>net,x</sub> = f<sub>s,max</sub> = <span class="frac"><span class="frac-num">m v<sup>2</sup></span><span class="frac-den">R</span></span></td><td>Static friction (not f<sub>k</sub>) supplies inward centripetal force just before wipeout (Q6)</td></tr>
       <tr><td>f<sub>s,max</sub> = &mu;<sub>s</sub> N = &mu;<sub>s</sub> m g</td><td>Express maximum static friction in terms of &mu;<sub>s</sub> and mg (Q7)</td></tr>
       <tr><td>&mu;<sub>s</sub> m g = <span class="frac"><span class="frac-num">m v<sup>2</sup></span><span class="frac-den">R</span></span></td><td>Substitute f<sub>s,max</sub> into the radial equation (Q8)</td></tr>
-      <tr><td>&mu;<sub>s,wipeout</sub> = <span class="frac"><span class="frac-num">v<sup>2</sup></span><span class="frac-den">g R</span></span> = <span class="frac"><span class="frac-num">(${vUsed.toFixed(2)})<sup>2</sup></span><span class="frac-den">(9.8)(${s.R.toFixed(2)})</span></span> = ${uWipeDisp}</td><td>Cancel mass m and solve for &mu;<sub>s</sub> (Q9, Q10)</td></tr>
+      <tr><td>&mu;<sub>s,wipeout</sub> = <span class="frac"><span class="frac-num">v<sup>2</sup></span><span class="frac-den">g R</span></span> = <span class="frac"><span class="frac-num">(${vVal.toFixed(2)})<sup>2</sup></span><span class="frac-den">(9.8)(${s.R.toFixed(2)})</span></span> = ${muWipeVal.toFixed(3)}</td><td>Cancel mass m and solve for &mu;<sub>s</sub> (Q9, Q10)</td></tr>
     </tbody>
   </table>
   <div class="callout">
@@ -3788,8 +3828,8 @@ function downloadIllustratedReport() {
     <thead><tr><th>Equation</th><th>Justification</th></tr></thead>
     <tbody>
       <tr><td>F<sub>net,x</sub> = F<sub>pull</sub> &minus; f = 0 &rArr; F<sub>pull</sub> = f</td><td>Constant-velocity lateral drag means Force Meter reads friction directly (Q11, Q12)</td></tr>
-      <tr><td>&mu;<sub>s,meter</sub> = <span class="frac"><span class="frac-num">f<sub>s,max</sub></span><span class="frac-den">N</span></span> = <span class="frac"><span class="frac-num">${fsDisp}</span><span class="frac-den">${fnDisp}</span></span> = ${uMeterDisp}</td><td>Direct static friction coefficient from force meter peak (Q13, Q16, Q17)</td></tr>
-      <tr><td>&mu;<sub>k</sub> = <span class="frac"><span class="frac-num">f<sub>k</sub></span><span class="frac-den">N</span></span> = <span class="frac"><span class="frac-num">${fkDisp}</span><span class="frac-den">${fnDisp}</span></span> = ${uKCalc.toFixed(3)} (&lt; &mu;<sub>s</sub>)</td><td>Kinetic friction coefficient from sliding plateau (Q14, Q18, Q19)</td></tr>
+      <tr><td>&mu;<sub>s,meter</sub> = <span class="frac"><span class="frac-num">f<sub>s,max</sub></span><span class="frac-den">N</span></span> = <span class="frac"><span class="frac-num">${fsVal.toFixed(2)} N</span><span class="frac-den">${fnVal.toFixed(2)} N</span></span> = ${muMeterVal.toFixed(3)}</td><td>Direct static friction coefficient from force meter peak (Q13, Q16, Q17)</td></tr>
+      <tr><td>&mu;<sub>k</sub> = <span class="frac"><span class="frac-num">f<sub>k</sub></span><span class="frac-den">N</span></span> = <span class="frac"><span class="frac-num">${fkVal.toFixed(2)} N</span><span class="frac-den">${fnVal.toFixed(2)} N</span></span> = ${muKVal.toFixed(3)} (&lt; &mu;<sub>s</sub>)</td><td>Kinetic friction coefficient from sliding plateau (Q14, Q18, Q19)</td></tr>
     </tbody>
   </table>
   <div class="callout">
@@ -3803,15 +3843,15 @@ function downloadIllustratedReport() {
     <!-- SVG 3: Force vs Time Graph with exact 1 N gridlines -->
     <div class="fig-card">
       <svg viewBox="0 0 440 300" width="100%">
-        ${svgGridY}
-        ${svgGridX}
-        <line x1="58" y1="44" x2="58" y2="248" stroke="#334155" stroke-width="2"/>
-        <line x1="58" y1="248" x2="398" y2="248" stroke="#334155" stroke-width="2"/>
-        <polyline points="${fPts}" fill="none" stroke="#4f46e5" stroke-width="2.8"/>
-        <circle cx="${gX(1.8)}" cy="${gY(fsPlot)}" r="4.5" fill="#dc2626"/>
-        <text x="${(parseFloat(gX(1.8)) + 10).toFixed(1)}" y="${(parseFloat(gY(fsPlot)) - 4).toFixed(1)}" font-size="11.5" font-weight="700" fill="#dc2626">f<tspan dy="3" font-size="9">s,max</tspan><tspan dy="-3"> = ${fsPlot.toFixed(2)} N</tspan></text>
-        <text x="${gX(3.0)}" y="${(parseFloat(gY(fkPlot)) - 10).toFixed(1)}" font-size="11.5" font-weight="700" fill="#059669">f<tspan dy="3" font-size="9">k</tspan><tspan dy="-3"> = ${fkPlot.toFixed(2)} N</tspan></text>
-        <text x="228" y="286" font-size="12" font-weight="700" fill="#334155" text-anchor="middle">Time t (s)</text>
+        ${yGridSvg}
+        ${xGridSvg}
+        <line x1="${gLeft}" y1="${gTop}" x2="${gLeft}" y2="${gBottom}" stroke="#334155" stroke-width="2"/>
+        <line x1="${gLeft}" y1="${gBottom}" x2="${gRight}" y2="${gBottom}" stroke="#334155" stroke-width="2"/>
+        <polyline points="${polyPts}" fill="none" stroke="#4f46e5" stroke-width="2.8"/>
+        <circle cx="${peakX.toFixed(1)}" cy="${peakY.toFixed(1)}" r="4.5" fill="#dc2626"/>
+        <text x="${(peakX + 10).toFixed(1)}" y="${Math.max(54, peakY - 4).toFixed(1)}" font-size="11.5" font-weight="700" fill="#dc2626">f<tspan dy="3" font-size="9">s,max</tspan><tspan dy="-3"> = ${fsVal.toFixed(2)} N</tspan></text>
+        <text x="${(gLeft + 0.60 * plotW).toFixed(1)}" y="${(platY - 10).toFixed(1)}" font-size="11.5" font-weight="700" fill="#059669">f<tspan dy="3" font-size="9">k</tspan><tspan dy="-3"> = ${fkVal.toFixed(2)} N</tspan></text>
+        <text x="${gLeft + plotW / 2}" y="286" font-size="12" font-weight="700" fill="#334155" text-anchor="middle">Time t (s)</text>
         <text x="16" y="148" font-size="12" font-weight="700" fill="#334155" transform="rotate(-90 16 148)" text-anchor="middle">Force F (N)</text>
       </svg>
       <div class="fig-cap">Figure 3: Lateral Force Meter F vs. t graph (1 N vertical divisions) showing f<sub>s,max</sub> peak and f<sub>k</sub> sliding plateau.</div>
@@ -3829,16 +3869,16 @@ function downloadIllustratedReport() {
         <rect x="130" y="182" width="180" height="44" rx="8" fill="#0f172a" stroke="#334155" stroke-width="2"/>
         <text x="296" y="212" font-size="22" font-weight="700" font-family="monospace" fill="#34d399" text-anchor="end">${p.m_true.toFixed(3)} kg</text>
       </svg>
-      <div class="fig-cap">Figure 4: Digital Lab Scale measuring RC car mass m = ${p.m_true.toFixed(3)} kg (N = ${fnDisp}).</div>
+      <div class="fig-cap">Figure 4: Digital Lab Scale measuring RC car mass m = ${p.m_true.toFixed(3)} kg (N = ${fnVal.toFixed(2)} N).</div>
     </div>
   </div>
 
   <h3>Results</h3>
   <div class="results-grid">
-    <div class="res-tile"><div class="lbl">&mu;<sub>s,wipeout</sub></div><div class="val">${uWipeDisp}</div></div>
-    <div class="res-tile"><div class="lbl">&mu;<sub>s,meter</sub></div><div class="val">${uMeterDisp}</div></div>
-    <div class="res-tile"><div class="lbl">&mu;<sub>k</sub> (Sliding)</div><div class="val">${uKCalc.toFixed(3)}</div></div>
-    <div class="res-tile"><div class="lbl">% Difference</div><div class="val">${pctDisp}</div></div>
+    <div class="res-tile"><div class="lbl">&mu;<sub>s,wipeout</sub></div><div class="val">${s.mu_s_wipeout !== null ? s.mu_s_wipeout.toFixed(3) : '&mdash;'}</div></div>
+    <div class="res-tile"><div class="lbl">&mu;<sub>s,meter</sub></div><div class="val">${s.mu_s_meter !== null ? s.mu_s_meter.toFixed(3) : '&mdash;'}</div></div>
+    <div class="res-tile"><div class="lbl">&mu;<sub>k</sub> (Sliding)</div><div class="val">${s.mu_k_meter !== null ? s.mu_k_meter.toFixed(3) : '&mdash;'}</div></div>
+    <div class="res-tile"><div class="lbl">% Difference</div><div class="val">${reportedPctDiffStr}</div></div>
   </div>
 
   <h2>Analyses</h2>
@@ -3848,8 +3888,8 @@ function downloadIllustratedReport() {
   </p>
   <ul>
     <li><strong>Static Friction Ramp (0 s &ndash; 1.8 s):</strong> As the lateral pull increases, static friction matches the applied pulling force (F<sub>pull</sub> = f<sub>s</sub>) while the RC car remains stationary.</li>
-    <li><strong>Breakaway Peak (t &approx; 1.8 s):</strong> Static friction reaches its maximum threshold at f<sub>s,max</sub> = ${fsDisp} right before the tires break free.</li>
-    <li><strong>Kinetic Sliding Plateau (t &gt; 2.0 s):</strong> Once sliding begins, the required pulling force drops sharply and levels off around f<sub>k</sub> = ${fkDisp}, confirming that &mu;<sub>k</sub> &lt; &mu;<sub>s</sub>.</li>
+    <li><strong>Breakaway Peak (t &approx; 1.8 s):</strong> Static friction reaches its maximum threshold at f<sub>s,max</sub> = ${fsVal.toFixed(2)} N right before the tires break free.</li>
+    <li><strong>Kinetic Sliding Plateau (t &gt; 2.0 s):</strong> Once sliding begins, the required pulling force drops sharply and levels off around f<sub>k</sub> = ${fkVal.toFixed(2)} N, confirming that &mu;<sub>k</sub> &lt; &mu;<sub>s</sub>.</li>
   </ul>
 
   <h3>Procedural</h3>
@@ -3862,19 +3902,19 @@ function downloadIllustratedReport() {
   <table>
     <tbody>
       <tr><th style="width: 150px;">Equation</th><td>% Diff = <span class="frac"><span class="frac-num">|&mu;<sub>s,wipeout</sub> &minus; &mu;<sub>s,meter</sub>|</span><span class="frac-den">(&mu;<sub>s,wipeout</sub> + &mu;<sub>s,meter</sub>) / 2</span></span> &times; 100%</td></tr>
-      <tr><th>Substitution</th><td>% Diff = <span class="frac"><span class="frac-num">|${uWipeDisp} &minus; ${uMeterDisp}|</span><span class="frac-den">(${uWipeDisp} + ${uMeterDisp}) / 2</span></span> &times; 100%</td></tr>
-      <tr><th>Numerical Answer</th><td>% Diff = <span class="frac"><span class="frac-num">${diffU.toFixed(3)}</span><span class="frac-den">${avgU.toFixed(3)}</span></span> &times; 100% = <strong>${pctDiffCalc.toFixed(2)}%</strong></td></tr>
+      <tr><th>Substitution</th><td>% Diff = <span class="frac"><span class="frac-num">|${muWipeVal.toFixed(3)} &minus; ${muMeterVal.toFixed(3)}|</span><span class="frac-den">(${muWipeVal.toFixed(3)} + ${muMeterVal.toFixed(3)}) / 2</span></span> &times; 100%</td></tr>
+      <tr><th>Numerical Answer</th><td>% Diff = <span class="frac"><span class="frac-num">${absDiff.toFixed(3)}</span><span class="frac-den">${avgMu.toFixed(3)}</span></span> &times; 100% = <strong>${calcPctDiff.toFixed(2)}%</strong></td></tr>
     </tbody>
   </table>
   <div class="callout">
     <span>% Diff = <span class="frac"><span class="frac-num">|a &minus; b|</span><span class="frac-den">(a + b) / 2</span></span> &times; 100%</span>
     <button class="desmos-btn" onclick="copyDesmos('p = \\\\frac{\\\\left|a-b\\\\right|}{\\\\frac{a+b}{2}}\\\\cdot 100', this)">Copy for Desmos</button>
   </div>
-  <p><strong>Data Quality &amp; Sources of Error:</strong> ${dataQualityNote} Potential sources of experimental error include: (1) placing Mark A or Mark B slightly too early during acceleration or after wipeout skidding has already started, (2) reading slightly off the exact instantaneous breakaway spike on the Force vs. Time graph, and (3) intermediate rounding before the final comparison.</p>
+  <p><strong>Data Quality &amp; Sources of Error:</strong> ${qualitySummary} Potential sources of experimental error include: (1) placing Mark A or Mark B slightly too early during acceleration or after wipeout skidding has already started, (2) reading slightly off the exact instantaneous breakaway spike on the Force vs. Time graph, and (3) intermediate rounding before the final comparison.</p>
 
   <h2>Conclusion</h2>
   <p>
-    This investigation successfully determined the static friction coefficient between the RC car tires and the classroom floor through two independent methods: circular-track wipeout analysis yielded &mu;<sub>s,wipeout</sub> = ${uWipeDisp}, while direct lateral force measurement yielded &mu;<sub>s,meter</sub> = ${uMeterDisp} (with kinetic friction &mu;<sub>k</sub> = ${uKCalc.toFixed(3)}). The resulting percent difference of ${pctDisp} supports the circular-dynamics model &mu;<sub>s</sub> = v<sup>2</sup> / (g R) and confirms that static friction supplies the inward centripetal force until traction breaks.
+    This investigation successfully determined the static friction coefficient between the RC car tires and the classroom floor through two independent methods: circular-track wipeout analysis yielded &mu;<sub>s,wipeout</sub> = ${muWipeVal.toFixed(3)}, while direct lateral force measurement yielded &mu;<sub>s,meter</sub> = ${muMeterVal.toFixed(3)} (with kinetic friction &mu;<sub>k</sub> = ${muKVal.toFixed(3)}). The resulting percent difference of ${reportedPctDiffNum.toFixed(2)}% supports the circular-dynamics model &mu;<sub>s</sub> = v<sup>2</sup> / (g R) and confirms that static friction supplies the inward centripetal force until traction breaks.
   </p>
   <div class="pledge">
     To the best of my knowledge, the information in this lab is accurate.<br>
@@ -3897,20 +3937,16 @@ function copyDesmos(str, btn) {
 </body>
 </html>`;
 
-  try {
-    const blob = new Blob([reportHtml], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const safeName = state.studentName.replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'Student';
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `RC_Car_Friction_Lab_Report_${safeName}.html`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 2500);
-  } catch (err) {
-    console.error('Error downloading report:', err);
-  }
+  const blob = new Blob([reportHtml], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const safeName = state.studentName.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') || 'Student';
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `RC_Car_Friction_Lab_Report_${safeName}.html`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 </script>
 </body>
